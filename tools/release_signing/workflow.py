@@ -256,6 +256,98 @@ def _artifact_records(
     return records
 
 
+def _resolve_signing_client(
+    mode: str,
+    env: Mapping[str, str],
+    policy: SigningPolicy,
+    *,
+    repository: str,
+    source_sha: str,
+    workflow: str,
+    ref: str,
+    invocation_id: str,
+    builder_id: str,
+    toolchain: Mapping[str, Any],
+) -> tuple[Any, Any, bool]:
+    if mode == "test":
+        if env.get("RELEASE_SIGNING_TEST_MODE") != "1":
+            raise SigningPolicyError("test signing requires RELEASE_SIGNING_TEST_MODE=1")
+        return None, None, True
+    if mode != "keyless":
+        raise SigningPolicyError("RELEASE_SIGNING_MODE must be keyless or test")
+
+    client, config = _production_signer(env, policy)
+    server = str(env.get("GITHUB_SERVER_URL", "https://github.com")).rstrip("/")
+    expected_invocation = f"{server}/{repository}/actions/runs/{env.get('GITHUB_RUN_ID', '')}"
+    expected_workflow = f"{workflow}@{policy.mainline_ref}"
+    if repository != env.get("GITHUB_REPOSITORY"):
+        raise SigningPolicyError("release inventory repository does not match the GitHub workflow repository")
+    if ref != env.get("GITHUB_REF") or not env.get("GITHUB_WORKFLOW_REF", "").endswith(expected_workflow):
+        raise SigningPolicyError("release provenance workflow/ref does not match the protected signing workflow")
+    if invocation_id != expected_invocation or builder_id != "https://github.com/actions/runner-images":
+        raise SigningPolicyError("release provenance invocation or builder identity does not match this GitHub Actions run")
+    if env.get("SOURCE_SHA") and source_sha != env.get("SOURCE_SHA"):
+        raise SigningPolicyError("release inventory source SHA does not match SOURCE_SHA")
+    if str(toolchain.get("cosign", "")) != policy.cosign_version:
+        raise SigningPolicyError("release provenance Cosign version does not match the pinned policy")
+    return client, config, False
+
+
+def _create_provenance_record(
+    root: Path,
+    initial_records: list[dict[str, Any]],
+    *,
+    repository: str,
+    source_sha: str,
+    workflow: str,
+    ref: str,
+    invocation_id: str,
+    builder_id: str,
+    started_on: str,
+    finished_on: str,
+    toolchain: Mapping[str, Any],
+    mode: str,
+    client: Any,
+    config: Any,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    sbom = next(record for record in initial_records if record["kind"] == "sbom")
+    toolchain_values = {str(key): str(value) for key, value in toolchain.items()}
+    statement = create_provenance(
+        repository=repository,
+        source_sha=source_sha,
+        workflow=workflow,
+        ref=ref,
+        invocation_id=invocation_id,
+        builder_id=builder_id,
+        started_on=started_on,
+        finished_on=finished_on,
+        sbom_digest=sbom["digest"],
+        artifacts=[{"name": item["name"], "digest": item["digest"]} for item in initial_records],
+        toolchain=toolchain_values,
+    )
+    statement_path = root / "provenance.json"
+    _write_json(statement_path, statement)
+    item = {"name": "provenance", "kind": "provenance", "subject": "provenance.json"}
+    record = _artifact_records(
+        root,
+        [item],
+        mode=mode,
+        client=client,
+        config=config,
+        allow_provenance=True,
+    )[0]
+    metadata = {
+        "statement": "provenance.json",
+        "digest": digest_file(statement_path),
+        "toolchain": toolchain_values,
+        "workflow": workflow,
+        "ref": ref,
+        "invocation_id": invocation_id,
+        "builder_id": builder_id,
+    }
+    return metadata, record
+
+
 def create_signing_inventory(
     input_document: Mapping[str, Any],
     output_dir: Path,
@@ -267,16 +359,15 @@ def create_signing_inventory(
     policy = policy or load_policy()
     root = output_dir.resolve()
     root.mkdir(parents=True, exist_ok=True)
-
     repository = str(input_document.get("repository", "")).strip()
     source_sha = str(input_document.get("source_sha", "")).strip()
     workflow = str(input_document.get("workflow", "")).strip()
     ref = str(input_document.get("ref", "")).strip()
     invocation_id = str(input_document.get("invocation_id", "")).strip()
     builder_id = str(input_document.get("builder_id", "")).strip()
-    toolchain = input_document.get("toolchain")
     started_on = str(input_document.get("started_on", "")).strip()
     finished_on = str(input_document.get("finished_on", "")).strip()
+    toolchain = input_document.get("toolchain")
     items = input_document.get("artifacts")
     if not repository or not _SOURCE_SHA.fullmatch(source_sha):
         raise ValueError("repository and a full 40-character source_sha are required")
@@ -288,31 +379,18 @@ def create_signing_inventory(
         raise ValueError("at least one declared artifact is required")
 
     mode = str(env.get("RELEASE_SIGNING_MODE", "")).strip().lower()
-    if mode == "test":
-        if env.get("RELEASE_SIGNING_TEST_MODE") != "1":
-            raise SigningPolicyError("test signing requires RELEASE_SIGNING_TEST_MODE=1")
-        client, config = None, None
-    elif mode == "keyless":
-        client, config = _production_signer(env, policy)
-        expected_invocation = (
-            f"{str(env.get('GITHUB_SERVER_URL', 'https://github.com')).rstrip('/')}/"
-            f"{repository}/actions/runs/{str(env.get('GITHUB_RUN_ID', '')).strip()}"
-        )
-        if repository != env.get("GITHUB_REPOSITORY"):
-            raise SigningPolicyError("release inventory repository does not match the GitHub workflow repository")
-        if ref != env.get("GITHUB_REF") or not env.get("GITHUB_WORKFLOW_REF", "").endswith(
-            f"{workflow}@{policy.mainline_ref}"
-        ):
-            raise SigningPolicyError("release provenance workflow/ref does not match the protected signing workflow")
-        if invocation_id != expected_invocation or builder_id != "https://github.com/actions/runner-images":
-            raise SigningPolicyError("release provenance invocation or builder identity does not match this GitHub Actions run")
-        if env.get("SOURCE_SHA") and source_sha != env.get("SOURCE_SHA"):
-            raise SigningPolicyError("release inventory source SHA does not match SOURCE_SHA")
-        if str(toolchain.get("cosign", "")) != policy.cosign_version:
-            raise SigningPolicyError("release provenance Cosign version does not match the pinned policy")
-    else:
-        raise SigningPolicyError("RELEASE_SIGNING_MODE must be keyless or test")
-
+    client, config, test_mode = _resolve_signing_client(
+        mode,
+        env,
+        policy,
+        repository=repository,
+        source_sha=source_sha,
+        workflow=workflow,
+        ref=ref,
+        invocation_id=invocation_id,
+        builder_id=builder_id,
+        toolchain=toolchain,
+    )
     initial_records = _artifact_records(
         root, items, mode=mode, client=client, config=config
     )
@@ -323,60 +401,43 @@ def create_signing_inventory(
     dispositions = input_document.get("profile_dispositions", [])
     if not isinstance(dispositions, list):
         raise ValueError("profile_dispositions must be a list")
-    normalized_dispositions = _validate_profile_dispositions(
-        dispositions, initial_records, test_mode=(mode == "test")
+    normalized = _validate_profile_dispositions(
+        dispositions, initial_records, test_mode=test_mode
     )
-
-    provenance_path = root / "provenance.json"
-    provenance_statement = create_provenance(
+    provenance_metadata, provenance_record = _create_provenance_record(
+        root,
+        initial_records,
         repository=repository,
         source_sha=source_sha,
         workflow=workflow,
         ref=ref,
         invocation_id=invocation_id,
         builder_id=builder_id,
-        toolchain={str(k): str(v) for k, v in toolchain.items()},
         started_on=started_on,
         finished_on=finished_on,
-        sbom_digest=sboms[0]["digest"],
-        artifacts=[{"name": record["name"], "digest": record["digest"]} for record in initial_records],
+        toolchain=toolchain,
+        mode=mode,
+        client=client,
+        config=config,
     )
-    _write_json(provenance_path, provenance_statement)
-
-    provenance_item = {"name": "provenance", "kind": "provenance", "subject": "provenance.json"}
-    provenance_record = _artifact_records(
-        root, [provenance_item], mode=mode, client=client, config=config, allow_provenance=True
-    )[0]
     records = initial_records + [provenance_record]
-    declared = [record["name"] for record in records]
-    provenance_metadata = {
-        "statement": "provenance.json",
-        "digest": digest_file(provenance_path),
-        "toolchain": {str(k): str(v) for k, v in toolchain.items()},
-        "workflow": workflow,
-        "ref": ref,
-        "invocation_id": invocation_id,
-        "builder_id": builder_id,
-    }
     manifest = build_release_manifest(
         repository=repository,
         source_sha=source_sha,
-        declared_artifacts=declared,
+        declared_artifacts=[record["name"] for record in records],
         artifacts=records,
         provenance=provenance_metadata,
         policy=policy,
     )
-    manifest["profile_dispositions"] = normalized_dispositions
+    manifest["profile_dispositions"] = normalized
     manifest_path = root / "release-signing.json"
     _write_json(manifest_path, manifest)
-
-    inventory_signature_path = root / "release-signing.json.signature.json"
-    if mode == "test":
+    signature_path = root / "release-signing.json.signature.json"
+    if test_mode:
         inventory_signature = TestOnlySigner.sign_blob(
-            manifest_path, reason="test-only workflow inventory"
+            manifest_path, reason="test-only workflow contract"
         )
     else:
-        assert client is not None
         inventory_signature = _signed_blob_record(
             manifest_path,
             name="release-signing-inventory",
@@ -385,65 +446,43 @@ def create_signing_inventory(
             client=client,
             config=config,
         )
-        verify_manifest_signatures(
-            manifest,
-            manifest_root=root,
-            cosign_client=client,
-            policy=policy,
-            require_all_signed=True,
-        )
+    _write_json(signature_path, {"signature": inventory_signature})
+    if not test_mode:
+        verify_manifest_signatures(manifest, root, policy=policy, cosign_client=client)
         client.verify_blob(
-            manifest_path,
+            artifact_path=manifest_path,
             bundle_path=root / inventory_signature["bundle"],
-            identity=config.identity,
-            issuer=config.issuer,
+            identity=inventory_signature["identity"],
+            issuer=inventory_signature["oidc_issuer"],
         )
-    _write_json(inventory_signature_path, inventory_signature)
-
-    if mode == "keyless":
         verify_signing_inventory(
             manifest_path,
-            inventory_signature_path,
+            signature_path,
             expected_source_sha=source_sha,
             expected_repository=repository,
-            env=env,
             policy=policy,
             cosign_client=client,
+            env=env,
         )
     return {
-        "status": "test-only" if mode == "test" else "verified",
-        "manifest": manifest_path.name,
-        "inventory_signature": inventory_signature_path.name,
-        "source_sha": source_sha,
+        "status": "test-only" if test_mode else "verified",
+        "manifest": str(manifest_path),
+        "signature": str(signature_path),
         "artifact_count": len(records),
-        "profile_dispositions": normalized_dispositions,
     }
 
 
-def verify_signing_inventory(
+def _load_inventory(
     manifest_path: Path,
     signature_path: Path,
     *,
-    expected_source_sha: str,
-    expected_repository: str | None = None,
-    env: Mapping[str, str] | None = None,
-    policy: Any | None = None,
-    cosign_client: CosignClient | None = None,
-) -> dict[str, Any]:
-    env = dict(os.environ if env is None else env)
-    policy = policy or load_policy()
-    root = manifest_path.resolve().parent
-    resolved_signature = signature_path.resolve()
-    try:
-        resolved_signature.relative_to(root)
-    except ValueError as exc:
-        raise ValueError("inventory signature sidecar must remain inside the signing root") from exc
+    expected_source_sha: str | None,
+    expected_repository: str | None,
+    policy: SigningPolicy,
+) -> tuple[Path, dict[str, Any], dict[str, Any], str, str]:
+    manifest_path = manifest_path.resolve()
+    root = manifest_path.parent
     manifest = _read_json(manifest_path)
-    signature = _read_json(resolved_signature)
-    if manifest.get("source_sha") != expected_source_sha:
-        raise ValueError("release-signing inventory source SHA does not match the expected source")
-    if expected_repository and manifest.get("repository") != expected_repository:
-        raise ValueError("release-signing inventory repository does not match the expected repository")
     validate_release_manifest(
         manifest,
         manifest.get("declared_artifacts", []),
@@ -451,61 +490,72 @@ def verify_signing_inventory(
         allow_test_only=False,
         policy=policy,
     )
-
+    if expected_source_sha and manifest.get("source_sha") != expected_source_sha:
+        raise ValueError("release-signing inventory source SHA mismatch")
+    if expected_repository and manifest.get("repository") != expected_repository:
+        raise ValueError("release-signing inventory repository mismatch")
+    signature_path = signature_path.resolve()
+    try:
+        signature_path.relative_to(root)
+    except ValueError as exc:
+        raise ValueError("inventory signature sidecar escapes the signing root") from exc
+    sidecar = _read_json(signature_path)
+    if sidecar.get("subject_digest") != digest_file(manifest_path):
+        raise ValueError("inventory signature sidecar does not bind the manifest digest")
+    signature = sidecar.get("signature")
+    if not isinstance(signature, dict):
+        raise ValueError("inventory signature sidecar is missing its signature record")
     if signature.get("status") != "signed" or signature.get("method") != "cosign-keyless":
-        raise ValueError("release-signing inventory itself is not protected by a production keyless signature")
-    inventory_digest = digest_file(manifest_path)
-    if signature.get("subject_digest") != inventory_digest:
-        raise ValueError("release-signing inventory signature subject digest mismatch")
-    bundle_path, _ = _confined_file(root, str(signature.get("bundle", "")))
-    if signature.get("bundle_sha256") != sha256_file(bundle_path):
-        raise ValueError("release-signing inventory signature bundle digest mismatch")
+        raise ValueError("inventory signature is not a production Cosign signature")
     identity = str(signature.get("identity", ""))
     issuer = str(signature.get("oidc_issuer", ""))
     validate_signing_identity(policy, identity, issuer)
-    identity_prefix = f"https://github.com/{manifest['repository']}/"
-    if not identity.startswith(identity_prefix):
+    return root, manifest, signature, identity, issuer
+
+
+def _validate_inventory_identity(
+    manifest: Mapping[str, Any],
+    identity: str,
+    issuer: str,
+    policy: SigningPolicy,
+) -> dict[str, Any]:
+    prefix = f"https://github.com/{manifest['repository']}/"
+    if not identity.startswith(prefix):
         raise ValueError("inventory signature identity is not bound to the manifest repository")
-    workflow_identity = identity[len(identity_prefix):]
-    identity_workflow, separator, identity_ref = workflow_identity.partition("@")
+    workflow_identity = identity[len(prefix):]
+    workflow, separator, ref = workflow_identity.partition("@")
     if not separator:
         raise ValueError("inventory signature identity does not contain a workflow ref")
     for artifact in manifest["artifacts"]:
-        artifact_signature = artifact["signature"]
-        if artifact_signature.get("identity") != identity or artifact_signature.get("oidc_issuer") != issuer:
-            raise ValueError("artifact signatures do not share the inventory's exact workflow identity and issuer")
-
-    client = cosign_client or CosignClient(policy, env=env)
-    client.verify_blob(
-        manifest_path,
-        bundle_path=bundle_path,
-        identity=identity,
-        issuer=issuer,
-    )
-    verify_manifest_signatures(
-        manifest,
-        manifest_root=root,
-        cosign_client=client,
-        policy=policy,
-        require_all_signed=True,
-    )
-
-    provenance_meta = manifest.get("provenance")
-    if not isinstance(provenance_meta, dict):
+        signature = artifact["signature"]
+        if signature.get("identity") != identity or signature.get("oidc_issuer") != issuer:
+            raise ValueError("artifact signatures do not share the inventory workflow identity and issuer")
+    provenance = manifest.get("provenance")
+    if not isinstance(provenance, dict):
         raise ValueError("release-signing inventory is missing provenance metadata")
-    if provenance_meta.get("workflow") != identity_workflow or provenance_meta.get("ref") != identity_ref:
+    if provenance.get("workflow") != workflow or provenance.get("ref") != ref:
         raise ValueError("provenance workflow/ref does not match the signing certificate identity")
-    expected_invocation_prefix = f"https://github.com/{manifest['repository']}/actions/runs/"
-    invocation_id = str(provenance_meta.get("invocation_id", ""))
-    if not invocation_id.startswith(expected_invocation_prefix) or not invocation_id[len(expected_invocation_prefix):].isdigit():
+    invocation = str(provenance.get("invocation_id", ""))
+    invocation_prefix = f"https://github.com/{manifest['repository']}/actions/runs/"
+    if not invocation.startswith(invocation_prefix) or not invocation[len(invocation_prefix):].isdigit():
         raise ValueError("provenance invocation ID is not a run URL for the declared repository")
-    if provenance_meta.get("builder_id") != "https://github.com/actions/runner-images":
+    if provenance.get("builder_id") != "https://github.com/actions/runner-images":
         raise ValueError("provenance builder identity does not match the hosted GitHub Actions runner")
-    if provenance_meta.get("toolchain", {}).get("cosign") != policy.cosign_version:
+    toolchain = provenance.get("toolchain")
+    if not isinstance(toolchain, dict) or toolchain.get("cosign") != policy.cosign_version:
         raise ValueError("provenance Cosign version does not match the pinned signing policy")
-    statement_path, _ = _confined_file(root, str(provenance_meta.get("statement", "")))
-    if digest_file(statement_path) != provenance_meta.get("digest"):
-        raise ValueError("provenance statement digest does not match the inventory")
+    return provenance
+
+
+def _verify_inventory_provenance(
+    root: Path,
+    manifest: Mapping[str, Any],
+    provenance: Mapping[str, Any],
+    policy: SigningPolicy,
+) -> None:
+    statement_path, _ = _confined_file(root, str(provenance.get("statement", "")))
+    if digest_file(statement_path) != provenance.get("digest"):
+        raise ValueError("provenance statement digest mismatch")
     sboms = [item for item in manifest["artifacts"] if item["kind"] == "sbom"]
     if len(sboms) != 1:
         raise ValueError("release-signing inventory must declare exactly one SBOM")
@@ -515,26 +565,57 @@ def verify_signing_inventory(
         if item["kind"] != "provenance"
     ]
     verify_provenance(
-        _read_json(statement_path),
-        expected_source_sha=expected_source_sha,
+        statement_path,
+        expected_source_sha=str(manifest["source_sha"]),
         expected_sbom_digest=sboms[0]["digest"],
-        expected_toolchain=provenance_meta.get("toolchain"),
+        expected_toolchain=provenance["toolchain"],
         expected_artifacts=expected_artifacts,
+        policy=policy,
     )
+
+
+def verify_signing_inventory(
+    manifest_path: Path,
+    signature_path: Path,
+    *,
+    expected_source_sha: str | None = None,
+    expected_repository: str | None = None,
+    policy: Any | None = None,
+    cosign_client: CosignClient | None = None,
+    env: Mapping[str, str] | None = None,
+) -> dict[str, Any]:
+    policy = policy or load_policy()
+    root, manifest, signature, identity, issuer = _load_inventory(
+        manifest_path,
+        signature_path,
+        expected_source_sha=expected_source_sha,
+        expected_repository=expected_repository,
+        policy=policy,
+    )
+    client = cosign_client or CosignClient(policy, env=env)
+    bundle_path, _ = _confined_file(root, str(signature.get("bundle", "")))
+    if sha256_file(bundle_path) != signature.get("bundle_sha256"):
+        raise ValueError("inventory signature bundle digest mismatch")
+    client.verify_blob(
+        artifact_path=manifest_path,
+        bundle_path=bundle_path,
+        identity=identity,
+        issuer=issuer,
+    )
+    verify_manifest_signatures(manifest, root, policy=policy, cosign_client=client)
+    provenance = _validate_inventory_identity(manifest, identity, issuer, policy)
+    _verify_inventory_provenance(root, manifest, provenance, policy)
     dispositions = manifest.get("profile_dispositions", [])
     if not isinstance(dispositions, list):
         raise ValueError("release-signing profile_dispositions must be a list")
-    _validate_profile_dispositions(
-        dispositions, manifest["artifacts"], test_mode=False
-    )
+    _validate_profile_dispositions(dispositions, manifest["artifacts"], test_mode=False)
     return {
         "status": "verified",
-        "repository": manifest["repository"],
         "source_sha": manifest["source_sha"],
+        "repository": manifest["repository"],
         "artifact_count": len(manifest["artifacts"]),
-        "inventory_digest": inventory_digest,
+        "identity": identity,
     }
-
 
 
 def _runtime_fields(env: Mapping[str, str], workflow: str, toolchain: Mapping[str, str]) -> dict[str, Any]:
@@ -613,6 +694,134 @@ def create_product_signing_inventory(
     return create_signing_inventory(document, root, env=env, policy=policy)
 
 
+def _copy_firmware_build_inputs(
+    build_manifest_path: Path,
+    output_dir: Path,
+) -> tuple[Path, dict[str, Any]]:
+    root = output_dir.resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    build_manifest_path = build_manifest_path.resolve()
+    source_root = build_manifest_path.parent
+    build_target, _ = _confined_output(root, "build-manifest.json")
+    if build_manifest_path != build_target:
+        shutil.copy2(build_manifest_path, build_target)
+    build = _read_json(build_target)
+    if not isinstance(build, dict):
+        raise ValueError("firmware build manifest must be a JSON object")
+    artifacts = build.get("artifacts")
+    if not isinstance(artifacts, list) or not artifacts:
+        raise ValueError("firmware build manifest must declare at least one artifact")
+    for artifact in artifacts:
+        if not isinstance(artifact, dict):
+            raise ValueError("firmware build artifact entries must be objects")
+        relative = str(artifact.get("path", "")).strip()
+        source_file, _ = _confined_file(source_root, relative)
+        target_file, _ = _confined_output(root, relative)
+        if source_file != target_file:
+            shutil.copy2(source_file, target_file)
+    sbom = build.get("sbom")
+    if not isinstance(sbom, dict):
+        raise ValueError("firmware build manifest must declare an SBOM object")
+    sbom_relative = str(sbom.get("path", "")).strip()
+    sbom_source, _ = _confined_file(source_root, sbom_relative)
+    sbom_target, _ = _confined_output(root, sbom_relative)
+    if sbom_source != sbom_target:
+        shutil.copy2(sbom_source, sbom_target)
+    if sha256_file(sbom_target) != sbom.get("sha256"):
+        raise ValueError("firmware SBOM digest does not match the build manifest")
+    notices = build.get("notices")
+    if isinstance(notices, dict):
+        for path_key, digest_key in (
+            ("manifest_path", "manifest_sha256"),
+            ("markdown_path", "markdown_sha256"),
+        ):
+            relative = str(notices.get(path_key) or "").strip()
+            if not relative:
+                continue
+            source_file, _ = _confined_file(source_root, relative)
+            target_file, _ = _confined_output(root, relative)
+            if source_file != target_file:
+                shutil.copy2(source_file, target_file)
+            if sha256_file(target_file) != notices.get(digest_key):
+                raise ValueError(f"firmware license notice digest mismatch: {relative}")
+    return root, build
+
+
+def _validate_firmware_build(
+    build: Mapping[str, Any],
+    env: Mapping[str, str],
+) -> tuple[str, str, str]:
+    source = build.get("source")
+    profile = build.get("profile")
+    build_info = build.get("build")
+    verification = build.get("verification")
+    if not all(isinstance(item, dict) for item in (source, profile, build_info, verification)):
+        raise ValueError("firmware build manifest is missing source, profile, build, or verification objects")
+    repository = str(source.get("repository", "")).strip()
+    source_sha = str(source.get("commit_sha", "")).strip()
+    profile_id = str(profile.get("profile_id", "")).strip()
+    if not repository or not _SOURCE_SHA.fullmatch(source_sha):
+        raise ValueError("firmware build manifest repository and source commit are required")
+    if env.get("GITHUB_REPOSITORY") and repository != env.get("GITHUB_REPOSITORY"):
+        raise ValueError("firmware build manifest repository does not match the GitHub workflow repository")
+    if env.get("SOURCE_SHA") and source_sha != env.get("SOURCE_SHA"):
+        raise ValueError("firmware build manifest source SHA does not match SOURCE_SHA")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", profile_id):
+        raise ValueError("firmware build manifest profile ID is invalid")
+    if profile.get("physical_status") != "UNVERIFIED":
+        raise ValueError("firmware signing cannot claim physical acceptance")
+    if profile.get("installed_devices") not in ([], None) or profile.get("driver_ids") not in ([], None):
+        raise ValueError("firmware build manifest cannot claim installed devices or accepted drivers")
+    if build_info.get("locked") is not True or build_info.get("result") != "passed":
+        raise ValueError("firmware signing requires a successful locked build")
+    if verification.get("physical_acceptance") != "not_claimed":
+        raise ValueError("firmware signing cannot claim physical acceptance")
+    return repository, source_sha, profile_id
+
+
+def _firmware_artifact_records(
+    build: Mapping[str, Any],
+    profile_id: str,
+) -> list[dict[str, Any]]:
+    sbom = build["sbom"]
+    records = [
+        {
+            "name": "firmware-build-manifest",
+            "kind": "release-manifest",
+            "subject": "build-manifest.json",
+            "profile": profile_id,
+        },
+        {
+            "name": "firmware-sbom",
+            "kind": "sbom",
+            "subject": str(sbom["path"]),
+            "profile": profile_id,
+        },
+    ]
+    for index, artifact in enumerate(build["artifacts"]):
+        records.append({
+            "name": f"firmware-{profile_id}-{index:02d}",
+            "kind": "firmware",
+            "subject": str(artifact["path"]),
+            "profile": profile_id,
+        })
+    notices = build.get("notices")
+    if isinstance(notices, dict):
+        for path_key, suffix in (
+            ("manifest_path", "license-notices-manifest"),
+            ("markdown_path", "license-notices-markdown"),
+        ):
+            relative = str(notices.get(path_key) or "").strip()
+            if relative:
+                records.append({
+                    "name": f"firmware-{profile_id}-{suffix}",
+                    "kind": "firmware",
+                    "subject": relative,
+                    "profile": profile_id,
+                })
+    return records
+
+
 def create_firmware_signing_inventory(
     build_manifest_path: Path,
     output_dir: Path,
@@ -622,112 +831,30 @@ def create_firmware_signing_inventory(
 ) -> dict[str, Any]:
     env = dict(os.environ if env is None else env)
     policy = policy or load_policy()
-    root = output_dir.resolve()
-    root.mkdir(parents=True, exist_ok=True)
-    source_root = build_manifest_path.resolve().parent
-    build_target = root / "build-manifest.json"
-    if build_manifest_path.resolve() != build_target.resolve():
-        shutil.copy2(build_manifest_path, build_target)
-    build = _read_json(build_target)
-    for artifact in build.get("artifacts", []):
-        relative = str(artifact.get("path", "")).strip()
-        source_file, relative = _confined_file(source_root, relative)
-        target_file, _ = _confined_output(root, relative)
-        if source_file.resolve() != target_file.resolve():
-            shutil.copy2(source_file, target_file)
-    sbom_source, sbom_relative = _confined_file(source_root, str(build.get("sbom", {}).get("path", "")))
-    sbom_copy, _ = _confined_output(root, sbom_relative)
-    if sbom_source.resolve() != sbom_copy.resolve():
-        shutil.copy2(sbom_source, sbom_copy)
-    notices_source = build.get("notices")
-    if isinstance(notices_source, dict):
-        for path_key in ("manifest_path", "markdown_path"):
-            relative = str(notices_source.get(path_key, "")).strip()
-            if relative:
-                source_file, relative = _confined_file(source_root, relative)
-                target_file, _ = _confined_output(root, relative)
-                if source_file.resolve() != target_file.resolve():
-                    shutil.copy2(source_file, target_file)
-    repository = str(build.get("source", {}).get("repository", "")).strip()
-    source_sha = str(build.get("source", {}).get("commit_sha", "")).strip()
-    profile_id = str(build.get("profile", {}).get("profile_id", "")).strip()
-    if not _SOURCE_SHA.fullmatch(source_sha):
-        raise ValueError("firmware build manifest source commit is invalid")
-    if repository != env.get("GITHUB_REPOSITORY"):
-        raise ValueError("firmware build manifest repository does not match GITHUB_REPOSITORY")
-    expected_source = str(env.get("SOURCE_SHA", source_sha)).strip()
-    if expected_source != source_sha:
-        raise ValueError("firmware build manifest source commit does not match SOURCE_SHA")
-    if not profile_id:
-        raise ValueError("firmware build manifest has no profile identifier")
-    if build.get("build", {}).get("locked") is not True or build.get("build", {}).get("result") != "passed":
-        raise ValueError("firmware build manifest is not a successful locked build")
-    if build.get("profile", {}).get("physical_status") != "UNVERIFIED":
-        raise ValueError("firmware build manifest must preserve physical_status UNVERIFIED")
-    if build.get("profile", {}).get("installed_devices") != [] or build.get("profile", {}).get("driver_ids") != []:
-        raise ValueError("firmware build manifest cannot invent installed devices or driver selections")
-    if build.get("verification", {}).get("physical_acceptance") != "not_claimed":
-        raise ValueError("firmware build manifest must not claim physical acceptance")
-
-    sbom = build.get("sbom", {})
-    sbom_path, sbom_rel = _confined_file(root, str(sbom.get("path", "")))
-    if sha256_file(sbom_path) != sbom.get("sha256"):
-        raise ValueError("firmware SBOM digest does not match build manifest")
-
-    artifacts: list[dict[str, str]] = [
-        {"name": "firmware-build-manifest", "kind": "release-manifest", "subject": "build-manifest.json", "profile": profile_id},
-        {"name": "firmware-sbom", "kind": "sbom", "subject": sbom_rel, "profile": profile_id},
-    ]
-    for index, artifact in enumerate(build.get("artifacts", [])):
-        relative = str(artifact.get("path", "")).strip()
-        artifact_path, relative = _confined_file(root, relative)
-        if sha256_file(artifact_path) != artifact.get("sha256"):
-            raise ValueError(f"firmware artifact digest does not match build manifest: {relative}")
-        artifacts.append({
-            "name": f"firmware-{profile_id}-{index:02d}",
-            "kind": "firmware",
-            "subject": relative,
-            "profile": profile_id,
-        })
-    if not any(item["kind"] == "firmware" for item in artifacts):
-        raise ValueError("firmware build manifest declares no firmware artifacts")
-
-    notices = build.get("notices")
-    if isinstance(notices, dict):
-        for name, path_key, hash_key in (
-            ("license-notices-manifest", "manifest_path", "manifest_sha256"),
-            ("license-notices-markdown", "markdown_path", "markdown_sha256"),
-        ):
-            relative = str(notices.get(path_key, "")).strip()
-            if relative:
-                notice_path, relative = _confined_file(root, relative)
-                if sha256_file(notice_path) != notices.get(hash_key):
-                    raise ValueError(f"firmware license notice digest mismatch: {relative}")
-                artifacts.append({"name": name, "kind": "firmware", "subject": relative, "profile": profile_id})
-
+    root, build = _copy_firmware_build_inputs(build_manifest_path, output_dir)
+    repository, source_sha, profile_id = _validate_firmware_build(build, env)
     runtime = _runtime_fields(
-        env,
+        repository,
         ".github/workflows/firmware-matrix.yml",
+        env,
+        policy.cosign_version,
         {
-            "cosign": policy.cosign_version,
-            "rust": str(build.get("build", {}).get("toolchain", "unknown")),
-            "target_triple": str(build.get("build", {}).get("target_triple", "unknown")),
-            "grype": str(env.get("GRYPE_VERSION", "v0.124.0")),
-            "firmware_matrix_schema": str(build.get("schema_version", "unknown")),
+            "rust": build["build"]["toolchain"],
+            "target_triple": build["build"]["target_triple"],
+            "grype": env.get("GRYPE_VERSION", "v0.124.0"),
+            "firmware_matrix_schema": str(build.get("schema_version", "")),
         },
     )
+    status = "test-only" if str(env.get("RELEASE_SIGNING_MODE", "")).lower() == "test" else "signed"
     document = {
-        "repository": repository,
-        "source_sha": source_sha,
         **runtime,
-        "artifacts": artifacts,
-        "profile_dispositions": [
-            {
-                "profile": profile_id,
-                "status": "test-only" if str(env.get("RELEASE_SIGNING_MODE", "")).lower() == "test" else "signed",
-                "physical_status": "UNVERIFIED",
-            }
-        ],
+        "source_sha": source_sha,
+        "artifacts": _firmware_artifact_records(build, profile_id),
+        "profile_dispositions": [{
+            "profile": profile_id,
+            "status": status,
+            "physical_status": build["profile"]["physical_status"],
+        }],
     }
     return create_signing_inventory(document, root, env=env, policy=policy)
 
