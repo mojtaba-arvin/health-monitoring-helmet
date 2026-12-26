@@ -92,9 +92,13 @@ Done means acceptance criteria pass, relevant tests and required CI are green on
 ## Sequential path ownership
 A later task may reuse an exclusive file owned by an earlier task only when the plan has a transitive dependency path from the later task to the earlier owner. Parallel or unrelated tasks must have disjoint exclusive paths.
 
-The exact shared registry paths `docs/plan/plan.yaml` and `tests/test_seed_plan.py` are coordination surfaces, not exclusive task-owned paths. The task-graph validator excludes only these exact files from the exclusive path-overlap graph; their contents remain governed by plan-schema validation, seed-plan tests, and exact-head CI. Do not add dependency edges solely because independent tasks update these shared registry files. Do not claim their parent directories (`docs/plan/` or `tests/`) as exclusive task paths.
+The shared registry paths form a deliberately narrow coordination set, defined identically by ADR 0025 and the executable task-graph validator.
 
-All other paths remain exclusive. Their overlaps require a transitive dependency path, and the validator rejects parent-directory claims that subsume a shared registry path. Never remove dependencies merely to silence a genuine source/implementation path-overlap validation error. This exception is limited to ADR 0025's exact shared registry paths.
+The six exact shared files are `Cargo.toml`, `Cargo.lock`, `docs/plan/plan.yaml`, `tests/test_seed_plan.py`, `tests/test_task_graph.py`, and `tools/task_graph.py`. They cover only the workspace-root manifests, canonical plan registry and seed contract, and central graph validator/regression suite. Crate-local manifests and other files under `tools/` or `tests/` remain exclusive.
+
+The only shared path namespace is a direct-child JSON fragment matching `docs/plan/tasks/<lowercase-hyphenated-name>.json`. Nested files, Markdown, other extensions, hidden names, and arbitrary paths under `docs/plan/tasks/` are not shared. The validator excludes only the six exact files and this bounded fragment namespace from exclusive path-overlap ownership. Their contents remain governed by schema validation, focused tests, documentation checks, and exact-head CI.
+
+Do not add dependency edges solely because independent tasks update one of these shared coordination surfaces. Do not claim parent directories such as `docs/plan/`, `docs/plan/tasks/`, `tests/`, or `tools/` as task paths. All other paths remain exclusive; their overlaps require a transitive dependency path. Never remove dependencies merely to silence a genuine source/implementation path-overlap validation error.
 
 ## GitHub Issue title convention
 Every Issue title must use `<type>(<scope>): <short, clear description>`. Use a lowercase Conventional Commit type and concise kebab-case scope. Keep priority, milestone, feature identifiers, dates, and run metadata in labels, milestones, or the Issue body.
