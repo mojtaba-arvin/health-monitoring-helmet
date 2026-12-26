@@ -52,7 +52,7 @@ class Rp2040PicoBspTests(unittest.TestCase):
         print(base64.b64encode(LOCK.read_bytes()).decode("ascii"), file=sys.stderr)
         print("RP2040_LOCK_B64_END", file=sys.stderr)
         cls.lock = tomllib.loads(LOCK.read_text(encoding="utf-8"))
-        cls.host_tests = run(["cargo", "+1.88.0", "test", "--locked", "--lib"], timeout=600)
+        cls.host_tests = run(["cargo", "+1.88.0", "test", "--locked", "--lib", "--target", "x86_64-unknown-linux-gnu"], timeout=600)
         cls.target_build = run([
             "cargo", "+1.88.0", "build", "--locked", "--release",
             "--target", "thumbv6m-none-eabi",
