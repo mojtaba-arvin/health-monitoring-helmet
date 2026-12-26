@@ -1639,6 +1639,8 @@ class TaskGraphTests(unittest.TestCase):
         self.assertIn("crates/helmet-location/src/wifi.rs", task["paths"])
         self.assertIn("test_ble_beacon_rssi_model_is_seeded_and_parameterized", task["acceptance"])
         self.assertIn("test_wifi_fingerprint_model_is_seeded_and_parameterized", task["acceptance"])
+        self.assertIn("test_sparse_or_conflicting_beacons_return_low_confidence_or_unavailable", task["acceptance"])
+        self.assertIn("test_accuracy_estimate_is_calibrated_against_synthetic_ground_truth", task["acceptance"])
 
 
     def test_espup_token_task_is_a_dependency_of_esp32s3_bsp(self):
