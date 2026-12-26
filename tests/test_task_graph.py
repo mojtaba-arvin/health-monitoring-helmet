@@ -1554,18 +1554,26 @@ class TaskGraphTests(unittest.TestCase):
                 {"M0-ENTRY", "M0-PLAN", "M0-CI", "M0-CLOSEOUT"},
             )
 
-    def test_kicad_ci_gate_blocks_stage13_reference_designs(self):
+    def test_kicad_ci_gate_unblocks_only_reference_designs_with_ready_prerequisites(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         tasks = {task["id"]: task for task in load_plan(plan_path)["tasks"]}
         gate = tasks["M4-S13-KICAD-CI"]
         self.assertEqual(gate["issue"], 1405)
         self.assertEqual(gate["work_class"], "AUTOMATED_ACCEPTANCE")
+        self.assertEqual(gate["status"], "verified")
+        self.assertEqual(gate["completed_by_pr"], 1409)
+        self.assertEqual(gate["completed_by_sha"], "ff66cd65496eec166d0b17cb8689776820eb9497")
         self.assertFalse(gate["human_gate"])
-        for task_id in ("M4-S13-NRF-MAX86141", "M4-S13-STM32-ICM", "M4-S13-ESP32-BME680"):
+        for task_id in ("M4-S13-NRF-MAX86141", "M4-S13-STM32-ICM"):
             task = tasks[task_id]
             self.assertIn("M4-S13-KICAD-CI", task["depends_on"])
-            self.assertEqual(task["execution_readiness"], "WAITING_DEPENDENCY")
-            self.assertFalse(task["agent_executable"])
+            self.assertEqual(task["execution_readiness"], "READY")
+            self.assertTrue(task["agent_executable"])
+        esp32 = tasks["M4-S13-ESP32-BME680"]
+        self.assertIn("M4-S13-KICAD-CI", esp32["depends_on"])
+        self.assertIn("M4-S4-BSP-ESP32S3", esp32["depends_on"])
+        self.assertEqual(esp32["execution_readiness"], "WAITING_DEPENDENCY")
+        self.assertFalse(esp32["agent_executable"])
 
     def test_plan_fragments_load_and_expand_the_canonical_graph(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
