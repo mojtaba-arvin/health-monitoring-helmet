@@ -65,7 +65,7 @@ class Esp32S3BspTests(unittest.TestCase):
         cls.lock = tomllib.loads(LOCK.read_text(encoding="utf-8"))
         cls.host_tests = run(["cargo", "+stable", "test", "--locked", "--lib", "--target", "x86_64-unknown-linux-gnu"], timeout=900, host_target=True)
         cls.target_build = run_shell(
-            'source "$HOME/export-esp.sh" && cargo +esp build --locked --release '
+            'source "$HOME/export-esp.sh" && cargo +esp build -Zbuild-std=core,alloc --locked --release '
             '--target xtensa-esp32s3-none-elf --features esp32s3 --example no_sensor',
             timeout=1800,
         )
@@ -126,7 +126,7 @@ class Esp32S3BspTests(unittest.TestCase):
         capabilities = self.source.split("pub const BOARD_CAPABILITIES", 1)[1].split("/// Vendor-neutral", 1)[0]
         self.assertNotIn("BleRadio", capabilities)
         self.assertNotIn("Wifi", capabilities)
-        self.assertIn("radio_capabilities_are_not_advertised_as_physical", self.source)
+        self.assertIn("radio_capabilities_are_not_advertised_as_physical_support", self.source)
         self.assertIn("deliberately excludes radio/network capabilities", self.readme)
         self.assertIn("No RF", self.readme)
         self.assertIn("UNVERIFIED", self.readme)
