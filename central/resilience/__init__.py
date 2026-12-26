@@ -132,7 +132,8 @@ class CircuitBreaker:
             now = self._clock()
             self._refresh_locked(now)
             if self._state is CircuitState.OPEN:
-                elapsed = max(0.0, now - (self._opened_at or now))
+                opened_at = self._opened_at if self._opened_at is not None else now
+                elapsed = max(0.0, now - opened_at)
                 raise CircuitOpenError(self.policy.reset_timeout_seconds - elapsed)
             if self._state is CircuitState.HALF_OPEN:
                 if self._half_open_in_flight >= self.policy.half_open_max_calls:
@@ -513,13 +514,13 @@ class BoundedPriorityQueue:
 
     def restore(self, items: list[QueueItem] | tuple[QueueItem, ...]) -> int:
         """Rebuild an empty scheduling view from durable pending/leased outbox rows."""
-        if self.size:
-            raise ResilienceError("restore requires an empty queue")
-        staged = BoundedPriorityQueue(max_items=self.max_items, critical_reserve=self.critical_reserve)
-        restored = 0
-        for item in items:
-            restored += int(staged.enqueue(item))
         with self._lock:
+            if self._by_id:
+                raise ResilienceError("restore requires an empty queue")
+            staged = BoundedPriorityQueue(max_items=self.max_items, critical_reserve=self.critical_reserve)
+            restored = 0
+            for item in items:
+                restored += int(staged.enqueue(item))
             self._queues = staged._queues
             self._inflight = staged._inflight
             self._inflight_sources = staged._inflight_sources
@@ -529,7 +530,7 @@ class BoundedPriorityQueue:
             self._arrival = staged._arrival
             self._critical_count = staged._critical_count
             self._non_critical_count = staged._non_critical_count
-        return restored
+            return restored
 
 
 class ResilienceExecutor:
