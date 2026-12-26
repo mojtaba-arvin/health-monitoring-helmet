@@ -161,6 +161,9 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                     return _response(start_response, "503 Service Unavailable", {"error": "stream_capacity_exhausted"}, extra_headers=cors_headers)
                 response_headers = stream_headers(gzip_compressed=gzip_compressed)
                 if cors_headers:
+                    response_headers = [
+                        (name, value) for name, value in response_headers if name.lower() != "vary"
+                    ]
                     response_headers.extend(
                         (name, value) for name, value in cors_headers if name.lower() != "vary"
                     )
