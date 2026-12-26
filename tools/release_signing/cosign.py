@@ -9,6 +9,7 @@ from typing import Any, Callable, Mapping
 
 from .manifest import digest_file
 from .policy import (
+    PLAINTEXT_KEY_ENV,
     SigningConfig,
     SigningMode,
     SigningPolicy,
@@ -87,6 +88,10 @@ class CosignClient:
         return resolved
 
     def _validate_config(self, config: SigningConfig) -> None:
+        if not isinstance(config, SigningConfig):
+            raise SigningPolicyError("a validated SigningConfig is required")
+        if any(self.env.get(name) for name in PLAINTEXT_KEY_ENV):
+            raise SigningPolicyError("plaintext private-key environment variables are forbidden")
         if config.mode is SigningMode.TEST:
             raise CosignCommandError("test-only mode cannot create production Cosign signatures")
         if config.mode is SigningMode.KEYLESS:
@@ -175,6 +180,8 @@ class CosignClient:
         artifact = self._require_file(artifact_path, "release artifact")
         bundle = self._require_file(bundle_path, "signature bundle")
         public_key = self._require_file(public_key_path, "public verification key")
+        if b"PRIVATE KEY" in public_key.read_bytes()[:512]:
+            raise CosignCommandError("verification key path contains private-key material")
         self.check_version()
         self._execute([
             "verify-blob",
@@ -221,6 +228,8 @@ class CosignClient:
             raise CosignCommandError("OCI image reference must be pinned to an immutable sha256 digest")
         bundle = self._require_file(bundle_path, "OCI signature bundle")
         public_key = self._require_file(public_key_path, "public verification key")
+        if b"PRIVATE KEY" in public_key.read_bytes()[:512]:
+            raise CosignCommandError("verification key path contains private-key material")
         self.check_version()
         self._execute([
             "verify",
