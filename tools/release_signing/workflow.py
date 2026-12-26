@@ -95,6 +95,8 @@ def _validate_profile_dispositions(
     normalized: list[dict[str, str]] = []
     seen: set[str] = set()
     for item in dispositions:
+        if not isinstance(item, Mapping):
+            raise ValueError("profile disposition entries must be objects")
         profile = str(item.get("profile", "")).strip()
         status = str(item.get("status", "")).strip()
         reason = str(item.get("reason", "")).strip()
@@ -195,10 +197,13 @@ def _validate_manifest_bindings(
     if manifest_source != source_sha:
         raise ValueError(f"release/build manifest source SHA mismatch: {record['subject']}")
     profile = document.get("profile", {})
-    if record.get("profile") and profile.get("profile_id") != record["profile"]:
-        raise ValueError(f"firmware profile does not match manifest: {record['subject']}")
+    if record.get("profile"):
+        if not isinstance(profile, dict) or profile.get("profile_id") != record["profile"]:
+            raise ValueError(f"firmware profile does not match manifest: {record['subject']}")
     oci = document.get("oci")
-    if isinstance(oci, dict) and image_records:
+    if isinstance(oci, dict):
+        if len(image_records) != 1:
+            raise ValueError("release manifest OCI subject requires exactly one signed image artifact")
         if oci.get("digest") != image_records[0]["digest"]:
             raise ValueError("release manifest OCI digest does not match the signed image subject")
     sbom = document.get("sbom")
@@ -210,6 +215,8 @@ def _validate_manifest_bindings(
     if not isinstance(artifacts, list):
         raise ValueError(f"release/build manifest artifacts must be a list: {record['subject']}")
     for artifact in artifacts:
+        if not isinstance(artifact, dict):
+            raise ValueError(f"release/build manifest artifact entries must be objects: {record['subject']}")
         _validate_file_binding(
             root,
             artifact.get("path"),
@@ -308,6 +315,8 @@ def _artifact_records(
     records: list[dict[str, Any]] = []
     names: set[str] = set()
     for item in items:
+        if not isinstance(item, Mapping):
+            raise ValueError("artifact entries must be objects")
         name = str(item.get("name", "")).strip()
         kind = str(item.get("kind", "")).strip()
         subject = str(item.get("subject", "")).strip()
