@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+
+[package]
+name = "helmet-gnss-nmea-uart-example"
+version = "0.1.0"
+edition = "2021"
+license = "MPL-2.0"
+rust-version = "1.88.0"
+publish = false
+
+[dependencies]
+helmet-drivers-gnss-ublox-m10 = { path = "../../crates/helmet-drivers-gnss-ublox-m10" }
+helmet-hal = { path = "../../crates/helmet-hal" }
+helmet-location = { path = "../../crates/helmet-location" }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
