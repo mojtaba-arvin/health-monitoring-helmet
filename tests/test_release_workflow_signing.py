@@ -307,9 +307,14 @@ class ReleaseWorkflowSigningTests(unittest.TestCase):
         self.assertIn("Verify protected mainline commit signature before new release signing", names)
         self.assertIn("Create and verify signed release inventory", names)
         self.assertIn("Verify existing release signing evidence or report legacy unsigned", names)
-        self.assertIn("Legacy unsigned", names["Verify existing release signing evidence or report legacy unsigned"]["run"])
-        self.assertIn("workflow verify", names["Publish GitHub Release and verify title/tag identity"]["run"])
-        self.assertIn("release-signing-evidence.tar.gz", names["Publish GitHub Release and verify title/tag identity"]["run"])
+        existing_run = names["Verify existing release signing evidence or report legacy unsigned"]["run"]
+        publish_run = names["Publish GitHub Release and verify title/tag identity"]["run"]
+        self.assertIn("Legacy unsigned", existing_run)
+        self.assertIn("verify-mainline", existing_run)
+        self.assertIn("workflow verify", publish_run)
+        self.assertIn("sha256sum --check SHA256SUMS", publish_run)
+        self.assertIn("cmp ", publish_run)
+        self.assertIn("release-signing-evidence.tar.gz", publish_run)
 
     def test_firmware_pull_request_build_never_receives_oidc_or_attestation_permissions(self):
         root = Path(__file__).resolve().parents[1]
