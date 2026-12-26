@@ -299,6 +299,8 @@ class ReleaseWorkflowSigningTests(unittest.TestCase):
         workflow = yaml.safe_load((root / ".github" / "workflows" / "product-release.yml").read_text(encoding="utf-8"))
         job = workflow["jobs"]["release"]
         self.assertEqual(job["permissions"]["id-token"], "write")
+        self.assertIn("github.event.workflow_run.conclusion == 'success'", job["if"])
+        self.assertIn("github.event.workflow_run.head_branch == 'main'", job["if"])
         steps = job["steps"]
         uses = [step.get("uses", "") for step in steps]
         names = {step.get("name", ""): step for step in steps}
