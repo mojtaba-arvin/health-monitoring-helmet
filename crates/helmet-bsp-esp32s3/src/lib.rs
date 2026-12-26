@@ -1,4 +1,4 @@
-#![no_std]
+#![cfg_attr(not(test), no_std)]
 //! Compile-only BSP contract for ESP32-S3-DevKitC-1 v1.1 with N8R8 module.
 //!
 //! The profile is based on official board/module/SoC documentation. It does
