@@ -167,6 +167,7 @@ jobs:
             gh release download "$TAG" --pattern release-signing-evidence.tar.gz --pattern release-signing-evidence.tar.gz.sha256 --pattern image.sbom.spdx.json --dir "$RUNNER_TEMP/existing-release-signing-download"
             (cd "$RUNNER_TEMP/existing-release-signing-download" && sha256sum --check release-signing-evidence.tar.gz.sha256)
             tar -xzf "$RUNNER_TEMP/existing-release-signing-download/release-signing-evidence.tar.gz" -C "$RUNNER_TEMP/existing-release-signing"
+            (cd "$RUNNER_TEMP/existing-release-signing" && sha256sum --check SHA256SUMS)
             cmp "$RUNNER_TEMP/existing-release/release-manifest.json" "$RUNNER_TEMP/existing-release-signing/release-manifest.json"
             cmp "$RUNNER_TEMP/existing-release-signing-download/image.sbom.spdx.json" "$RUNNER_TEMP/existing-release-signing/image.sbom.spdx.json"
             python -m tools.release_signing verify-mainline --repo "$GITHUB_REPOSITORY" --sha "$SOURCE_SHA" --ref refs/heads/main
@@ -292,6 +293,7 @@ jobs:
           gh release download "$TAG" --pattern release-signing-evidence.tar.gz --pattern release-signing-evidence.tar.gz.sha256 --pattern release-manifest.json --pattern release-manifest.sha256 --pattern image.sbom.spdx.json --dir "$RUNNER_TEMP/published-release"
           (cd "$RUNNER_TEMP/published-release" && sha256sum --check release-signing-evidence.tar.gz.sha256 && sha256sum --check release-manifest.sha256)
           tar -xzf "$RUNNER_TEMP/published-release/release-signing-evidence.tar.gz" -C "$RUNNER_TEMP/published-release-extracted"
+          (cd "$RUNNER_TEMP/published-release-extracted" && sha256sum --check SHA256SUMS)
           cmp "$RUNNER_TEMP/published-release/release-manifest.json" "$RUNNER_TEMP/published-release-extracted/release-manifest.json"
           cmp "$RUNNER_TEMP/published-release/image.sbom.spdx.json" "$RUNNER_TEMP/published-release-extracted/image.sbom.spdx.json"
           python -m tools.release_signing.workflow verify \
