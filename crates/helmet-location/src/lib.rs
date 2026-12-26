@@ -339,9 +339,7 @@ pub(crate) fn pow10_bounded(exponent: f64) -> Option<f64> {
     if !exponent.is_finite() || !(-3.0..=3.0).contains(&exponent) {
         return None;
     }
-    const LOG2_10: f64 = 3.321_928_094_887_362;
-    const LN_2: f64 = 0.693_147_180_559_945_3;
-    let binary = exponent * LOG2_10;
+    let binary = exponent * core::f64::consts::LOG2_10;
     let truncated = binary as i32;
     let integer = if binary < truncated as f64 {
         truncated - 1
@@ -349,7 +347,7 @@ pub(crate) fn pow10_bounded(exponent: f64) -> Option<f64> {
         truncated
     };
     let fraction = binary - integer as f64;
-    let z = fraction * LN_2;
+    let z = fraction * core::f64::consts::LN_2;
     let mut term = 1.0_f64;
     let mut sum = 1.0_f64;
     for divisor in 1..=12 {
@@ -681,4 +679,21 @@ mod tests {
             Err(LocationValidationError::UnknownSourceMustNotHaveKnownPosition)
         );
     }
+
+    #[test]
+    fn pow10_bounded_matches_standard_reference_within_tolerance() {
+        for exponent in [-3.0_f64, -1.0, 0.0, 1.0, 3.0] {
+            let actual = pow10_bounded(exponent).expect("exponent is within bounds");
+            let expected = 10.0_f64.powf(exponent);
+            let tolerance = expected.abs().max(1.0) * 1.0e-12;
+            assert!(
+                (actual - expected).abs() <= tolerance,
+                "pow10_bounded({exponent}) = {actual}, expected {expected}"
+            );
+        }
+
+        assert!(pow10_bounded(3.1).is_none());
+        assert!(pow10_bounded(-3.1).is_none());
+    }
+
 }
