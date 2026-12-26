@@ -155,10 +155,13 @@ jobs:
           set -euo pipefail
           ASSETS="$(gh release view "$TAG" --json assets --jq '[.assets[].name]')"
           if jq -e 'index("release-signing-evidence.tar.gz") != null' <<< "$ASSETS" >/dev/null; then
+            jq -e 'index("release-signing-evidence.tar.gz.sha256") != null and index("image.sbom.spdx.json") != null' <<< "$ASSETS" >/dev/null
             mkdir -p "$RUNNER_TEMP/existing-release-signing-download" "$RUNNER_TEMP/existing-release-signing"
-            gh release download "$TAG" --pattern release-signing-evidence.tar.gz --pattern release-signing-evidence.tar.gz.sha256 --dir "$RUNNER_TEMP/existing-release-signing-download"
+            gh release download "$TAG" --pattern release-signing-evidence.tar.gz --pattern release-signing-evidence.tar.gz.sha256 --pattern image.sbom.spdx.json --dir "$RUNNER_TEMP/existing-release-signing-download"
             (cd "$RUNNER_TEMP/existing-release-signing-download" && sha256sum --check release-signing-evidence.tar.gz.sha256)
             tar -xzf "$RUNNER_TEMP/existing-release-signing-download/release-signing-evidence.tar.gz" -C "$RUNNER_TEMP/existing-release-signing"
+            cmp "$RUNNER_TEMP/existing-release/release-manifest.json" "$RUNNER_TEMP/existing-release-signing/release-manifest.json"
+            cmp "$RUNNER_TEMP/existing-release-signing-download/image.sbom.spdx.json" "$RUNNER_TEMP/existing-release-signing/image.sbom.spdx.json"
             python -m tools.release_signing.workflow verify \
               --manifest "$RUNNER_TEMP/existing-release-signing/release-signing.json" \
               --signature "$RUNNER_TEMP/existing-release-signing/release-signing.json.signature.json" \
@@ -278,9 +281,11 @@ jobs:
           [[ "$RELEASE_ASSETS" == *"image.sbom.spdx.json"* && "$RELEASE_ASSETS" == *"release-signing-evidence.tar.gz"* && "$RELEASE_ASSETS" == *"release-signing-evidence.tar.gz.sha256"* ]]
           sha256sum --check release-manifest.sha256
           mkdir -p "$RUNNER_TEMP/published-release" "$RUNNER_TEMP/published-release-extracted"
-          gh release download "$TAG" --pattern release-signing-evidence.tar.gz --pattern release-signing-evidence.tar.gz.sha256 --dir "$RUNNER_TEMP/published-release"
-          (cd "$RUNNER_TEMP/published-release" && sha256sum --check release-signing-evidence.tar.gz.sha256)
+          gh release download "$TAG" --pattern release-signing-evidence.tar.gz --pattern release-signing-evidence.tar.gz.sha256 --pattern release-manifest.json --pattern release-manifest.sha256 --pattern image.sbom.spdx.json --dir "$RUNNER_TEMP/published-release"
+          (cd "$RUNNER_TEMP/published-release" && sha256sum --check release-signing-evidence.tar.gz.sha256 && sha256sum --check release-manifest.sha256)
           tar -xzf "$RUNNER_TEMP/published-release/release-signing-evidence.tar.gz" -C "$RUNNER_TEMP/published-release-extracted"
+          cmp "$RUNNER_TEMP/published-release/release-manifest.json" "$RUNNER_TEMP/published-release-extracted/release-manifest.json"
+          cmp "$RUNNER_TEMP/published-release/image.sbom.spdx.json" "$RUNNER_TEMP/published-release-extracted/image.sbom.spdx.json"
           python -m tools.release_signing.workflow verify \
             --manifest "$RUNNER_TEMP/published-release-extracted/release-signing.json" \
             --signature "$RUNNER_TEMP/published-release-extracted/release-signing.json.signature.json" \
