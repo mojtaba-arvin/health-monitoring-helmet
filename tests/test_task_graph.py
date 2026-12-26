@@ -1054,6 +1054,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S10-WORKER-APP": 1251,
             "M4-S7-SIM-GATEWAY-CLIENT": 946,
             "M4-S4-BSP-RP2040": 1362,
+            "M4-S4-BSP-STM32H753": 1364,
             "M4-HW-THREAT-MODEL": 709,
             "M4-BLE-TRANSPORT": 698,
             "M4-IRDA-TRANSPORT": 703,
@@ -1489,7 +1490,7 @@ class TaskGraphTests(unittest.TestCase):
     def test_recently_merged_m4_tasks_record_verified_completion_provenance(self):
         plan = load_plan(Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml")
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
-        expected_prs = {915: 1238, 921: 1219, 946: 946, 965: 1251, 981: 1221, 1023: 1344, 1099: 1216}
+        expected_prs = {915: 1238, 921: 1219, 923: 1364, 946: 946, 965: 1251, 981: 1221, 1023: 1344, 1099: 1216}
         for issue_number, pr_number in expected_prs.items():
             with self.subTest(issue=issue_number):
                 task = tasks[issue_number]
@@ -1503,6 +1504,7 @@ class TaskGraphTests(unittest.TestCase):
         plan = load_plan(Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml")
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
         expected = {
+            923: (1364, "8113555dc25b5fbcfe6165511cc960d773cb6ccc"),
             946: (946, "266a5e5a9d283486ce48a56ac52bc5dbd05e0bcf"),
             965: (1251, "60dbfd547fb8981b6c2945452974d2d87270ba57"),
             1023: (1344, "9aecf710b858d78d89981d3665b64a3a61883e37"),

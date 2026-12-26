@@ -575,17 +575,19 @@
       "research": false,
       "parallel_group": "B",
       "issue": 923,
-      "status": "planned",
+      "status": "verified",
       "description": "Add a reproducible Embassy BSP and compile-only firmware target for STM32H753ZI.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Verify Embassy/embedded-hal support from exact sources and implement the isolated BSP",
+      "next_action": "No further software implementation action. PR #1364 merged; exact-head T1, firmware matrix, supply-chain checks, and post-merge Main Guard succeeded. Physical NUCLEO-H753ZI bring-up and HIL remain separate.",
       "external_prerequisites": [],
-      "parent_issue": 899
+      "parent_issue": 899,
+      "completed_by_pr": 1364,
+      "completed_by_sha": "8113555dc25b5fbcfe6165511cc960d773cb6ccc"
     },
     {
       "id": "M4-S4-BSP-NRF-DONGLE",
