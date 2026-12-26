@@ -1006,6 +1006,46 @@
       "next_action": "Build deterministic Flutter mobile E2E journeys using a simulated BLE helmet and local Gateway, covering connect, view status, alert/acknowledge, SOS, privacy and offline recovery",
       "external_prerequisites": [],
       "parent_issue": 905
+    },
+    {
+      "id": "M4-S8-ADAPTIVE-RATE-FORMAT",
+      "title": "Restore stable rustfmt conformance for the adaptive telemetry policy crate.",
+      "issue_title": "fix(telemetry): format adaptive rate policy source",
+      "milestone": "M4",
+      "area": "gateway",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-telemetry-policy/src/lib.rs",
+        "docs/plan/tasks/m4-post-1090-ux-worker.json",
+        "tests/test_task_graph.py",
+        "tests/test_seed_plan.py"
+      ],
+      "depends_on": [
+        "M4-S8-ADAPTIVE-RATE",
+        "M4-S5-LOCATION-CONST-CLEANUP"
+      ],
+      "acceptance": [
+        "Apply pinned stable rustfmt output without changing adaptive policy semantics or configured rate values.",
+        "cargo +stable fmt --manifest-path crates/helmet-telemetry-policy/Cargo.toml -- --check passes.",
+        "All five tests in tests/test_adaptive_telemetry_policy.py pass.",
+        "The full workspace just check passes."
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "G",
+      "issue": 1399,
+      "status": "in_progress",
+      "description": "Normalize the existing adaptive telemetry policy Rust source to the pinned rustfmt output so its five contract tests and the workspace T1 gate pass.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Apply stable rustfmt formatting, update the canonical task counts, and rerun exact-head T1.",
+      "external_prerequisites": [],
+      "parent_issue": 903
     }
   ]
 }

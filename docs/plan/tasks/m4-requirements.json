@@ -2606,6 +2606,53 @@
       "external_prerequisites": [],
       "parent_issue": 894,
       "completed_by_pr": 1262
+    },
+    {
+      "id": "M4-S5-LOCATION-CONST-CLEANUP",
+      "title": "Replace approximate logarithmic constants in the location contract and test the bounded conversion.",
+      "issue_title": "fix(location): use core math constants for logarithmic conversion",
+      "milestone": "M4",
+      "area": "core",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-location/src/lib.rs",
+        "docs/plan/tasks/m4-requirements.json",
+        "profiles/catalog.yaml",
+        "tests/test_task_graph.py",
+        "tests/test_seed_plan.py"
+      ],
+      "depends_on": [
+        "M4-S5-LOCATION-CONTRACT",
+        "M4-S5-UWB-SIM",
+        "M4-S5-BLE-WIFI-SIM",
+        "M4-S6-WIZARD-SIM-ACTIVATION",
+        "M4-PLAN-RESP-READY",
+        "M4-S4-BSP-NRF-DONGLE",
+        "M4-S12-GNSS-M10",
+        "M4-S6-PROFILE-CATALOG"
+      ],
+      "acceptance": [
+        "Use core::f64::consts::LOG2_10 and core::f64::consts::LN_2 instead of hand-written approximations.",
+        "Add a unit test for pow10_bounded across the supported exponent range and reject values outside the bounds.",
+        "cargo test -p helmet-location --locked passes.",
+        "The workspace Clippy gate in just check passes with warnings denied."
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "A",
+      "issue": 1396,
+      "status": "in_progress",
+      "description": "Replace approximate LOG2_10 and LN_2 literals in the no_std location contract with core constants and add numeric regression coverage for pow10_bounded.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Run the focused helmet-location tests and full T1 Clippy gate; update the requirements-plan catalog pin.",
+      "external_prerequisites": [],
+      "parent_issue": 900
     }
   ]
 }

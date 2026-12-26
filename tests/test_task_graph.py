@@ -134,6 +134,37 @@ class TaskGraphTests(unittest.TestCase):
                 self.assertEqual(task["completed_by_sha"], merge_sha)
                 self.assertRegex(task["completed_by_sha"], r"^[0-9a-f]{40}$")
 
+
+    def test_location_constant_cleanup_task_tracks_the_shared_contract(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = load_plan(plan_path)
+        tasks = {item["id"]: item for item in plan["tasks"]}
+        task = tasks["M4-S5-LOCATION-CONST-CLEANUP"]
+        self.assertEqual(1396, task["issue"])
+        self.assertEqual("in_progress", task["status"])
+        self.assertIn("crates/helmet-location/src/lib.rs", task["paths"])
+        self.assertIn("tests/test_seed_plan.py", task["paths"])
+        self.assertIn("M4-S5-LOCATION-CONTRACT", task["depends_on"])
+        self.assertIn("M4-S5-UWB-SIM", task["depends_on"])
+        self.assertIn("M4-S5-BLE-WIFI-SIM", task["depends_on"])
+        self.assertIn("M4-S6-WIZARD-SIM-ACTIVATION", task["depends_on"])
+        self.assertIn("M4-PLAN-RESP-READY", task["depends_on"])
+        self.assertIn("M4-S4-BSP-NRF-DONGLE", task["depends_on"])
+        self.assertIn("M4-S12-GNSS-M10", task["depends_on"])
+        self.assertIn("M4-S6-PROFILE-CATALOG", task["depends_on"])
+
+
+    def test_adaptive_rate_format_cleanup_tracks_existing_policy(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = load_plan(plan_path)
+        tasks = {item["id"]: item for item in plan["tasks"]}
+        task = tasks["M4-S8-ADAPTIVE-RATE-FORMAT"]
+        self.assertEqual(1399, task["issue"])
+        self.assertEqual("in_progress", task["status"])
+        self.assertIn("crates/helmet-telemetry-policy/src/lib.rs", task["paths"])
+        self.assertIn("M4-S8-ADAPTIVE-RATE", task["depends_on"])
+        self.assertIn("M4-S5-LOCATION-CONST-CLEANUP", task["depends_on"])
+
     def test_plan_maps_live_roadmap_issues_and_m1_runtime_blocker(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
@@ -987,6 +1018,8 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S4-EXAMPLE-IMU",
             "M4-S4-EXAMPLE-PPG",
             "M4-S5-BLE-WIFI-SIM",
+            "M4-S5-LOCATION-CONST-CLEANUP",
+            "M4-S8-ADAPTIVE-RATE-FORMAT",
             "M4-S5-DASHBOARD-MAP",
             "M4-S5-FUSION",
             "M4-S5-SELECTOR",
@@ -1259,7 +1292,7 @@ class TaskGraphTests(unittest.TestCase):
         for issue_number in expected:
             with self.subTest(issue=issue_number):
                 self.assertEqual(mapped.count(issue_number), 1)
-        self.assertEqual(len(plan["tasks"]), 306)
+        self.assertEqual(len(plan["tasks"]), 308)
 
     def test_task_issue_ids_and_stable_task_ids_are_unique(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
@@ -1493,7 +1526,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         # Expand the canonical manifest and its bounded fragments before graph validation.
         plan = load_plan(plan_path)
-        self.assertEqual(len(plan["tasks"]), 306)
+        self.assertEqual(len(plan["tasks"]), 308)
         self.assertEqual(plan["task_fragments"], [
             "tasks/core-tasks-01.json",
             "tasks/core-tasks-02.json",
@@ -1508,7 +1541,7 @@ class TaskGraphTests(unittest.TestCase):
             "tasks/m4-followups-dec23.json",
             "tasks/m4-plan-maintenance.json",
         ])
-        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 306)
+        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 308)
 
     def test_plan_fragment_paths_reject_traversal(self):
         with tempfile.TemporaryDirectory() as directory:
