@@ -1,11 +1,10 @@
-import hashlib
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
 from tools.release_signing.manifest import ReleaseManifestError, digest_file, sha256_file
-from tools.release_signing.policy import load_policy
+from tools.release_signing.policy import SigningPolicyError, load_policy
 from tools.release_signing.workflow import (
     create_firmware_signing_inventory,
     create_product_signing_inventory,
@@ -320,7 +319,7 @@ class ReleaseWorkflowSigningTests(unittest.TestCase):
             encoding="utf-8",
         )
         (root / "image.sbom.spdx.json").write_text('{"spdxVersion":"SPDX-2.3","packages":[]}', encoding="utf-8")
-        with self.assertRaises(Exception):
+        with self.assertRaises(SigningPolicyError):
             create_signing_inventory(
                 generic_input(),
                 root,
