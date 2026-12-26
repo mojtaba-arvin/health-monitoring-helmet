@@ -873,17 +873,19 @@
       "research": false,
       "parallel_group": "T",
       "issue": 1018,
-      "status": "planned",
+      "status": "verified",
       "description": "Complete source 4.9 semantic versioning for firmware, API, Dashboard and apps; record firmware major/minor/patch+build in device registry and enforce API deprecation policy.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Complete source 4.9 semantic versioning for firmware, API, Dashboard and apps; record firmware major/minor/patch+build in device registry and enforce API deprecation policy",
+      "next_action": "No further software task action remains: PR #1365 is merged and its merge commit 4b4c941d714790fd21013d73e45fa1cb235ac0b4 is reachable from main; Main Guard succeeded.",
       "external_prerequisites": [],
-      "parent_issue": 894
+      "parent_issue": 894,
+      "completed_by_pr": 1365,
+      "completed_by_sha": "4b4c941d714790fd21013d73e45fa1cb235ac0b4"
     },
     {
       "id": "M4-S14-COMPOSE-PROFILES",
@@ -1210,13 +1212,16 @@
       "tier": "T1",
       "paths": [
         "sim/gateway_client.py",
-        "tests/test_sim_gateway_client.py"
+        "tests/test_sim_gateway_client.py",
+        "dashboard/telemetry_view.js",
+        "tests/test_dashboard_telemetry.py"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M3-GATEWAY",
         "M4-S1-SHIFT-PROFILES",
-        "M4-SENSOR-TELEMETRY-INGEST"
+        "M4-SENSOR-TELEMETRY-INGEST",
+        "M4-S3-FALL-PROTOCOL"
       ],
       "acceptance": [
         "test_sim_gateway_client_uses_production_gateway_contract",
@@ -1230,7 +1235,7 @@
       "research": false,
       "parallel_group": "A",
       "issue": 946,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Add a simulator Gateway client that sends the same versioned telemetry envelope through the authenticated production Gateway API, marking every event source as SIMULATED.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -2601,6 +2606,55 @@
       "external_prerequisites": [],
       "parent_issue": 894,
       "completed_by_pr": 1262
+    },
+    {
+      "id": "M4-S5-LOCATION-CONST-CLEANUP",
+      "title": "Replace approximate logarithmic constants in the location contract and test the bounded conversion.",
+      "issue_title": "fix(location): use core math constants for logarithmic conversion",
+      "milestone": "M4",
+      "area": "core",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-location/src/lib.rs",
+        "docs/plan/tasks/m4-requirements.json",
+        "profiles/catalog.yaml",
+        "tests/test_task_graph.py",
+        "tests/test_seed_plan.py"
+      ],
+      "depends_on": [
+        "M4-S5-LOCATION-CONTRACT",
+        "M4-S5-UWB-SIM",
+        "M4-S5-BLE-WIFI-SIM",
+        "M4-S6-WIZARD-SIM-ACTIVATION",
+        "M4-PLAN-RESP-READY",
+        "M4-S4-BSP-NRF-DONGLE",
+        "M4-S12-GNSS-M10",
+        "M4-S6-PROFILE-CATALOG"
+      ],
+      "acceptance": [
+        "Use core::f64::consts::LOG2_10 and core::f64::consts::LN_2 instead of hand-written approximations.",
+        "Add a unit test for pow10_bounded across the supported exponent range and reject values outside the bounds.",
+        "cargo test -p helmet-location --locked passes.",
+        "The workspace Clippy gate in just check passes with warnings denied."
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "A",
+      "issue": 1396,
+      "status": "verified",
+      "description": "Replace approximate LOG2_10 and LN_2 literals in the no_std location contract with core constants and add numeric regression coverage for pow10_bounded.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "COMPLETE",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Verified by merged PR #1398; the bounded conversion regression tests, workspace Clippy/T1, Commit identity, and post-merge Main Guard passed.",
+      "external_prerequisites": [],
+      "parent_issue": 900,
+      "completed_by_pr": 1398,
+      "completed_by_sha": "ae5b385df40d06f5b9c95942800bf3a59ff5d8b4"
     }
   ]
 }

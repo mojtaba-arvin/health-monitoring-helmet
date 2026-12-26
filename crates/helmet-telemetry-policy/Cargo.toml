@@ -1,0 +1,17 @@
+[package]
+name = "helmet-telemetry-policy"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.86"
+license = "MPL-2.0"
+publish = false
+description = "Deterministic profile-bound adaptive telemetry reporting policy"
+
+[lib]
+path = "src/lib.rs"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[workspace]

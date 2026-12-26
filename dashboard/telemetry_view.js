@@ -7,8 +7,19 @@
 
   const DEVICE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
+  function sourceLabel(sourceClass) {
+    if (sourceClass === "synthetic") return "SIMULATED";
+    if (sourceClass === "bench" || sourceClass === "non_human_bench") return "NON-HUMAN BENCH";
+    if (sourceClass === "live" || sourceClass === "device") return "LIVE DEVICE";
+    return "UNVERIFIED";
+  }
+
   function classifyTelemetry(record) {
-    if (!record || typeof record !== "object") return "UNAVAILABLE";
+    if (!record || typeof record !== "object" || record.human_data !== false) return "UNKNOWN";
+    const source = sourceLabel(record.source_class);
+    if (source === "SIMULATED") return "SIMULATED";
+    if (source === "NON-HUMAN BENCH") return "BENCH";
+    if (source !== "LIVE DEVICE") return "UNKNOWN";
     if (record.state === "unavailable" || record.freshness === "missing") return "UNAVAILABLE";
     if (record.state === "invalid") return "INVALID";
     if (record.state === "stale" || record.freshness === "stale") return "STALE";
@@ -369,6 +380,7 @@
       liveStatus.dataset.state = classification;
       renderMetrics(stateDetails, [
         ["Device", snapshot.device_id || state.deviceId],
+        ["Source", sourceLabel(snapshot.source_class)],
         ["Sequence", Number.isInteger(snapshot.sequence) ? snapshot.sequence : "—"],
         ["Freshness", snapshot.freshness || "unknown"],
         ["Fault code", snapshot.fault_code || "—"],
@@ -475,7 +487,7 @@
                   typeof entry.path !== "string" || entry.path.includes("..") ||
                   !/^\/trace-fixtures\/[A-Za-z0-9._/-]+$/.test(entry.path) ||
                   !/^[a-f0-9]{64}$/.test(entry.sha256 || "")) continue;
-              const option = createElement("option", "", entry.fixture_id + " · " + entry.source_class.toUpperCase());
+              const option = createElement("option", "", entry.fixture_id + " · " + sourceLabel(entry.source_class));
               option.value = entry.fixture_id;
               traceFixtureSelect.append(option);
             }
@@ -545,7 +557,7 @@
         renderMetrics(traceMetadata, [
           ["Trace", inspection.trace_id],
           ["Device", inspection.device_id],
-          ["Source class", inspection.source_class.toUpperCase()],
+          ["Source class", sourceLabel(inspection.source_class)],
           ["Human data", "DISABLED"],
           ["Profile", inspection.profile_binding.profile_id + "@" + inspection.profile_binding.revision],
           ["Profile SHA-256", inspection.profile_binding.sha256],
@@ -560,7 +572,7 @@
           traceMarkers.append(createElement("li", "", "TRACE EVENT · Sequence " + marker.sequence +
             " · " + marker.state.toUpperCase() + (marker.fault_code ? " · " + marker.fault_code : "")));
         }
-        traceStatus.textContent = "Manifest-verified " + inspection.source_class.toUpperCase() +
+        traceStatus.textContent = "Manifest-verified " + sourceLabel(inspection.source_class) +
           " trace. Source provenance preserved; no human data is loaded or uploaded.";
       } catch (error) {
         traceStatus.textContent = error.message;
@@ -690,5 +702,5 @@
     }
   }
 
-  return { classifyTelemetry, summarizeReplay, createTelemetryView };
+  return { classifyTelemetry, sourceLabel, summarizeReplay, createTelemetryView };
 });

@@ -350,16 +350,59 @@
       "research": false,
       "parallel_group": "D",
       "issue": 1378,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Make the exact-head T1 reuse lookup resilient to GitHub API throttling and avoid failing unrelated PRs when an optional second-vendor lockfile is absent.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "COMPLETE",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "No further implementation remains: PR #1383 is merged and its merge commit 062a1972959a636e461db2122ab61089bdeb1099 is reachable from main; exact-head T1, Docs, Main Guard, and product-release evidence succeeded.",
+      "external_prerequisites": [],
+      "completed_by_pr": 1383,
+      "completed_by_sha": "062a1972959a636e461db2122ab61089bdeb1099"
+    },
+    {
+      "id": "M4-CI-ESPUP-TOKEN",
+      "title": "Pass the read-only workflow token to ESPUP during T1 toolchain installation.",
+      "issue_title": "fix(ci): authenticate espup toolchain setup in t1",
+      "milestone": "M4",
+      "area": "ci",
+      "tier": "T1",
+      "paths": [
+        ".github/workflows/ci-pr.yml",
+        "tests/test_ci_workflow.py",
+        "docs/plan/tasks/m4-plan-maintenance.json",
+        "docs/plan/tasks/m4-post-1090-firmware.json",
+        "tests/test_task_graph.py"
+      ],
+      "depends_on": [
+        "M4-CI-T1-RESILIENCE"
+      ],
+      "acceptance": [
+        "The T1 Supervisor T0 just-check step receives GITHUB_TOKEN from github.token without increasing workflow permissions.",
+        "Workflow contract tests verify token exposure is limited to the T1 test step and existing read-only permissions remain unchanged.",
+        "ESPUP resolves the pinned Espressif toolchain release without an unauthenticated GitHub API rate-limit failure.",
+        "The ESP32-S3 target build, lock refresh, host checks, and license audit complete in exact-head T1.",
+        "The token is not printed, persisted, or uploaded in artifacts."
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "D",
+      "issue": 1393,
+      "status": "in_progress",
+      "description": "Pass the existing read-only GitHub Actions token to ESPUP in the T1 compile-only BSP check so pinned toolchain release queries do not exhaust anonymous API quota.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Verify exact-head T1 and Docs lookup failures always trigger full validation, and the optional second-vendor lock artifact is skipped only when absent; preserve path ordering after completed Main Guard and CI rate-limit owners.",
-      "external_prerequisites": []
+      "next_action": "Add GITHUB_TOKEN: ${{ github.token }} to the T1 just-check step and a workflow contract test; then re-run ESP32-S3 target validation.",
+      "external_prerequisites": [],
+      "parent_issue": 899
     }
   ]
 }

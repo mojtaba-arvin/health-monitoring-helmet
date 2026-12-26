@@ -32,17 +32,19 @@
       "research": false,
       "parallel_group": "B",
       "issue": 938,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Implement a deterministic virtual UWB provider with 4–8 configurable anchors, range noise, geometry checks, trilateration, residual-derived uncertainty, and explicit unavailable states.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Run exact-head T1 after formatting; preserve physical UWB acceptance as UNVERIFIED.",
+      "next_action": "Software implementation is complete through merged PR #1304; keep physical UWB acceptance UNVERIFIED until real hardware evidence is separately accepted.",
       "external_prerequisites": [],
-      "parent_issue": 900
+      "parent_issue": 900,
+      "completed_by_sha": "6284817d7001a53386bfca7f1a51780b665307d7",
+      "completed_by_pr": 1304
     },
     {
       "id": "M4-S5-BLE-WIFI-SIM",
@@ -52,16 +54,19 @@
       "area": "core",
       "tier": "T1",
       "paths": [
+        "crates/helmet-location/src/lib.rs",
         "crates/helmet-location/src/beacon.rs",
         "crates/helmet-location/src/wifi.rs",
         "sim/position/beacons.py",
-        "tests/test_beacon_wifi_location.py"
+        "tests/test_beacon_wifi_location.py",
+        "sim/position/__init__.py"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-S5-LOCATION-CONTRACT",
         "M4-S2-TRANSPORT-CORE",
-        "M4-S1-GNSS-SIM"
+        "M4-S1-GNSS-SIM",
+        "M4-S5-UWB-SIM"
       ],
       "acceptance": [
         "test_ble_beacon_rssi_model_is_seeded_and_parameterized",
@@ -75,17 +80,19 @@
       "research": false,
       "parallel_group": "C",
       "issue": 939,
-      "status": "planned",
+      "status": "verified",
       "description": "Implement seeded BLE-beacon RSSI/path-loss and Wi-Fi AP fingerprint/trilateration virtual location providers.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the declared typed provider, simulator, selector, fusion, or Dashboard slice with reproducible tests",
+      "next_action": "Verified by merged PR #1391 (BLE/Wi-Fi providers) and follow-up PR #1398 (exact-head lifetime and workspace Clippy repairs); T1 and post-merge Main Guard passed. Synthetic-only evidence; physical positioning remains unverified.",
       "external_prerequisites": [],
-      "parent_issue": 900
+      "parent_issue": 900,
+      "completed_by_pr": 1398,
+      "completed_by_sha": "ae5b385df40d06f5b9c95942800bf3a59ff5d8b4"
     },
     {
       "id": "M4-S5-SELECTOR",
@@ -1001,6 +1008,48 @@
       "next_action": "Build deterministic Flutter mobile E2E journeys using a simulated BLE helmet and local Gateway, covering connect, view status, alert/acknowledge, SOS, privacy and offline recovery",
       "external_prerequisites": [],
       "parent_issue": 905
+    },
+    {
+      "id": "M4-S8-ADAPTIVE-RATE-FORMAT",
+      "title": "Restore stable rustfmt conformance for the adaptive telemetry policy crate.",
+      "issue_title": "fix(telemetry): format adaptive rate policy source",
+      "milestone": "M4",
+      "area": "gateway",
+      "tier": "T1",
+      "paths": [
+        "crates/helmet-telemetry-policy/src/lib.rs",
+        "docs/plan/tasks/m4-post-1090-ux-worker.json",
+        "tests/test_task_graph.py",
+        "tests/test_seed_plan.py"
+      ],
+      "depends_on": [
+        "M4-S8-ADAPTIVE-RATE",
+        "M4-S5-LOCATION-CONST-CLEANUP"
+      ],
+      "acceptance": [
+        "Apply pinned stable rustfmt output without changing adaptive policy semantics or configured rate values.",
+        "cargo +stable fmt --manifest-path crates/helmet-telemetry-policy/Cargo.toml -- --check passes.",
+        "All five tests in tests/test_adaptive_telemetry_policy.py pass.",
+        "The full workspace just check passes."
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "G",
+      "issue": 1399,
+      "status": "verified",
+      "description": "Normalize the existing adaptive telemetry policy Rust source to the pinned rustfmt output so its five contract tests and the workspace T1 gate pass.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "COMPLETE",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "Verified by merged PR #1398; stable rustfmt, adaptive telemetry tests, full T1, Commit identity, and post-merge Main Guard passed.",
+      "external_prerequisites": [],
+      "parent_issue": 903,
+      "completed_by_pr": 1398,
+      "completed_by_sha": "ae5b385df40d06f5b9c95942800bf3a59ff5d8b4"
     }
   ]
 }

@@ -363,5 +363,21 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertNotIn("GH_TOKEN:", diagnostics)
         self.assertNotIn("secrets.", diagnostics)
 
+
+    def test_espup_setup_receives_step_scoped_read_only_github_token(self):
+        workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
+        check_step = workflow.split("name: 'Supervisor T0: just check'", 1)[1].split(
+            "      - name:", 1
+        )[0]
+        self.assertIn("GITHUB_TOKEN: ${{ github.token }}", check_step)
+        self.assertEqual(1, workflow.count("GITHUB_TOKEN: ${{ github.token }}"))
+        self.assertIn("contents: read", workflow)
+        self.assertIn("checks: read", workflow)
+        self.assertIn("pull-requests: read", workflow)
+        self.assertNotIn("contents: write", workflow)
+        self.assertNotIn("checks: write", workflow)
+        self.assertNotIn("pull-requests: write", workflow)
+
+
 if __name__ == "__main__":
     unittest.main()
