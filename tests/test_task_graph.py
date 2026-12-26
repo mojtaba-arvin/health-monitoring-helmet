@@ -123,6 +123,7 @@ class TaskGraphTests(unittest.TestCase):
             933: (1367, "bb4f65450e5ff742997e45e56af282278c9ce102"),
             932: (1368, "38c4e88c622417bd597375d7c30d610b22cdc135"),
             938: (1304, "6284817d7001a53386bfca7f1a51780b665307d7"),
+            1378: (1383, "062a1972959a636e461db2122ab61089bdeb1099"),
         }
         for issue_number, (pr_number, merge_sha) in expected.items():
             with self.subTest(issue=issue_number):
@@ -925,7 +926,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-FND-IMMUTABLE-AUDIT",
             "M4-FND-LORAWAN",
             "M4-FND-MAINTAINABILITY",
-            "M4-CI-T1-RESILIENCE",
             "M4-FND-METRICS-OPS",
             "M4-FND-MUTATION",
             "M4-FND-ONCALL-GOVERNANCE",
@@ -1135,8 +1135,13 @@ class TaskGraphTests(unittest.TestCase):
         ci_t1_resilience = next(
             item for item in plan["tasks"] if item["id"] == "M4-CI-T1-RESILIENCE"
         )
-        self.assertEqual("in_progress", ci_t1_resilience["status"])
-        self.assertEqual("READY", ci_t1_resilience["execution_readiness"])
+        self.assertEqual("verified", ci_t1_resilience["status"])
+        self.assertEqual("COMPLETE", ci_t1_resilience["execution_readiness"])
+        self.assertEqual(1383, ci_t1_resilience["completed_by_pr"])
+        self.assertEqual(
+            "062a1972959a636e461db2122ab61089bdeb1099",
+            ci_t1_resilience["completed_by_sha"],
+        )
         self.assertTrue(ci_t1_resilience["agent_executable"])
         self.assertFalse(ci_t1_resilience["human_gate"])
         self.assertFalse(ci_t1_resilience["mandatory_gate"])
