@@ -83,6 +83,7 @@ class Rp2040PicoBspTests(unittest.TestCase):
             self.assertIn(runtime_dep, self.manifest["features"]["rp2040"])
         self.assertIn('"platform-cortex-m"', self.source)
         self.assertEqual(target_deps["embassy-time"]["version"], "=0.5.1")
+        self.assertIn("defmt-timestamp-uptime", target_deps["embassy-time"]["features"])
         metadata = package["metadata"]["embassy"]["build"][0]
         self.assertEqual(metadata["target"], "thumbv6m-none-eabi")
         self.assertEqual(metadata["features"], ["rp2040"])
