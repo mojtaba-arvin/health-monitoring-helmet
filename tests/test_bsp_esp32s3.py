@@ -18,9 +18,13 @@ EXAMPLE = BSP / "examples" / "no_sensor.rs"
 EXPORT = Path.home() / "export-esp.sh"
 
 
-def run(command, *, timeout=360):
+def run(command, *, timeout=360, host_target=False):
     environment = os.environ.copy()
     environment["CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS"] = "fallback"
+    if host_target:
+        environment["CARGO_BUILD_TARGET"] = "x86_64-unknown-linux-gnu"
+        environment.pop("RUSTFLAGS", None)
+        environment.pop("CARGO_ENCODED_RUSTFLAGS", None)
     return subprocess.run(
         command, cwd=BSP, capture_output=True, text=True, check=False,
         timeout=timeout, env=environment,
@@ -59,7 +63,7 @@ class Esp32S3BspTests(unittest.TestCase):
         print(base64.b64encode(LOCK.read_bytes()).decode("ascii"), file=sys.stderr)
         print("ESP32S3_LOCK_B64_END", file=sys.stderr)
         cls.lock = tomllib.loads(LOCK.read_text(encoding="utf-8"))
-        cls.host_tests = run(["cargo", "+stable", "test", "--locked", "--lib", "--target", "x86_64-unknown-linux-gnu"], timeout=900)
+        cls.host_tests = run(["cargo", "+stable", "test", "--locked", "--lib", "--target", "x86_64-unknown-linux-gnu"], timeout=900, host_target=True)
         cls.target_build = run_shell(
             'source "$HOME/export-esp.sh" && cargo +esp build --locked --release '
             '--target xtensa-esp32s3-none-elf --features esp32s3 --example no_sensor',
@@ -151,6 +155,7 @@ class Esp32S3BspTests(unittest.TestCase):
         )
 
     def test_host_profile_contract_tests_pass(self):
+        self.assertIn("#![cfg_attr(not(test), no_std)]", self.source)
         self.assertEqual(self.host_tests.returncode, 0, self.host_tests.stdout + self.host_tests.stderr)
         for test_name in (
             "board_module_and_processor_identity_are_pinned_without_physical_claim",
