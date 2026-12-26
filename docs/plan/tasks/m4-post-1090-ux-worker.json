@@ -742,17 +742,19 @@
       "research": false,
       "parallel_group": "A",
       "issue": 965,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Create the separate Flutter Worker/Helmet User mobile app for Android and iOS, sharing safe app foundations where possible with the Responder product while retaining distinct Worker permissions and navigation.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Create the separate Flutter Worker/Helmet User mobile app for Android and iOS, sharing safe app foundations where possible with the Responder product while retaining distinct Worker permissions and navigation",
+      "next_action": "No further software implementation action. PR #1251 merged; exact-head T1, Worker App CI, supply-chain checks, and post-merge Main Guard succeeded. Store-release and physical-device acceptance remain separate.",
       "external_prerequisites": [],
-      "parent_issue": 905
+      "parent_issue": 905,
+      "completed_by_pr": 1251,
+      "completed_by_sha": "60dbfd547fb8981b6c2945452974d2d87270ba57"
     },
     {
       "id": "M4-S10-BLE-PAIRING",
