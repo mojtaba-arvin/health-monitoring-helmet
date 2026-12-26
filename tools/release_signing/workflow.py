@@ -136,6 +136,16 @@ def _production_signer(env: Mapping[str, str], policy: Any) -> tuple[CosignClien
     return CosignClient(policy, env=env), config
 
 
+def _cosign_signature_record(
+    bundle_rel: str,
+    digest: str,
+    config: Any,
+    root: Path,
+) -> dict[str, Any]:
+    bundle = root / bundle_rel
+    return _cosign_signature_record(bundle_rel, digest, config, root)
+
+
 def _signed_blob_record(
     artifact: Path,
     *,
@@ -304,15 +314,7 @@ def _sign_oci_artifact(
         bundle_rel = f"bundles/{name}.sigstore.json"
         bundle, _ = _confined_output(root, bundle_rel)
         client.sign_oci_image(subject, bundle_path=bundle, payload_path=payload, config=config)
-        signature = {
-            "status": "signed",
-            "method": "cosign-keyless",
-            "subject_digest": digest,
-            "bundle": bundle_rel,
-            "bundle_sha256": sha256_file(bundle),
-            "identity": config.identity,
-            "oidc_issuer": config.issuer,
-        }
+        signature = _cosign_signature_record(bundle_rel, digest, config, root)
     signature["payload"] = payload_rel
     signature["payload_sha256"] = sha256_file(payload)
     return digest, signature
