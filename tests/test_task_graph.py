@@ -124,6 +124,9 @@ class TaskGraphTests(unittest.TestCase):
             932: (1368, "38c4e88c622417bd597375d7c30d610b22cdc135"),
             938: (1304, "6284817d7001a53386bfca7f1a51780b665307d7"),
             1378: (1383, "062a1972959a636e461db2122ab61089bdeb1099"),
+            939: (1398, "ae5b385df40d06f5b9c95942800bf3a59ff5d8b4"),
+            1396: (1398, "ae5b385df40d06f5b9c95942800bf3a59ff5d8b4"),
+            1399: (1398, "ae5b385df40d06f5b9c95942800bf3a59ff5d8b4"),
         }
         for issue_number, (pr_number, merge_sha) in expected.items():
             with self.subTest(issue=issue_number):
@@ -141,7 +144,10 @@ class TaskGraphTests(unittest.TestCase):
         tasks = {item["id"]: item for item in plan["tasks"]}
         task = tasks["M4-S5-LOCATION-CONST-CLEANUP"]
         self.assertEqual(1396, task["issue"])
-        self.assertEqual("in_progress", task["status"])
+        self.assertEqual("verified", task["status"])
+        self.assertEqual("COMPLETE", task["execution_readiness"])
+        self.assertEqual(1398, task["completed_by_pr"])
+        self.assertEqual("ae5b385df40d06f5b9c95942800bf3a59ff5d8b4", task["completed_by_sha"])
         self.assertIn("crates/helmet-location/src/lib.rs", task["paths"])
         self.assertIn("tests/test_seed_plan.py", task["paths"])
         self.assertIn("M4-S5-LOCATION-CONTRACT", task["depends_on"])
@@ -160,7 +166,10 @@ class TaskGraphTests(unittest.TestCase):
         tasks = {item["id"]: item for item in plan["tasks"]}
         task = tasks["M4-S8-ADAPTIVE-RATE-FORMAT"]
         self.assertEqual(1399, task["issue"])
-        self.assertEqual("in_progress", task["status"])
+        self.assertEqual("verified", task["status"])
+        self.assertEqual("COMPLETE", task["execution_readiness"])
+        self.assertEqual(1398, task["completed_by_pr"])
+        self.assertEqual("ae5b385df40d06f5b9c95942800bf3a59ff5d8b4", task["completed_by_sha"])
         self.assertIn("crates/helmet-telemetry-policy/src/lib.rs", task["paths"])
         self.assertIn("M4-S8-ADAPTIVE-RATE", task["depends_on"])
         self.assertIn("M4-S5-LOCATION-CONST-CLEANUP", task["depends_on"])
@@ -1615,6 +1624,21 @@ class TaskGraphTests(unittest.TestCase):
         self.assertNotIn("M4-S4-CI-MATRIX", board_docs["depends_on"])
         self.assertIn("M4-S4-BSP-NRF-DONGLE", bsp_matrix["depends_on"])
         validate_plan(plan, require_issue_mapping=True)
+
+    def test_ble_wifi_sim_task_records_verified_synthetic_provider_delivery(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = load_plan(plan_path)
+        tasks = {item["id"]: item for item in plan["tasks"]}
+        task = tasks["M4-S5-BLE-WIFI-SIM"]
+        self.assertEqual(939, task["issue"])
+        self.assertEqual("verified", task["status"])
+        self.assertEqual("COMPLETE", task["execution_readiness"])
+        self.assertEqual(1398, task["completed_by_pr"])
+        self.assertEqual("ae5b385df40d06f5b9c95942800bf3a59ff5d8b4", task["completed_by_sha"])
+        self.assertIn("crates/helmet-location/src/beacon.rs", task["paths"])
+        self.assertIn("crates/helmet-location/src/wifi.rs", task["paths"])
+        self.assertIn("test_ble_beacon_rssi_model_is_seeded_and_parameterized", task["acceptance"])
+        self.assertIn("test_wifi_fingerprint_model_is_seeded_and_parameterized", task["acceptance"])
 
 
     def test_espup_token_task_is_a_dependency_of_esp32s3_bsp(self):
