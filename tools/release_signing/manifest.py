@@ -143,6 +143,20 @@ def validate_release_manifest(
             raise ReleaseManifestError(f"{name}: signature status must be signed, unsigned, or test-only")
         if signature.get("subject_digest") != digest:
             raise ReleaseManifestError(f"{name}: signature subject digest does not bind the artifact digest")
+        if kind == "oci-image":
+            payload_path = _safe_relative_path(signature.get("payload"), f"{name} OCI digest payload")
+            payload_hash = str(signature.get("payload_sha256", ""))
+            if not SHA256.fullmatch(payload_hash):
+                raise ReleaseManifestError(f"{name}: OCI digest payload SHA-256 is required")
+            if manifest_root is not None:
+                root = manifest_root.resolve()
+                resolved_payload = (root / payload_path).resolve()
+                if root not in resolved_payload.parents or not resolved_payload.is_file():
+                    raise ReleaseManifestError(f"{name}: OCI digest payload is missing or escapes manifest root")
+                if sha256_file(resolved_payload) != payload_hash:
+                    raise ReleaseManifestError(f"{name}: OCI digest payload SHA-256 does not match")
+                if resolved_payload.read_text(encoding="utf-8") != subject + "\n":
+                    raise ReleaseManifestError(f"{name}: OCI digest payload does not contain the exact immutable image reference")
         bundle_path = _safe_relative_path(signature.get("bundle"), f"{name} signature bundle")
         bundle_hash = str(signature.get("bundle_sha256", ""))
         if not SHA256.fullmatch(bundle_hash):
@@ -209,6 +223,7 @@ def verify_manifest_signatures(
             if signature["method"] == "cosign-keyless":
                 cosign_client.verify_oci_image(
                     subject,
+                    payload_path=manifest_root / signature["payload"],
                     bundle_path=bundle,
                     identity=str(signature["identity"]),
                     issuer=str(signature["oidc_issuer"]),
@@ -216,6 +231,7 @@ def verify_manifest_signatures(
             else:
                 cosign_client.verify_oci_image_with_key(
                     subject,
+                    payload_path=manifest_root / signature["payload"],
                     bundle_path=bundle,
                     public_key_path=manifest_root / signature["verification_key"],
                 )
