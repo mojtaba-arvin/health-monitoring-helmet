@@ -1010,7 +1010,7 @@
     {
       "id": "M4-S8-ADAPTIVE-RATE-FORMAT",
       "title": "Restore stable rustfmt conformance for the adaptive telemetry policy crate.",
-      "issue_title": "fix(telemetry): format adaptive rate policy Rust source",
+      "issue_title": "fix(telemetry): format adaptive rate policy source",
       "milestone": "M4",
       "area": "gateway",
       "tier": "T1",
