@@ -463,6 +463,17 @@ def verify_signing_inventory(
     identity = str(signature.get("identity", ""))
     issuer = str(signature.get("oidc_issuer", ""))
     validate_signing_identity(policy, identity, issuer)
+    identity_prefix = f"https://github.com/{manifest['repository']}/"
+    if not identity.startswith(identity_prefix):
+        raise ValueError("inventory signature identity is not bound to the manifest repository")
+    workflow_identity = identity[len(identity_prefix):]
+    identity_workflow, separator, identity_ref = workflow_identity.partition("@")
+    if not separator:
+        raise ValueError("inventory signature identity does not contain a workflow ref")
+    for artifact in manifest["artifacts"]:
+        artifact_signature = artifact["signature"]
+        if artifact_signature.get("identity") != identity or artifact_signature.get("oidc_issuer") != issuer:
+            raise ValueError("artifact signatures do not share the inventory's exact workflow identity and issuer")
 
     client = cosign_client or CosignClient(policy, env=env)
     client.verify_blob(
@@ -482,6 +493,16 @@ def verify_signing_inventory(
     provenance_meta = manifest.get("provenance")
     if not isinstance(provenance_meta, dict):
         raise ValueError("release-signing inventory is missing provenance metadata")
+    if provenance_meta.get("workflow") != identity_workflow or provenance_meta.get("ref") != identity_ref:
+        raise ValueError("provenance workflow/ref does not match the signing certificate identity")
+    expected_invocation_prefix = f"https://github.com/{manifest['repository']}/actions/runs/"
+    invocation_id = str(provenance_meta.get("invocation_id", ""))
+    if not invocation_id.startswith(expected_invocation_prefix) or not invocation_id[len(expected_invocation_prefix):].isdigit():
+        raise ValueError("provenance invocation ID is not a run URL for the declared repository")
+    if provenance_meta.get("builder_id") != "https://github.com/actions/runner-images":
+        raise ValueError("provenance builder identity does not match the hosted GitHub Actions runner")
+    if provenance_meta.get("toolchain", {}).get("cosign") != policy.cosign_version:
+        raise ValueError("provenance Cosign version does not match the pinned signing policy")
     statement_path, _ = _confined_file(root, str(provenance_meta.get("statement", "")))
     if digest_file(statement_path) != provenance_meta.get("digest"):
         raise ValueError("provenance statement digest does not match the inventory")
