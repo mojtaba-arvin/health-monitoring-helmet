@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import sqlite3
 from typing import Any, Callable
 from urllib.parse import parse_qs
@@ -9,7 +10,7 @@ from urllib.parse import parse_qs
 from api.cursors import CursorError, CursorExpiredError, decode_cursor, encode_cursor
 from api.versioning import resolve_public_route, with_response_headers
 from .service import CentralService
-from .streaming_http import StreamCapacityError, stream_headers, stream_request
+from .streaming_http import StreamCapacityError, accepts_gzip, stream_headers, stream_request
 from .incidents import (
     IncidentAuthenticationError, IncidentAuthorizationError, IncidentConflictError,
     IncidentError, IncidentManager, IncidentServiceUnavailableError,
@@ -70,9 +71,29 @@ def _read_json_body(environ: dict[str, Any], max_body_bytes: int) -> dict[str, A
     return payload
 
 
-def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES, incident_manager: IncidentManager | None = None, allowed_browser_origins: frozenset[str] = frozenset()):
+def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES, incident_manager: IncidentManager | None = None, allowed_browser_origins: frozenset[str] = frozenset(), stream_batch_window_seconds: float = 0.0, stream_batch_max_events: int = 16, stream_gzip_enabled: bool = False, stream_max_events: int = 1000, stream_max_duration_seconds: float = 25.0):
     if type(max_body_bytes) is not int or not 1024 <= max_body_bytes <= 4 * 1024 * 1024:
         raise ValueError("max_body_bytes must be between 1024 and 4 MiB")
+    if (
+        isinstance(stream_batch_window_seconds, bool)
+        or not isinstance(stream_batch_window_seconds, (int, float))
+        or not math.isfinite(stream_batch_window_seconds)
+        or not 0 <= stream_batch_window_seconds <= 1
+    ):
+        raise ValueError("stream_batch_window_seconds must be between 0 and 1 second")
+    if type(stream_batch_max_events) is not int or not 1 <= stream_batch_max_events <= 100:
+        raise ValueError("stream_batch_max_events must be between 1 and 100")
+    if type(stream_gzip_enabled) is not bool:
+        raise ValueError("stream_gzip_enabled must be boolean")
+    if type(stream_max_events) is not int or not 1 <= stream_max_events <= 1000:
+        raise ValueError("stream_max_events must be between 1 and 1000")
+    if (
+        isinstance(stream_max_duration_seconds, bool)
+        or not isinstance(stream_max_duration_seconds, (int, float))
+        or not math.isfinite(stream_max_duration_seconds)
+        or not 1 <= stream_max_duration_seconds <= 60
+    ):
+        raise ValueError("stream_max_duration_seconds must be between 1 and 60 seconds")
 
     def app(environ: dict[str, Any], start_response: Callable) -> list[bytes]:
         method = environ.get("REQUEST_METHOD", "GET").upper()
@@ -108,7 +129,15 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                 if environ.get("HTTP_ORIGIN") and not cors_headers:
                     return _response(start_response, "403 Forbidden", {"error": "browser_origin_denied"})
                 try:
-                    stream = stream_request(service, environ, incident_manager=incident_manager)
+                    gzip_compressed = stream_gzip_enabled and accepts_gzip(environ.get("HTTP_ACCEPT_ENCODING", ""))
+                    stream = stream_request(
+                        service, environ, incident_manager=incident_manager,
+                        batch_window_seconds=stream_batch_window_seconds,
+                        max_batch_events=stream_batch_max_events,
+                        gzip_enabled=gzip_compressed,
+                        max_events=stream_max_events,
+                        max_duration_seconds=stream_max_duration_seconds,
+                    )
                 except PermissionError:
                     return _response(start_response, "401 Unauthorized", {"error": "stream_scope_denied"}, extra_headers=cors_headers)
                 except CentralCursorExpiredError as exc:
@@ -130,7 +159,17 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                     return _response(start_response, "400 Bad Request", {"error": "invalid_stream_cursor"}, extra_headers=cors_headers)
                 except StreamCapacityError:
                     return _response(start_response, "503 Service Unavailable", {"error": "stream_capacity_exhausted"}, extra_headers=cors_headers)
-                start_response("200 OK", [*stream_headers(), *cors_headers])
+                response_headers = stream_headers(gzip_compressed=gzip_compressed)
+                if cors_headers:
+                    response_headers = [
+                        (name, value) for name, value in response_headers if name.lower() != "vary"
+                    ]
+                    response_headers.extend(
+                        (name, value) for name, value in cors_headers if name.lower() != "vary"
+                    )
+                    if any(name.lower() == "vary" for name, _value in cors_headers):
+                        response_headers.append(("Vary", "Origin, Accept-Encoding"))
+                start_response("200 OK", response_headers)
                 return stream
             if incident_manager is None:
                 status = "503 Service Unavailable" if worker_path else "404 Not Found"

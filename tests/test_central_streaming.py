@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import gzip
 import io
 import json
 import sqlite3
@@ -51,8 +52,10 @@ class CentralStreamingTests(unittest.TestCase):
             CERT, {"protocol_version": 1, "tenant_id": TENANT, "events": list(items)}
         )
 
-    def invoke(self, *, query="", last_event_id=None, certificate=CERT):
-        app = create_app(self.service)
+    def invoke(self, *, query="", last_event_id=None, certificate=CERT, app_options=None, accept_encoding=None, origin=None):
+        options = {"stream_max_duration_seconds": 1.0}
+        options.update(app_options or {})
+        app = create_app(self.service, **options)
         captured = {}
 
         def start_response(status, headers):
@@ -68,6 +71,10 @@ class CentralStreamingTests(unittest.TestCase):
         }
         if last_event_id is not None:
             environ["HTTP_LAST_EVENT_ID"] = last_event_id
+        if accept_encoding is not None:
+            environ["HTTP_ACCEPT_ENCODING"] = accept_encoding
+        if origin is not None:
+            environ["HTTP_ORIGIN"] = origin
         body = b"".join(app(environ, start_response))
         return captured, body
 
@@ -156,6 +163,144 @@ class CentralStreamingTests(unittest.TestCase):
             app(environ, start_response)
         self.assertEqual(captured["status"], "401 Unauthorized")
 
+    def test_noncritical_events_batch_with_bounded_comment_and_unchanged_payload(self):
+        self.ingest(event(1), event(2), event(3))
+        captured, body = self.invoke(
+            query="limit=3",
+            app_options={"stream_batch_max_events": 2},
+        )
+        self.assertEqual(captured["status"], "200 OK")
+        blocks = [block for block in body.decode().split("\n\n") if block]
+        comments = [block for block in blocks if block.startswith(": batch-window-ms=")]
+        frames = [block for block in blocks if block.startswith("id:")]
+        self.assertEqual(comments, [": batch-window-ms=0", ": batch-window-ms=0"])
+        self.assertEqual(len(frames), 3)
+        payloads = [json.loads(frame.split("data: ", 1)[1]) for frame in frames]
+        self.assertEqual([payload["event"]["sequence"] for payload in payloads], [1, 2, 3])
+        self.assertTrue(all(payload["tenant_id"] == TENANT for payload in payloads))
+        self.assertTrue(all(payload["site_id"] == SITE for payload in payloads))
+        self.assertTrue(all(payload["event"]["human_data"] is False for payload in payloads))
+        self.assertTrue(all(payload["event"]["source_class"] == "synthetic" for payload in payloads))
+
+    def test_critical_events_flush_noncritical_batch_and_bypass_it(self):
+        from central.streaming import stream_events
+
+        class Replay:
+            events = [
+                {"id": 1, "event_id": "current-1", "state": "current", "fault_code": None},
+                {"id": 2, "event_id": "stale-2", "state": "stale", "fault_code": None},
+                {"id": 3, "event_id": "danger-3", "state": "danger", "fault_code": "threshold"},
+            ]
+
+            def replay(self, _identity, *, after_id, limit):
+                return {
+                    "tenant_id": TENANT,
+                    "site_id": SITE,
+                    "events": [item for item in self.events if item["id"] > after_id][:limit],
+                }
+
+        chunks = list(stream_events(
+            Replay(), CERT, max_events=3, max_duration_seconds=1,
+            heartbeat_seconds=1, batch_window_seconds=0.5, max_batch_events=10,
+        ))
+        self.assertEqual(len(chunks), 2)
+        self.assertIn(b"batch-window-ms=500", chunks[0])
+        self.assertIn(b"id: 1", chunks[0])
+        self.assertIn(b"id: 2", chunks[0])
+        self.assertNotIn(b"id: 3", chunks[0])
+        self.assertIn(b"id: 3", chunks[1])
+        self.assertNotIn(b"batch-window-ms", chunks[1])
+
+    def test_bounded_batch_buffer_recovers_all_events_after_reconnect(self):
+        from central.streaming import stream_events
+
+        self.ingest(*[event(sequence) for sequence in range(1, 6)])
+        first = list(stream_events(
+            self.service, CERT, max_events=2, max_duration_seconds=1,
+            heartbeat_seconds=1, batch_window_seconds=0, max_batch_events=2,
+        ))
+        first_ids = [
+            int(block.splitlines()[0].split(": ", 1)[1])
+            for chunk in first for block in chunk.decode().split("\n\n")
+            if block.startswith("id:")
+        ]
+        self.assertEqual(first_ids, [1, 2])
+
+        resumed = list(stream_events(
+            self.service, CERT, after_id=2, max_events=3, max_duration_seconds=1,
+            heartbeat_seconds=1, batch_window_seconds=0, max_batch_events=2,
+        ))
+        resumed_ids = [
+            int(block.splitlines()[0].split(": ", 1)[1])
+            for chunk in resumed for block in chunk.decode().split("\n\n")
+            if block.startswith("id:")
+        ]
+        self.assertEqual(resumed_ids, [3, 4, 5])
+
+    def test_site_scoped_stream_never_fans_out_another_site_event(self):
+        certificate_b = "b" * 64
+        self.service.register_site_gateway(TENANT, "site-b", "gateway-b", certificate_b)
+        self.ingest(event(1))
+        event_b = {**event(1), "event_id": "site-b-event-1", "device_id": "site-b-device"}
+        self.service.ingest_envelope(
+            certificate_b,
+            {"protocol_version": 1, "tenant_id": TENANT, "events": [event_b]},
+        )
+        captured, body = self.invoke(query="limit=10")
+        self.assertEqual(captured["status"], "200 OK")
+        frames = [block for block in body.decode().split("\n\n") if block.startswith("id:")]
+        payloads = [json.loads(frame.split("data: ", 1)[1]) for frame in frames]
+        self.assertEqual(len(payloads), 1)
+        self.assertEqual(payloads[0]["site_id"], SITE)
+        self.assertEqual(payloads[0]["event"]["event_id"], "event-1")
+
+    def test_gzip_requires_local_enablement_and_explicit_client_acceptance(self):
+        self.ingest(event(1))
+        captured, compressed = self.invoke(
+            query="limit=1",
+            app_options={"stream_gzip_enabled": True},
+            accept_encoding="br, gzip",
+        )
+        self.assertEqual(captured["headers"]["Content-Encoding"], "gzip")
+        self.assertIn("Accept-Encoding", captured["headers"]["Vary"])
+        decoded = gzip.decompress(compressed).decode()
+        frames = [block for block in decoded.split("\n\n") if block.startswith("id:")]
+        self.assertEqual(len(frames), 1)
+        payload = json.loads(frames[0].split("data: ", 1)[1])
+        self.assertEqual(payload["event"]["event_id"], "event-1")
+        self.assertEqual(payload["event"]["human_data"], False)
+
+        captured, identity = self.invoke(
+            query="limit=1",
+            app_options={"stream_gzip_enabled": False},
+            accept_encoding="gzip",
+        )
+        self.assertNotIn("Content-Encoding", captured["headers"])
+        self.assertIn(b"id: 1", identity)
+
+        captured, identity = self.invoke(
+            query="limit=1",
+            app_options={"stream_gzip_enabled": True},
+            accept_encoding="gzip;q=0",
+        )
+        self.assertNotIn("Content-Encoding", captured["headers"])
+        self.assertIn(b"id: 1", identity)
+
+    def test_gzip_and_cors_share_a_single_vary_header(self):
+        self.ingest(event(1))
+        captured, _body = self.invoke(
+            query="limit=1",
+            app_options={
+                "stream_gzip_enabled": True,
+                "allowed_browser_origins": frozenset({"https://helmet.example"}),
+            },
+            accept_encoding="gzip",
+            origin="https://helmet.example",
+        )
+        self.assertEqual(captured["status"], "200 OK")
+        self.assertEqual(captured["headers"]["Vary"], "Origin, Accept-Encoding")
+        self.assertEqual(captured["headers"]["Content-Encoding"], "gzip")
+
     def test_operator_stream_rejects_untrusted_browser_origin(self):
         token = "operator-token-" + "o" * 40
         manager = IncidentManager(
@@ -211,6 +356,27 @@ class CentralStreamingTests(unittest.TestCase):
             clock=clock, sleep=sleep,
         ))
         self.assertTrue(any(frame == b": keepalive\n\n" for frame in frames))
+
+    def test_default_stream_request_keeps_strict_replay_adapter_compatibility(self):
+        from central.streaming_http import stream_request
+
+        self.ingest(event(1))
+        environ = {
+            "QUERY_STRING": "limit=1",
+            "central.client_cert_sha256": CERT,
+        }
+
+        def strict_stream(service, identity, *, after_id, page_size):
+            self.assertIs(service, self.service)
+            self.assertEqual(identity, CERT)
+            self.assertEqual(after_id, 0)
+            self.assertEqual(page_size, 1)
+            return iter([b"frame"])
+
+        with patch("central.streaming_http.stream_events", side_effect=strict_stream):
+            response = stream_request(self.service, environ)
+            self.assertEqual(next(response), b"frame")
+            response.close()
 
     def test_stream_capacity_is_reserved_and_released_after_disconnect_or_completion(self):
         from central.streaming_http import StreamCapacityError, stream_request
