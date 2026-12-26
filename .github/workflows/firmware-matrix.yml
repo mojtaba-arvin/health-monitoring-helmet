@@ -177,6 +177,12 @@ jobs:
           python3 tools/supply_chain/check_grype_report.py "$OUTPUT_DIR/grype-report.json" --exceptions security/firmware-vulnerability-exceptions.json
           MANIFEST_DIGEST="sha256:$(sha256sum "$OUTPUT_DIR/build-manifest.json" | awk '{print $1}')"
           python3 tools/supply_chain/evidence.py verify --manifest "$OUTPUT_DIR/supply-chain-evidence.json" --expected-source-sha "$SOURCE_SHA" --expected-package-digest "$MANIFEST_DIGEST"
+      - name: Verify protected mainline commit signature
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ inputs.source_sha || github.sha }}
+        run: |
+          python -m tools.release_signing verify-mainline --repo "$GITHUB_REPOSITORY" --sha "$SOURCE_SHA" --ref "$GITHUB_REF"
       - name: Install pinned Cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
