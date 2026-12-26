@@ -1,8 +1,11 @@
-"""HTTP parsing and headers for the central SSE endpoint."""
+"""HTTP parsing, bounded capacity, and optional compression for central SSE."""
 from __future__ import annotations
 
-from urllib.parse import parse_qs
+import math
 import threading
+import zlib
+from collections.abc import Iterator
+from urllib.parse import parse_qs
 
 from .streaming import stream_events
 
@@ -26,7 +29,87 @@ class _ScopedReplayService:
         )
 
 
-def stream_request(service, environ, *, incident_manager=None):
+def accepts_gzip(accept_encoding: str) -> bool:
+    """Return true only for an explicit, positive gzip quality value."""
+    if not isinstance(accept_encoding, str):
+        return False
+    for item in accept_encoding.split(","):
+        parts = item.split(";")
+        if parts[0].strip().lower() != "gzip":
+            continue
+        quality = 1.0
+        for parameter in parts[1:]:
+            name, separator, value = parameter.strip().partition("=")
+            if name.strip().lower() == "q":
+                try:
+                    quality = float(value.strip()) if separator else 0.0
+                except ValueError:
+                    return False
+        return math.isfinite(quality) and 0.0 < quality <= 1.0
+    return False
+
+
+def _gzip_stream(iterator: Iterator[bytes]) -> Iterator[bytes]:
+    """Compress incrementally and flush each chunk so SSE remains live."""
+    compressor = zlib.compressobj(wbits=16 + zlib.MAX_WBITS)
+    completed = False
+    try:
+        for chunk in iterator:
+            compressed = compressor.compress(chunk) + compressor.flush(zlib.Z_SYNC_FLUSH)
+            if compressed:
+                yield compressed
+        trailer = compressor.flush(zlib.Z_FINISH)
+        completed = True
+        if trailer:
+            yield trailer
+    finally:
+        if not completed:
+            close = getattr(iterator, "close", None)
+            if callable(close):
+                close()
+
+
+def _validate_stream_options(
+    *, batch_window_seconds: float, max_batch_events: int,
+    max_events: int, max_duration_seconds: float, gzip_enabled: bool,
+) -> None:
+    if (
+        isinstance(batch_window_seconds, bool)
+        or not isinstance(batch_window_seconds, (int, float))
+        or not math.isfinite(batch_window_seconds)
+        or not 0 <= batch_window_seconds <= 1
+    ):
+        raise ValueError("batch window must be between 0 and 1 second")
+    if type(max_batch_events) is not int or not 1 <= max_batch_events <= 100:
+        raise ValueError("max_batch_events must be between 1 and 100")
+    if type(max_events) is not int or not 1 <= max_events <= 1000:
+        raise ValueError("max_events must be between 1 and 1000")
+    if (
+        isinstance(max_duration_seconds, bool)
+        or not isinstance(max_duration_seconds, (int, float))
+        or not math.isfinite(max_duration_seconds)
+        or not 1 <= max_duration_seconds <= 60
+    ):
+        raise ValueError("stream duration must be between 1 and 60 seconds")
+    if type(gzip_enabled) is not bool:
+        raise ValueError("gzip_enabled must be boolean")
+
+
+def stream_request(
+    service, environ, *, incident_manager=None,
+    batch_window_seconds: float = 0.0,
+    max_batch_events: int = 16,
+    gzip_enabled: bool = False,
+    max_events: int = 1000,
+    max_duration_seconds: float = 25.0,
+):
+    _validate_stream_options(
+        batch_window_seconds=batch_window_seconds,
+        max_batch_events=max_batch_events,
+        max_events=max_events,
+        max_duration_seconds=max_duration_seconds,
+        gzip_enabled=gzip_enabled,
+    )
     query = parse_qs(environ.get("QUERY_STRING", ""), strict_parsing=True)
     after_values = query.get("after_id", ["0"])
     limit_values = query.get("limit", ["100"])
@@ -68,7 +151,13 @@ def stream_request(service, environ, *, incident_manager=None):
 
     if not _STREAM_SLOTS.acquire(blocking=False):
         raise StreamCapacityError("central live-stream capacity is full")
-    iterator = stream_events(replay_service, identity, after_id=cursor, page_size=page_size)
+    iterator = stream_events(
+        replay_service, identity, after_id=cursor, page_size=page_size,
+        max_events=max_events, max_duration_seconds=max_duration_seconds,
+        batch_window_seconds=batch_window_seconds, max_batch_events=max_batch_events,
+    )
+    if gzip_enabled:
+        iterator = _gzip_stream(iterator)
 
     def leased_stream():
         try:
@@ -79,11 +168,15 @@ def stream_request(service, environ, *, incident_manager=None):
     return leased_stream()
 
 
-def stream_headers():
-    return [
+def stream_headers(*, gzip_compressed: bool = False):
+    headers = [
         ("Content-Type", "text/event-stream; charset=utf-8"),
         ("Cache-Control", "no-cache, no-store, no-transform"),
         ("X-Accel-Buffering", "no"),
         ("X-Content-Type-Options", "nosniff"),
         ("Referrer-Policy", "no-referrer"),
+        ("Vary", "Accept-Encoding"),
     ]
+    if gzip_compressed:
+        headers.append(("Content-Encoding", "gzip"))
+    return headers
