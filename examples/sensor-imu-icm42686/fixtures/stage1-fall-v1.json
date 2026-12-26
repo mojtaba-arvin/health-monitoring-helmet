@@ -1,0 +1,24 @@
+{
+  "scenario": "fall",
+  "seed": 20261225,
+  "scenario_version": 1,
+  "timestamp_step_us": 10000,
+  "configuration_id": 42,
+  "evidence_scope": "SOFTWARE_SIMULATION_ONLY",
+  "samples": [
+    {"sequence": 0, "timestamp_us": 0, "status": "Valid", "acceleration_counts": [0, 0, 16000], "angular_rate_counts": [0, 0, 0], "configuration_id": 42},
+    {"sequence": 1, "timestamp_us": 10000, "status": "Valid", "acceleration_counts": [0, 0, 800], "angular_rate_counts": [0, 0, 0], "configuration_id": 42},
+    {"sequence": 2, "timestamp_us": 20000, "status": "Valid", "acceleration_counts": [0, 0, 800], "angular_rate_counts": [0, 0, 0], "configuration_id": 42},
+    {"sequence": 3, "timestamp_us": 30000, "status": "Valid", "acceleration_counts": [0, 0, 24000], "angular_rate_counts": [0, 0, 12000], "configuration_id": 42},
+    {"sequence": 4, "timestamp_us": 40000, "status": "Valid", "acceleration_counts": [0, 0, 16000], "angular_rate_counts": [0, 0, 0], "configuration_id": 42},
+    {"sequence": 5, "timestamp_us": 50000, "status": "Valid", "acceleration_counts": [0, 0, 16000], "angular_rate_counts": [0, 0, 0], "configuration_id": 42}
+  ],
+  "ground_truth": [
+    {"sequence": 0, "timestamp_us": 0, "seed": 20261225, "scenario_version": 1, "motion_state": "fall", "fall_phase": "pre_event"},
+    {"sequence": 1, "timestamp_us": 10000, "seed": 20261225, "scenario_version": 1, "motion_state": "fall", "fall_phase": "freefall_like"},
+    {"sequence": 2, "timestamp_us": 20000, "seed": 20261225, "scenario_version": 1, "motion_state": "fall", "fall_phase": "freefall_like"},
+    {"sequence": 3, "timestamp_us": 30000, "seed": 20261225, "scenario_version": 1, "motion_state": "fall", "fall_phase": "impact_like"},
+    {"sequence": 4, "timestamp_us": 40000, "seed": 20261225, "scenario_version": 1, "motion_state": "fall", "fall_phase": "post_event_stillness"},
+    {"sequence": 5, "timestamp_us": 50000, "seed": 20261225, "scenario_version": 1, "motion_state": "fall", "fall_phase": "post_event_stillness"}
+  ]
+}
