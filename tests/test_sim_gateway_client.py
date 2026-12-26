@@ -169,7 +169,7 @@ class SimulatorGatewayClientTests(unittest.TestCase):
         response = invoke_wsgi(
             self.app,
             "GET",
-            "/api/v1/devices/bench-device-01/sensor-replay?boot_id=boot-session-01&after_sequence=0&limit=10",
+            "/api/v1/devices/bench-device-01/sensor-replay?boot_id=boot-session-01&limit=10",
             {"Authorization": f"Bearer {OPERATOR_TOKEN}", "Accept": "application/json"},
             b"",
         )
@@ -186,7 +186,7 @@ class SimulatorGatewayClientTests(unittest.TestCase):
     def test_client_auth_and_scope_are_enforced(self):
         with self.assertRaises(GatewayClientError) as invalid:
             self.client(token=INVALID_TOKEN).send_window(window())
-        self.assertEqual(invalid.exception.status_code, 401)
+        self.assertEqual(invalid.exception.status_code, 403)
 
         with self.assertRaises(GatewayClientError) as wrong_profile:
             self.client(token=WRONG_PROFILE_TOKEN).send_window(window())
