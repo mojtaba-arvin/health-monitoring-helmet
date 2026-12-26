@@ -168,7 +168,8 @@
       "next_action": "No further software task action remains: PR #1367 is merged and its merge commit bb4f65450e5ff742997e45e56af282278c9ce102 is reachable from main; Main Guard succeeded.",
       "external_prerequisites": [],
       "parent_issue": 899,
-      "completed_by_pr": 1367
+      "completed_by_pr": 1367,
+      "completed_by_sha": "bb4f65450e5ff742997e45e56af282278c9ce102"
     },
     {
       "id": "M4-S4-EXAMPLE-LORA",
@@ -210,7 +211,8 @@
       "next_action": "No further software task action remains: PR #1368 is merged and its merge commit 38c4e88c622417bd597375d7c30d610b22cdc135 is reachable from main; Main Guard succeeded.",
       "external_prerequisites": [],
       "parent_issue": 899,
-      "completed_by_pr": 1368
+      "completed_by_pr": 1368,
+      "completed_by_sha": "38c4e88c622417bd597375d7c30d610b22cdc135"
     },
     {
       "id": "M4-S4-EXAMPLE-BLE",
@@ -647,7 +649,8 @@
       "next_action": "No further software task action remains: PR #1359 is merged and its merge commit ac6f8092ab9d764736ef60851e89650b9e70b2fa is reachable from main; Main Guard succeeded.",
       "external_prerequisites": [],
       "parent_issue": 899,
-      "completed_by_pr": 1359
+      "completed_by_pr": 1359,
+      "completed_by_sha": "ac6f8092ab9d764736ef60851e89650b9e70b2fa"
     }
   ]
 }
