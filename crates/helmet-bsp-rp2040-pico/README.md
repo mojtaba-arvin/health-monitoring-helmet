@@ -1,10 +1,10 @@
 # helmet-bsp-rp2040-pico
 
-Compile-only BSP contract for the **Raspberry Pi Pico Rev3** reference design.
+Compile-only BSP contract for the **Raspberry Pi Pico family (RP2040)**.
 
 ## Pinned target
 
-- Board: Raspberry Pi Pico Rev3, non-wireless, no-header variant (selected reference revision; physical unit label not inspected).
+- Board: Raspberry Pi Pico family, non-wireless, no-header reference variant; no physical revision is asserted.
 - MCU: RP2040, dual Cortex-M0+.
 - Rust target: `thumbv6m-none-eabi`.
 - Rust toolchain: `1.88.0`.
@@ -15,7 +15,7 @@ Compile-only BSP contract for the **Raspberry Pi Pico Rev3** reference design.
 
 ## Declared hardware boundary
 
-The descriptor records the Pico/RP2040 documented GPIO, ADC, PWM, I2C, SPI, UART, USB and monotonic-timer facilities. It does not claim a sensor is installed: the device list is empty. PIO is documented as an RP2040 hardware facility but is not represented by the current shared `PlatformCapability` enum, so this BSP does not advertise it as an initialized capability.
+The public Pico Rev3 datasheet is used as a reference source, but the physical board revision is not claimed and PROFILE.board.revision remains None. The descriptor records the Pico/RP2040 documented GPIO, ADC, PWM, I2C, SPI, UART, USB and monotonic-timer facilities. It does not claim a sensor is installed: the device list is empty. PIO is documented as an RP2040 hardware facility but is not represented by the current shared `PlatformCapability` enum, so this BSP does not advertise it as an initialized capability.
 
 The no-sensor example toggles the onboard LED on GPIO25. It does not access I2C, SPI, UART, ADC, PIO, USB, or any sensor. The contract initializer remains `NotAttempted`; runtime and physical evidence remain `None` / `UNVERIFIED`.
 

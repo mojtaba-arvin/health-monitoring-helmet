@@ -1,5 +1,5 @@
 #![cfg_attr(not(test), no_std)]
-//! Compile-only BSP contract for the Raspberry Pi Pico Rev3 (RP2040).
+//! Compile-only BSP contract for the Raspberry Pi Pico family (RP2040).
 //!
 //! The descriptor is based on public board and SoC documentation. It does not
 //! identify a physical unit, install sensors, initialize hardware on the host,
@@ -49,8 +49,8 @@ pub const PROFILE: HardwareProfile<'static> = HardwareProfile {
     profile_id: PROFILE_ID,
     board: ComponentIdentity {
         vendor: "Raspberry Pi",
-        model: "Pico (non-wireless, no headers)",
-        revision: Some("Rev3 reference selection; physical board label unverified"),
+        model: "Pico",
+        revision: None,
     },
     processor: ComponentIdentity {
         vendor: "Raspberry Pi",
@@ -146,7 +146,7 @@ mod tests {
     fn board_and_processor_identity_are_explicit_without_physical_revision_claim() {
         assert_eq!(PROFILE.board.vendor, "Raspberry Pi");
         assert_eq!(PROFILE.board.model, "Pico");
-        assert!(PROFILE.board.revision.unwrap().contains("Rev3"));
+        assert!(PROFILE.board.revision.is_none());
         assert_eq!(PROFILE.processor.model, "RP2040");
         assert!(PROFILE.devices.is_empty());
         assert_eq!(PHYSICAL_STATUS, BspPhysicalStatus::Unverified);

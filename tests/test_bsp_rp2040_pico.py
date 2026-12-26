@@ -135,7 +135,7 @@ class Rp2040PicoBspTests(unittest.TestCase):
         self.assertIn("BspSupportMaturity::Unverified", self.source)
         self.assertNotIn("PlatformCapability::BleRadio", self.source)
         self.assertNotIn("PlatformCapability::Wifi", self.source)
-        self.assertIn("test unknown_capability_bits_are_rejected", self.host_tests.stdout)
+        self.assertIn("test tests::unknown_capability_bits_are_rejected ... ok", self.host_tests.stdout)
         self.assertIn("peripherals.PIN_25", self.example)
         for forbidden in ("bme280", "ppg", "imu", "gnss", "sensor_driver"):
             self.assertNotIn(forbidden, self.example.lower())
