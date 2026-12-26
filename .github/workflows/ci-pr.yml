@@ -275,6 +275,7 @@ jobs:
           EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           T1_SUITE: ${{ needs.classify.outputs.suite }}
           DOCS_CHECKED_SEPARATELY: ${{ needs.classify.outputs.docs_changed }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           actual_head="$(git rev-parse HEAD)"
           test "$actual_head" = "$EXPECTED_HEAD_SHA"
