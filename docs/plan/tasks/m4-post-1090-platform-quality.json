@@ -392,7 +392,11 @@
       "paths": [
         "feature_flags/",
         "schemas/feature-flag.schema.json",
-        "tests/test_feature_flags.py"
+        "schemas/firmware-feature-flag-snapshot.schema.json",
+        "tests/test_feature_flags.py",
+        "docs/adr/0035-local-feature-flags.md",
+        "docs/adr/governance/review-register.json",
+        "docs/architecture/feature-flags.md"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -405,7 +409,10 @@
         "test_flags_default_to_safe_disabled_state_when_unknown",
         "test_rollout_is_scoped_by_tenant_site_device_and_profile",
         "test_flag_changes_are_audited_and_replayable",
-        "test_no_external_feature_flag_account_is_required_for_local_use"
+        "test_no_external_feature_flag_account_is_required_for_local_use",
+        "test_firmware_snapshot_is_device_and_profile_scoped_and_digest_bound",
+        "test_safety_critical_flags_cannot_be_created_or_toggled",
+        "test_flag_history_replays_exact_revision_and_is_append_only"
       ],
       "evidence_required": false,
       "human_gate": false,

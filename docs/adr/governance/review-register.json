@@ -232,6 +232,13 @@
       "review_status": "not_reviewed",
       "last_reviewed": null,
       "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0035",
+      "path": "docs/adr/0035-local-feature-flags.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
     }
   ],
   "reviewed": 1

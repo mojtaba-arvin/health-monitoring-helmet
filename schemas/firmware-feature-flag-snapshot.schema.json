@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:health-monitoring-helmet:schema:firmware-feature-flag-snapshot:v1",
+  "title": "Unsigned, device-scoped firmware feature-flag snapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "snapshot_type", "target", "registry_revision", "flags", "signature_status", "delivery_status", "created_at", "sha256"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "snapshot_type": { "const": "FIRMWARE_DEVICE" },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tenant_id", "site_id", "device_id", "profile_id"],
+      "properties": {
+        "tenant_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$" },
+        "site_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$" },
+        "device_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$" },
+        "profile_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$" }
+      }
+    },
+    "registry_revision": { "type": "integer", "minimum": 0 },
+    "flags": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["flag_id", "enabled", "reason", "flag_revision"],
+        "properties": {
+          "flag_id": { "type": "string", "pattern": "^firmware\\.[a-z][a-z0-9_.-]{0,62}$" },
+          "enabled": { "type": "boolean" },
+          "reason": { "enum": ["MATCHED_ENABLED", "MATCHED_DISABLED", "NO_MATCHING_RULE"] },
+          "flag_revision": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "signature_status": { "const": "UNSIGNED" },
+    "delivery_status": { "const": "NOT_ATTEMPTED" },
+    "created_at": { "type": "number", "minimum": 0 },
+    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+  }
+}
