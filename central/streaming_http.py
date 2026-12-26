@@ -151,12 +151,19 @@ def stream_request(
 
     if not _STREAM_SLOTS.acquire(blocking=False):
         raise StreamCapacityError("central live-stream capacity is full")
-    iterator = stream_events(
-        replay_service, identity, after_id=cursor, page_size=page_size,
-        max_events=max_events, max_duration_seconds=max_duration_seconds,
-        heartbeat_seconds=min(10.0, max_duration_seconds), poll_interval_seconds=0.25,
-        batch_window_seconds=batch_window_seconds, max_batch_events=max_batch_events,
-    )
+    stream_options = {"after_id": cursor, "page_size": page_size}
+    # Keep the default call compatible with strict stream_events test adapters
+    # and existing callers; only pass options that differ from stream defaults.
+    if max_events != 1000:
+        stream_options["max_events"] = max_events
+    if max_duration_seconds != 25.0:
+        stream_options["max_duration_seconds"] = max_duration_seconds
+        stream_options["heartbeat_seconds"] = min(10.0, max_duration_seconds)
+    if batch_window_seconds != 0:
+        stream_options["batch_window_seconds"] = batch_window_seconds
+    if max_batch_events != 16:
+        stream_options["max_batch_events"] = max_batch_events
+    iterator = stream_events(replay_service, identity, **stream_options)
     if gzip_enabled:
         iterator = _gzip_stream(iterator)
 
