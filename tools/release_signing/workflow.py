@@ -87,6 +87,8 @@ def _validate_profile_dispositions(
             expected = "test-only" if test_mode else "signed"
             if status != expected:
                 raise ValueError(f"profile {profile} disposition {status} does not match signing mode {expected}")
+            if any(record.get("signature", {}).get("status") != expected for record in matching):
+                raise ValueError(f"profile {profile} disposition does not match its artifact signature states")
         else:
             if not reason:
                 raise ValueError(f"profile {profile} disposition {status} requires a reason")
@@ -146,6 +148,41 @@ def _confined_output(root: Path, relative: str) -> tuple[Path, str]:
     resolved.parent.mkdir(parents=True, exist_ok=True)
     return resolved, candidate.as_posix()
 
+
+
+def _validate_input_bindings(
+    root: Path,
+    source_sha: str,
+    records: list[Mapping[str, Any]],
+) -> None:
+    image_records = [record for record in records if record["kind"] == "oci-image"]
+    sbom_records = [record for record in records if record["kind"] == "sbom"]
+    for record in records:
+        if record["kind"] != "release-manifest":
+            continue
+        path, _ = _confined_file(root, str(record["subject"]))
+        document = _read_json(path)
+        source = document.get("source", {})
+        manifest_source = str(source.get("commit") or source.get("commit_sha") or document.get("source_sha", ""))
+        if manifest_source != source_sha:
+            raise ValueError(f"release/build manifest source SHA mismatch: {record['subject']}")
+        profile = document.get("profile", {})
+        if record.get("profile") and profile.get("profile_id") != record["profile"]:
+            raise ValueError(f"firmware profile does not match manifest: {record['subject']}")
+        if document.get("oci") and image_records:
+            if document["oci"].get("digest") != image_records[0]["digest"]:
+                raise ValueError("release manifest OCI digest does not match the signed image subject")
+        sbom = document.get("sbom")
+        if isinstance(sbom, dict) and sbom_records:
+            if sbom.get("sha256") != sbom_records[0]["digest"].split(":", 1)[-1]:
+                raise ValueError(f"SBOM digest does not match release/build manifest: {record['subject']}")
+        for artifact in document.get("artifacts", []):
+            relative = str(artifact.get("path", "")).strip()
+            if not relative:
+                raise ValueError(f"release/build manifest has an artifact without a path: {record['subject']}")
+            artifact_path, _ = _confined_file(root, relative)
+            if sha256_file(artifact_path) != artifact.get("sha256"):
+                raise ValueError(f"release/build manifest artifact digest mismatch: {relative}")
 
 def _artifact_records(
     root: Path,
@@ -263,6 +300,7 @@ def create_signing_inventory(
     initial_records = _artifact_records(
         root, items, mode=mode, client=client, config=config
     )
+    _validate_input_bindings(root, source_sha, initial_records)
     sboms = [record for record in initial_records if record["kind"] == "sbom"]
     if len(sboms) != 1:
         raise ValueError("exactly one SBOM artifact is required for provenance")
@@ -379,8 +417,13 @@ def verify_signing_inventory(
     env = dict(os.environ if env is None else env)
     policy = policy or load_policy()
     root = manifest_path.resolve().parent
+    resolved_signature = signature_path.resolve()
+    try:
+        resolved_signature.relative_to(root)
+    except ValueError as exc:
+        raise ValueError("inventory signature sidecar must remain inside the signing root") from exc
     manifest = _read_json(manifest_path)
-    signature = _read_json(signature_path)
+    signature = _read_json(resolved_signature)
     if manifest.get("source_sha") != expected_source_sha:
         raise ValueError("release-signing inventory source SHA does not match the expected source")
     if expected_repository and manifest.get("repository") != expected_repository:
@@ -497,10 +540,13 @@ def create_product_signing_inventory(
         raise ValueError("product release manifest repository does not match GITHUB_REPOSITORY")
     if not _SOURCE_SHA.fullmatch(source_sha):
         raise ValueError("product release manifest source commit is invalid")
-    if not _IMAGE_DIGEST.fullmatch("@" + digest.split(":", 1)[-1]) or image_ref != expected_image:
+    if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest) or image_ref != expected_image:
         raise ValueError("product release OCI image reference does not match the manifest digest")
-    if digest_file(sbom_target) == "":
-        raise ValueError("product release SBOM digest could not be calculated")
+    if not str(release.get("oci", {}).get("image", "")).startswith(f"ghcr.io/{repository}:"):
+        raise ValueError("product release manifest image repository is inconsistent")
+    expected_source = str(env.get("SOURCE_SHA", source_sha)).strip()
+    if expected_source != source_sha:
+        raise ValueError("product release manifest source commit does not match SOURCE_SHA")
     runtime = _runtime_fields(
         env,
         ".github/workflows/product-release.yml",
@@ -545,6 +591,9 @@ def create_firmware_signing_inventory(
         raise ValueError("firmware build manifest source commit is invalid")
     if repository != env.get("GITHUB_REPOSITORY"):
         raise ValueError("firmware build manifest repository does not match GITHUB_REPOSITORY")
+    expected_source = str(env.get("SOURCE_SHA", source_sha)).strip()
+    if expected_source != source_sha:
+        raise ValueError("firmware build manifest source commit does not match SOURCE_SHA")
     if not profile_id:
         raise ValueError("firmware build manifest has no profile identifier")
     if build.get("build", {}).get("locked") is not True or build.get("build", {}).get("result") != "passed":
@@ -619,7 +668,11 @@ def create_firmware_signing_inventory(
         **runtime,
         "artifacts": artifacts,
         "profile_dispositions": [
-            {"profile": profile_id, "status": "signed", "physical_status": "UNVERIFIED"}
+            {
+                "profile": profile_id,
+                "status": "test-only" if str(env.get("RELEASE_SIGNING_MODE", "")).lower() == "test" else "signed",
+                "physical_status": "UNVERIFIED",
+            }
         ],
     }
     return create_signing_inventory(document, root, env=env, policy=policy)
