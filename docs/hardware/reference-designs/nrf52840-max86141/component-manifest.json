@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "project_id": "nrf52840-max86141",
+  "project_id": "helmet-nrf52840-max86141",
   "design_stage": "CANDIDATE",
   "schematic_status": "PINOUT_ONLY_NOT_CONNECTED",
   "routing_status": "UNROUTED",
@@ -104,21 +104,33 @@
       "nominal": "1.8 V",
       "range": "1.8 V main supply per MAX86141 datasheet",
       "source_url": "https://www.analog.com/media/en/technical-documentation/data-sheets/max86140-max86141.pdf",
-      "source_revision": "Rev. 5"
+      "source_revision": "Rev. 5",
+      "nominal_v": 1.8,
+      "min_v": 1.8,
+      "max_v": 1.8,
+      "range_kind": "nominal-only"
     },
     {
       "name": "VLED",
       "nominal": "Not selected",
       "range": "3.1 V to 5.5 V",
       "source_url": "https://www.analog.com/media/en/technical-documentation/data-sheets/max86140-max86141.pdf",
-      "source_revision": "Rev. 5"
+      "source_revision": "Rev. 5",
+      "nominal_v": null,
+      "min_v": 3.1,
+      "max_v": 5.5,
+      "range_kind": "datasheet-range"
     },
     {
       "name": "NINA_VCC",
       "nominal": "1.8 V host target",
       "range": "1.7 V to 3.6 V",
       "source_url": "https://content.u-blox.com/sites/default/files/NINA-B3_DataSheet_UBX-17052099.pdf",
-      "source_revision": "UBX-17052099 R15"
+      "source_revision": "UBX-17052099 R15",
+      "nominal_v": 1.8,
+      "min_v": 1.7,
+      "max_v": 3.6,
+      "range_kind": "datasheet-range"
     }
   ],
   "connectors": [
@@ -223,6 +235,160 @@
     "The MAX86141 WLP orientation and land pattern require package-drawing/App Note 1891 review before fabrication.",
     "Optical emitters and photodiodes are external and intentionally unselected; no optical BOM is asserted.",
     "This package is not manufactured, not physically verified, not a medical device validation, and not for clinical use.",
-    "MLCC DC-bias, temperature, tolerance, aging, and effective-capacitance derating have not been analyzed; verify before fabrication."
-  ]
+    "MLCC DC-bias, temperature, tolerance, aging, and effective-capacitance derating have not been analyzed; verify before fabrication.",
+    "The provisional WLP pad size and 0.15 mm DRC clearance are not a manufacturer-approved land pattern; verify package orientation, land pattern, solder-mask strategy, and fabricator capability before release."
+  ],
+  "device_pins": [
+    {
+      "pin": 1,
+      "bump": "A1",
+      "signal": "CSB"
+    },
+    {
+      "pin": 2,
+      "bump": "A2",
+      "signal": "SDI"
+    },
+    {
+      "pin": 3,
+      "bump": "A3",
+      "signal": "SDO"
+    },
+    {
+      "pin": 4,
+      "bump": "A4",
+      "signal": "SCLK"
+    },
+    {
+      "pin": 5,
+      "bump": "A5",
+      "signal": "VLED"
+    },
+    {
+      "pin": 6,
+      "bump": "B1",
+      "signal": "VREF"
+    },
+    {
+      "pin": 7,
+      "bump": "B2",
+      "signal": "GPIO2"
+    },
+    {
+      "pin": 8,
+      "bump": "B3",
+      "signal": "GPIO1"
+    },
+    {
+      "pin": 9,
+      "bump": "B4",
+      "signal": "INT"
+    },
+    {
+      "pin": 10,
+      "bump": "B5",
+      "signal": "LED3_DRV"
+    },
+    {
+      "pin": 11,
+      "bump": "C1",
+      "signal": "PD_GND"
+    },
+    {
+      "pin": 12,
+      "bump": "C2",
+      "signal": "GND_ANA"
+    },
+    {
+      "pin": 13,
+      "bump": "C3",
+      "signal": "GND_DIG"
+    },
+    {
+      "pin": 14,
+      "bump": "C4",
+      "signal": "VDD_DIG"
+    },
+    {
+      "pin": 15,
+      "bump": "C5",
+      "signal": "LED2_DRV"
+    },
+    {
+      "pin": 16,
+      "bump": "D1",
+      "signal": "PD1_IN"
+    },
+    {
+      "pin": 17,
+      "bump": "D2",
+      "signal": "PD2_IN"
+    },
+    {
+      "pin": 18,
+      "bump": "D3",
+      "signal": "PGND"
+    },
+    {
+      "pin": 19,
+      "bump": "D4",
+      "signal": "VDD_ANA"
+    },
+    {
+      "pin": 20,
+      "bump": "D5",
+      "signal": "LED1_DRV"
+    }
+  ],
+  "interfaces": [
+    {
+      "name": "SPI",
+      "mode": "4-wire",
+      "signals": [
+        "SCLK",
+        "SDI",
+        "SDO",
+        "CSB"
+      ],
+      "chip_select": "active-low",
+      "source_url": "https://www.analog.com/media/en/technical-documentation/data-sheets/max86140-max86141.pdf",
+      "source_revision": "MAX86140/MAX86141 Data Sheet Rev. 5, 2023-08-24"
+    },
+    {
+      "name": "OPTICAL",
+      "led_drivers": [
+        "LED1_DRV",
+        "LED2_DRV",
+        "LED3_DRV"
+      ],
+      "photodiode_inputs": [
+        "PD1_IN",
+        "PD2_IN"
+      ],
+      "source_url": "https://www.analog.com/media/en/technical-documentation/data-sheets/max86140-max86141.pdf",
+      "source_revision": "MAX86140/MAX86141 Data Sheet Rev. 5, 2023-08-24"
+    }
+  ],
+  "behavioral_model": {
+    "kind": "deterministic-interface-contract",
+    "analog_simulation": false,
+    "physical_measurements": false,
+    "clinical_validation": false,
+    "scope": [
+      "source-backed supply-window checks",
+      "four-wire SPI pin mapping",
+      "optical driver/input cardinality"
+    ],
+    "non_claims": [
+      "no current-draw model",
+      "no optical-response or PPG/SpO2 model",
+      "no measured or physical evidence"
+    ]
+  },
+  "pcb_constraints": {
+    "min_copper_clearance_mm": 0.15,
+    "status": "UNVERIFIED",
+    "basis": "Calculated 0.15 mm gap from the provisional 0.25 mm circular pads on 0.4 mm pitch; this is not a manufacturer land-pattern recommendation or fabrication-capability claim.",
+    "manufacturing_release": false
+  }
 }

@@ -17,12 +17,14 @@ This KiCad 9 package records the source-backed component selection, mechanical f
 
 - The schematic is a pinout/component reference. Every pin is deliberately marked NC; no net-level electrical connectivity is claimed.
 - The PCB source contains provisional footprints and placement only. **No copper tracks, vias, impedance constraints, or routing geometry are present.**
-- The WLP footprint is provisional and must be checked against the MAX86141 package drawing and Analog Devices Application Note 1891 before any fabrication.
+- The WLP footprint is provisional and must be checked against the MAX86141 package drawing and Analog Devices Application Note 1891 before any fabrication. The candidate uses 0.25 mm circular pads on 0.4 mm pitch, leaving a calculated 0.15 mm gap; the project default netclass clearance is set to 0.15 mm solely so DRC evaluates this provisional geometry. This is **UNVERIFIED**, not a manufacturer land-pattern approval or fabrication-capability claim.
 - J1 is the host logic/SPI interface. J2 is the external optical-head and VLED interface. Pin assignments are in [INTERFACE.md](INTERFACE.md).
 - External LEDs and photodiodes are intentionally not selected because the optical stack, wavelength, geometry, and mechanical interface are not fixed by this issue. No part numbers are invented for them.
 - No board has been manufactured or physically verified. This is not a production or clinical-use design and makes no medical-performance claim.
 
 ## Validation
+
+The deterministic behavioral-contract tests check only the source-backed voltage windows, four-wire SPI pin mapping, and optical channel count; they are not SPICE simulation, measured data, or physical evidence.
 
 The repository KiCad 9 workflow opens the project, exports the BOM, and runs ERC/DRC reproducibly. Those checks validate project structure, pinout symbols, footprint parity, and candidate geometry only; they do not turn this intentionally unconnected package into an electrically complete or manufacturable PCB.
 

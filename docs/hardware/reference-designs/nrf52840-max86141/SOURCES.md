@@ -18,3 +18,8 @@ All sources below are manufacturer-controlled. Where a manufacturer page has no 
 - The MAX86141 datasheet references package drawing 21-100134 and Application Note 1891 for WLP land-pattern guidance. The current footprint is therefore marked provisional pending a package-orientation and land-pattern review.
 - The u-blox NINA-B3 datasheet identifies NINA-B306-01B-00 as the open-CPU, internal-PCB-antenna module variant without the internal 32.768 kHz crystal.
 - Samtec's product page is the source for the connector family and ordering code. The generic 2x5 footprint is not claimed to be a manufacturer-certified land pattern.
+
+
+## WLP assembly reference
+
+- Analog Devices / Maxim Application Note 1891, *Wafer-Level Packaging (WLP) and Its Applications*: https://www.analog.com/media/en/technical-documentation/tech-articles/waferlevel-packaging-wlp-and-its-applications.pdf. This is general WLP assembly guidance; it does not replace verification of the MAX86141 package-specific land pattern.
