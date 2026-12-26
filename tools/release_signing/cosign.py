@@ -127,24 +127,21 @@ class CosignClient:
         self,
         image_ref: str,
         *,
+        payload_path: Path,
         bundle_path: Path,
         config: SigningConfig,
-        upload: bool = True,
     ) -> Path:
+        """Sign a portable payload containing the immutable OCI image reference.
+
+        The detached blob signature binds the exact image@sha256 reference and can
+        be verified offline from the release bundle without querying an OCI registry.
+        """
         if not IMAGE_DIGEST.fullmatch(image_ref):
             raise CosignCommandError("OCI image reference must be pinned to an immutable sha256 digest")
-        self._validate_config(config)
-        bundle = self._bundle_path(bundle_path)
-        self.check_version()
-        arguments = ["sign", "--yes", "--new-bundle-format", "--bundle", str(bundle)]
-        if config.mode is SigningMode.PROTECTED_KEY:
-            arguments.extend(["--key", str(config.key_ref)])
-        arguments.append("--upload=true" if upload else "--upload=false")
-        arguments.append(image_ref)
-        self._execute(arguments)
-        if not bundle.is_file():
-            raise CosignCommandError("Cosign completed without producing the requested OCI signature bundle")
-        return bundle
+        payload = Path(payload_path)
+        payload.parent.mkdir(parents=True, exist_ok=True)
+        payload.write_text(image_ref + "\\n", encoding="utf-8")
+        return self.sign_blob(payload, bundle_path=bundle_path, config=config)
 
     def verify_blob(
         self,
@@ -196,49 +193,41 @@ class CosignClient:
         self,
         image_ref: str,
         *,
+        payload_path: Path,
         bundle_path: Path,
         identity: str,
         issuer: str,
     ) -> None:
         if not IMAGE_DIGEST.fullmatch(image_ref):
             raise CosignCommandError("OCI image reference must be pinned to an immutable sha256 digest")
-        validate_signing_identity(self.policy, identity, issuer)
-        bundle = self._require_file(bundle_path, "OCI signature bundle")
-        trusted_root = verify_trusted_root(self.policy)
-        self.check_version()
-        self._execute([
-            "verify",
-            "--offline",
-            "--new-bundle-format",
-            "--trusted-root", str(trusted_root),
-            "--bundle", str(bundle),
-            "--certificate-identity", identity,
-            "--certificate-oidc-issuer", issuer,
-            image_ref,
-        ])
+        payload = self._require_file(payload_path, "OCI digest payload")
+        if payload.read_text(encoding="utf-8") != image_ref + "\\n":
+            raise CosignCommandError("OCI digest payload does not match the exact immutable image reference")
+        self.verify_blob(
+            payload,
+            bundle_path=bundle_path,
+            identity=identity,
+            issuer=issuer,
+        )
 
     def verify_oci_image_with_key(
         self,
         image_ref: str,
         *,
+        payload_path: Path,
         bundle_path: Path,
         public_key_path: Path,
     ) -> None:
         if not IMAGE_DIGEST.fullmatch(image_ref):
             raise CosignCommandError("OCI image reference must be pinned to an immutable sha256 digest")
-        bundle = self._require_file(bundle_path, "OCI signature bundle")
-        public_key = self._require_file(public_key_path, "public verification key")
-        if b"PRIVATE KEY" in public_key.read_bytes()[:512]:
-            raise CosignCommandError("verification key path contains private-key material")
-        self.check_version()
-        self._execute([
-            "verify",
-            "--offline",
-            "--new-bundle-format",
-            "--bundle", str(bundle),
-            "--key", str(public_key),
-            image_ref,
-        ])
+        payload = self._require_file(payload_path, "OCI digest payload")
+        if payload.read_text(encoding="utf-8") != image_ref + "\\n":
+            raise CosignCommandError("OCI digest payload does not match the exact immutable image reference")
+        self.verify_blob_with_key(
+            payload,
+            bundle_path=bundle_path,
+            public_key_path=public_key_path,
+        )
 
 
 class TestOnlySigner:
@@ -256,11 +245,15 @@ class TestOnlySigner:
         }
 
     @staticmethod
-    def sign_oci_image(image_ref: str) -> dict[str, str]:
+    def sign_oci_image(image_ref: str, *, payload_path: Path) -> dict[str, str]:
         if not IMAGE_DIGEST.fullmatch(image_ref):
             raise CosignCommandError("OCI image reference must be pinned to an immutable sha256 digest")
+        payload = Path(payload_path)
+        payload.parent.mkdir(parents=True, exist_ok=True)
+        payload.write_text(image_ref + "\\n", encoding="utf-8")
         return {
             "status": "test-only",
             "subject_digest": "sha256:" + image_ref.rsplit("@sha256:", 1)[1],
+            "payload_sha256": __import__("hashlib").sha256(payload.read_bytes()).hexdigest(),
             "reason": "deterministic test-only signer; no cryptographic signature was produced",
         }
