@@ -11,7 +11,7 @@ This KiCad 9 package records the source-backed component selection, mechanical f
 - **NINA_VCC: 1.8 V host target**, within the external u-blox NINA-B306-01B-00 module's published **1.7 V to 3.6 V** supply range.
 - The host module is external; this board does not generate either rail.
 - The MAX86141 uses SPI and provides three LED current-sink outputs and two photodiode input channels.
-- The selected Murata capacitors reflect the MAX86141 datasheet decoupling guidance: 22 uF and 0.1 uF on the main rail, 1 uF on VREF, and 10 uF on VLED.
+- The selected Murata capacitors reflect the MAX86141 datasheet nominal decoupling values: 22 uF and 0.1 uF on the main rail, 1 uF on VREF, and 10 uF on VLED. Their effective capacitance under DC bias, temperature, tolerance, and aging has **not** been analyzed; verify derating at operating voltage before any fabrication release.
 
 ## What this package does and does not establish
 

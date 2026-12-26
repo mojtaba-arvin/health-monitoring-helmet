@@ -222,6 +222,7 @@
     "PCB footprints and component placement are provisional; no tracks or vias are present.",
     "The MAX86141 WLP orientation and land pattern require package-drawing/App Note 1891 review before fabrication.",
     "Optical emitters and photodiodes are external and intentionally unselected; no optical BOM is asserted.",
-    "This package is not manufactured, not physically verified, not a medical device validation, and not for clinical use."
+    "This package is not manufactured, not physically verified, not a medical device validation, and not for clinical use.",
+    "MLCC DC-bias, temperature, tolerance, aging, and effective-capacitance derating have not been analyzed; verify before fabrication."
   ]
 }
