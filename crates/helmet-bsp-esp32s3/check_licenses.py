@@ -12,13 +12,17 @@ MANIFEST = Path(__file__).resolve().parent / "Cargo.toml"
 ALLOW = {
     "Apache-2.0",
     "Apache-2.0 OR MIT",
+    "Apache-2.0 / MIT",
+    "Apache-2.0/MIT",
     "BSD-2-Clause",
     "BSD-3-Clause",
     "CC0-1.0",
     "ISC",
     "MIT",
     "MIT OR Apache-2.0",
+    "MIT/Apache-2.0",
     "MPL-2.0",
+    "Unlicense OR MIT",
     "Zlib",
     "Zlib OR Apache-2.0 OR MIT",
 }
