@@ -92,7 +92,7 @@ class CentralStreamingPerformanceTests(unittest.TestCase):
                     chunk_sizes = []
                     for chunk in chunks:
                         frames = [
-                            block for block in chunk.decode().split("\\n\\n")
+                            block for block in chunk.decode().split("\n\n")
                             if block.startswith("id:")
                         ]
                         chunk_sizes.append(len(frames))
