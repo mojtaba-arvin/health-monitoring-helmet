@@ -28,6 +28,7 @@ Install the pinned Espressif Xtensa toolchain:
 ```sh
 cargo +stable install espup --version 0.19.0 --locked
 espup install --targets esp32s3 --toolchain-version 1.100.0.0
+rustup component add rust-src --toolchain esp
 source "$HOME/export-esp.sh"
 ```
 
