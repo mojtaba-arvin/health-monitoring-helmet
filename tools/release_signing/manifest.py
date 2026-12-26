@@ -46,6 +46,7 @@ def build_release_manifest(
     declared_artifacts: Iterable[str],
     artifacts: Iterable[Mapping[str, Any]],
     provenance: Mapping[str, Any] | None = None,
+    policy: Any | None = None,
 ) -> dict[str, Any]:
     manifest = {
         "schema_version": 1,
@@ -57,7 +58,12 @@ def build_release_manifest(
     }
     if provenance is not None:
         manifest["provenance"] = dict(provenance)
-    validate_release_manifest(manifest, manifest["declared_artifacts"], allow_test_only=True)
+    validate_release_manifest(
+        manifest,
+        manifest["declared_artifacts"],
+        allow_test_only=True,
+        policy=policy,
+    )
     return manifest
 
 
