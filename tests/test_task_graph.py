@@ -118,6 +118,7 @@ class TaskGraphTests(unittest.TestCase):
         plan = load_plan(plan_path)
         tasks = {task["issue"]: task for task in plan["tasks"]}
         expected = {
+            925: (1362, "46d32ee54504c1606638a23b36eff453ef9e4c6f"),
             922: (1359, "ac6f8092ab9d764736ef60851e89650b9e70b2fa"),
             1018: (1365, "4b4c941d714790fd21013d73e45fa1cb235ac0b4"),
             933: (1367, "bb4f65450e5ff742997e45e56af282278c9ce102"),
@@ -1049,6 +1050,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-UX-USABILITY-RUN",
         }
         completed_tasks = {
+            "M4-S4-BSP-RP2040": 1362,
             "M4-HW-THREAT-MODEL": 709,
             "M4-BLE-TRANSPORT": 698,
             "M4-IRDA-TRANSPORT": 703,
