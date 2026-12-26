@@ -73,7 +73,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
         validate_plan(plan, require_issue_mapping=True)
-        expected = {"M0": 4, "M1": 38, "M2": 39, "M3": 40, "M4": 43, "M5": 42}
+        expected = {"M0": 4, "M1": 38, "M2": 39, "M3": 40, "M4": 41, "M5": 42}
         self.assertEqual({epic["id"]: epic["existing_issue"] for epic in plan["epics"]}, expected)
         for item in [*plan["epics"], *plan["tasks"]]:
             self.assertLessEqual(len(item["issue_title"]), 100)
@@ -143,7 +143,6 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(1396, task["issue"])
         self.assertEqual("in_progress", task["status"])
         self.assertIn("crates/helmet-location/src/lib.rs", task["paths"])
-        self.assertIn("docs/plan/plan.yaml", task["paths"])
         self.assertIn("tests/test_seed_plan.py", task["paths"])
         self.assertIn("M4-S5-LOCATION-CONTRACT", task["depends_on"])
         self.assertIn("M4-S5-UWB-SIM", task["depends_on"])

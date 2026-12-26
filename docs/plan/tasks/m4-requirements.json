@@ -2619,7 +2619,6 @@
         "docs/plan/tasks/m4-requirements.json",
         "profiles/catalog.yaml",
         "tests/test_task_graph.py",
-        "docs/plan/plan.yaml",
         "tests/test_seed_plan.py"
       ],
       "depends_on": [

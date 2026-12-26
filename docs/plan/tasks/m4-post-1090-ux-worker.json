@@ -1017,7 +1017,6 @@
       "paths": [
         "crates/helmet-telemetry-policy/src/lib.rs",
         "docs/plan/tasks/m4-post-1090-ux-worker.json",
-        "docs/plan/plan.yaml",
         "tests/test_task_graph.py",
         "tests/test_seed_plan.py"
       ],
