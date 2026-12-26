@@ -24,6 +24,7 @@ rp2040 = [
     "dep:defmt",
     "dep:embassy-executor",
     "dep:embassy-time",
+    "dep:cortex-m-rt",
     "dep:defmt-rtt",
     "dep:panic-probe",
 ]
