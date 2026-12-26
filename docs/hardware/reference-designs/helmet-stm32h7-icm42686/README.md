@@ -19,7 +19,7 @@ The STM32H753ZIT6 is an external host MCU, not fitted to this sensor carrier. Th
 
 - ICM-42686-P VDD: **1.71–3.6 V**; candidate target: **3.3 V host target**.
 - ICM-42686-P VDDIO: **1.71–3.6 V**; candidate target: **3.3 V host target**.
-- STM32H753ZIT6 MCU supply: **1.62–3.6 V**; candidate target: **3.3 V host target**.
+- STM32_VDD: **1.62–3.6 V** for the external STM32H753ZIT6; candidate target: **3.3 V host target**.
 - SPI: 4-wire, active-low chip select, maximum SCLK **24 MHz** per DS-000348 v1.4.
 - Package: 14-pin LGA, **2.5 x 3.0 x 0.91 mm**.
 - Pin 9 is used as INT2 in this candidate; if configured as FSYNC and FSYNC is unused, the datasheet requires it to be connected to GND.
