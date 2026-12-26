@@ -300,7 +300,13 @@ impl<'a> BleProvider<'a> {
             } else {
                 UnknownReason::InsufficientEvidence
             };
-            return unknown_result(frame, frame.timestamp_utc, reason, used_count, rejected_count);
+            return unknown_result(
+                frame,
+                frame.timestamp_utc,
+                reason,
+                used_count,
+                rejected_count,
+            );
         }
 
         let Some((x_m, y_m, rms_residual_m)) =
@@ -605,10 +611,7 @@ mod tests {
 
     #[test]
     fn test_sparse_or_conflicting_beacons_return_low_confidence_or_unavailable() {
-        let sparse = [
-            measurement("b0", -72.9794),
-            measurement("b1", -75.5349),
-        ];
+        let sparse = [measurement("b0", -72.9794), measurement("b1", -75.5349)];
         let sparse_frame = frame(&sparse);
         let sparse_provider = BleProvider::new(BEACONS, Some(&sparse_frame), config()).unwrap();
         let sparse_result = sparse_provider.estimate_with_details(TIMESTAMP);
@@ -664,7 +667,10 @@ mod tests {
         let result = provider.estimate_with_details(TIMESTAMP);
         assert_eq!(result.location.source, LocationSource::Ble);
         assert_eq!(result.location.evidence_class, EvidenceClass::Simulated);
-        assert!(matches!(result.location.position, LocationPosition::Indoor(_)));
+        assert!(matches!(
+            result.location.position,
+            LocationPosition::Indoor(_)
+        ));
     }
 
     #[test]
@@ -675,11 +681,7 @@ mod tests {
             BleProvider::new(BEACONS, None, invalid).unwrap_err(),
             BleError::InvalidConfig
         );
-        let duplicate = [
-            BEACONS[0],
-            BEACONS[0],
-            BEACONS[2],
-        ];
+        let duplicate = [BEACONS[0], BEACONS[0], BEACONS[2]];
         assert_eq!(
             validate_beacon_geometry(&duplicate).unwrap_err(),
             BleError::DuplicateBeaconId
