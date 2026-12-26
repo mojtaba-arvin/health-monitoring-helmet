@@ -63,6 +63,32 @@ def _confined_file(root: Path, relative: str) -> tuple[Path, str]:
     return resolved, candidate.as_posix()
 
 
+def _validate_disposition_artifacts(
+    profile: str,
+    status: str,
+    reason: str,
+    records: list[Mapping[str, Any]],
+    test_mode: bool,
+) -> None:
+    matching = [
+        record for record in records
+        if record.get("profile") == profile and record["kind"] == "firmware"
+    ]
+    if status in {"signed", "test-only"}:
+        if not matching:
+            raise ValueError(f"profile {profile} is marked {status} but has no firmware artifact")
+        expected = "test-only" if test_mode else "signed"
+        if status != expected:
+            raise ValueError(f"profile {profile} disposition {status} does not match signing mode {expected}")
+        if any(record.get("signature", {}).get("status") != expected for record in matching):
+            raise ValueError(f"profile {profile} disposition does not match its artifact signature states")
+        return
+    if not reason:
+        raise ValueError(f"profile {profile} disposition {status} requires a reason")
+    if matching:
+        raise ValueError(f"profile {profile} is marked {status} but has firmware artifacts")
+
+
 def _validate_profile_dispositions(
     dispositions: list[Mapping[str, Any]], records: list[Mapping[str, Any]], *, test_mode: bool
 ) -> list[dict[str, str]]:
@@ -80,20 +106,7 @@ def _validate_profile_dispositions(
         if status not in _ALLOWED_DISPOSITIONS:
             raise ValueError(f"unsupported profile disposition {status!r} for {profile}")
         seen.add(profile)
-        matching = [record for record in records if record.get("profile") == profile and record["kind"] == "firmware"]
-        if status in {"signed", "test-only"}:
-            if not matching:
-                raise ValueError(f"profile {profile} is marked {status} but has no firmware artifact")
-            expected = "test-only" if test_mode else "signed"
-            if status != expected:
-                raise ValueError(f"profile {profile} disposition {status} does not match signing mode {expected}")
-            if any(record.get("signature", {}).get("status") != expected for record in matching):
-                raise ValueError(f"profile {profile} disposition does not match its artifact signature states")
-        else:
-            if not reason:
-                raise ValueError(f"profile {profile} disposition {status} requires a reason")
-            if matching:
-                raise ValueError(f"profile {profile} is marked {status} but has firmware artifacts")
+        _validate_disposition_artifacts(profile, status, reason, records, test_mode)
         normalized.append({
             "profile": profile,
             "status": status,
@@ -150,6 +163,61 @@ def _confined_output(root: Path, relative: str) -> tuple[Path, str]:
 
 
 
+def _validate_file_binding(
+    root: Path,
+    relative: Any,
+    expected_sha: Any,
+    label: str,
+) -> None:
+    relative_path = str(relative or "").strip()
+    if not relative_path:
+        raise ValueError(f"{label} has no relative file path")
+    path, _ = _confined_file(root, relative_path)
+    if sha256_file(path) != expected_sha:
+        raise ValueError(f"{label} digest mismatch: {relative_path}")
+
+
+def _validate_manifest_bindings(
+    root: Path,
+    source_sha: str,
+    record: Mapping[str, Any],
+    image_records: list[Mapping[str, Any]],
+    sbom_records: list[Mapping[str, Any]],
+) -> None:
+    path, _ = _confined_file(root, str(record["subject"]))
+    document = _read_json(path)
+    source = document.get("source")
+    if not isinstance(source, dict):
+        raise ValueError(f"release/build manifest has no source object: {record['subject']}")
+    manifest_source = str(
+        source.get("commit") or source.get("commit_sha") or document.get("source_sha", "")
+    )
+    if manifest_source != source_sha:
+        raise ValueError(f"release/build manifest source SHA mismatch: {record['subject']}")
+    profile = document.get("profile", {})
+    if record.get("profile") and profile.get("profile_id") != record["profile"]:
+        raise ValueError(f"firmware profile does not match manifest: {record['subject']}")
+    oci = document.get("oci")
+    if isinstance(oci, dict) and image_records:
+        if oci.get("digest") != image_records[0]["digest"]:
+            raise ValueError("release manifest OCI digest does not match the signed image subject")
+    sbom = document.get("sbom")
+    if isinstance(sbom, dict) and sbom_records:
+        expected_sbom = sbom_records[0]["digest"].split(":", 1)[-1]
+        if sbom.get("sha256") != expected_sbom:
+            raise ValueError(f"SBOM digest does not match release/build manifest: {record['subject']}")
+    artifacts = document.get("artifacts", [])
+    if not isinstance(artifacts, list):
+        raise ValueError(f"release/build manifest artifacts must be a list: {record['subject']}")
+    for artifact in artifacts:
+        _validate_file_binding(
+            root,
+            artifact.get("path"),
+            artifact.get("sha256"),
+            "release/build manifest artifact",
+        )
+
+
 def _validate_input_bindings(
     root: Path,
     source_sha: str,
@@ -158,31 +226,75 @@ def _validate_input_bindings(
     image_records = [record for record in records if record["kind"] == "oci-image"]
     sbom_records = [record for record in records if record["kind"] == "sbom"]
     for record in records:
-        if record["kind"] != "release-manifest":
-            continue
-        path, _ = _confined_file(root, str(record["subject"]))
-        document = _read_json(path)
-        source = document.get("source", {})
-        manifest_source = str(source.get("commit") or source.get("commit_sha") or document.get("source_sha", ""))
-        if manifest_source != source_sha:
-            raise ValueError(f"release/build manifest source SHA mismatch: {record['subject']}")
-        profile = document.get("profile", {})
-        if record.get("profile") and profile.get("profile_id") != record["profile"]:
-            raise ValueError(f"firmware profile does not match manifest: {record['subject']}")
-        if document.get("oci") and image_records:
-            if document["oci"].get("digest") != image_records[0]["digest"]:
-                raise ValueError("release manifest OCI digest does not match the signed image subject")
-        sbom = document.get("sbom")
-        if isinstance(sbom, dict) and sbom_records:
-            if sbom.get("sha256") != sbom_records[0]["digest"].split(":", 1)[-1]:
-                raise ValueError(f"SBOM digest does not match release/build manifest: {record['subject']}")
-        for artifact in document.get("artifacts", []):
-            relative = str(artifact.get("path", "")).strip()
-            if not relative:
-                raise ValueError(f"release/build manifest has an artifact without a path: {record['subject']}")
-            artifact_path, _ = _confined_file(root, relative)
-            if sha256_file(artifact_path) != artifact.get("sha256"):
-                raise ValueError(f"release/build manifest artifact digest mismatch: {relative}")
+        if record["kind"] == "release-manifest":
+            _validate_manifest_bindings(root, source_sha, record, image_records, sbom_records)
+
+
+def _sign_oci_artifact(
+    root: Path,
+    name: str,
+    subject: str,
+    mode: str,
+    client: CosignClient | None,
+    config: Any,
+) -> tuple[str, dict[str, Any]]:
+    match = _IMAGE_DIGEST.search(subject)
+    if not match:
+        raise ValueError(f"OCI subject must be immutable and digest-pinned: {subject}")
+    digest = f"sha256:{match.group(1)}"
+    payload_rel = f"bundles/{name}.image-reference.txt"
+    payload, _ = _confined_output(root, payload_rel)
+    if mode == "test":
+        signature = TestOnlySigner.sign_oci_image(
+            subject, payload_path=payload, reason="test-only workflow contract"
+        )
+    else:
+        if client is None:
+            raise ValueError("production OCI signing requires a Cosign client")
+        bundle_rel = f"bundles/{name}.sigstore.json"
+        bundle, _ = _confined_output(root, bundle_rel)
+        client.sign_oci_image(subject, bundle_path=bundle, payload_path=payload, config=config)
+        signature = {
+            "status": "signed",
+            "method": "cosign-keyless",
+            "subject_digest": digest,
+            "bundle": bundle_rel,
+            "bundle_sha256": sha256_file(bundle),
+            "identity": config.identity,
+            "oidc_issuer": config.issuer,
+        }
+    signature["payload"] = payload_rel
+    signature["payload_sha256"] = sha256_file(payload)
+    return digest, signature
+
+
+def _sign_file_artifact(
+    root: Path,
+    name: str,
+    subject: str,
+    mode: str,
+    client: CosignClient | None,
+    config: Any,
+) -> tuple[str, dict[str, Any]]:
+    artifact_path, _ = _confined_file(root, subject)
+    digest = digest_file(artifact_path)
+    if mode == "test":
+        signature = TestOnlySigner.sign_blob(
+            artifact_path, reason="test-only workflow contract"
+        )
+    else:
+        if client is None:
+            raise ValueError("production file signing requires a Cosign client")
+        signature = _signed_blob_record(
+            artifact_path,
+            name=name,
+            digest=digest,
+            root=root,
+            client=client,
+            config=config,
+        )
+    return digest, signature
+
 
 def _artifact_records(
     root: Path,
@@ -210,46 +322,8 @@ def _artifact_records(
         record: dict[str, Any] = {"name": name, "kind": kind, "subject": subject}
         if profile:
             record["profile"] = profile
-
-        if kind == "oci-image":
-            match = _IMAGE_DIGEST.search(subject)
-            if not match:
-                raise ValueError(f"OCI subject must be immutable and digest-pinned: {subject}")
-            digest = f"sha256:{match.group(1)}"
-            payload_rel = f"bundles/{name}.image-reference.txt"
-            payload, _ = _confined_output(root, payload_rel)
-            if mode == "test":
-                signature = TestOnlySigner.sign_oci_image(
-                    subject, payload_path=payload, reason="test-only workflow contract"
-                )
-            else:
-                bundle_rel = f"bundles/{name}.sigstore.json"
-                bundle, _ = _confined_output(root, bundle_rel)
-                assert client is not None
-                client.sign_oci_image(subject, bundle_path=bundle, payload_path=payload, config=config)
-                signature = {
-                    "status": "signed",
-                    "method": "cosign-keyless",
-                    "subject_digest": digest,
-                    "bundle": bundle_rel,
-                    "bundle_sha256": sha256_file(bundle),
-                    "identity": config.identity,
-                    "oidc_issuer": config.issuer,
-                }
-            signature["payload"] = payload_rel
-            signature["payload_sha256"] = sha256_file(payload)
-        else:
-            artifact_path, _ = _confined_file(root, subject)
-            digest = digest_file(artifact_path)
-            if mode == "test":
-                signature = TestOnlySigner.sign_blob(
-                    artifact_path, reason="test-only workflow contract"
-                )
-            else:
-                assert client is not None
-                signature = _signed_blob_record(
-                    artifact_path, name=name, digest=digest, root=root, client=client, config=config
-                )
+        signer = _sign_oci_artifact if kind == "oci-image" else _sign_file_artifact
+        digest, signature = signer(root, name, subject, mode, client, config)
         record["digest"] = digest
         record["signature"] = signature
         records.append(record)
@@ -745,6 +819,23 @@ def create_product_signing_inventory(
     return create_signing_inventory(document, root, env=env, policy=policy)
 
 
+def _copy_firmware_file(
+    source_root: Path,
+    output_root: Path,
+    relative: str,
+    expected_sha: Any,
+    label: str,
+) -> None:
+    if not expected_sha:
+        raise ValueError(f"{label} is missing its SHA-256 digest")
+    source_file, _ = _confined_file(source_root, relative)
+    target_file, _ = _confined_output(output_root, relative)
+    if source_file != target_file:
+        shutil.copy2(source_file, target_file)
+    if sha256_file(target_file) != expected_sha:
+        raise ValueError(f"{label} digest mismatch: {relative}")
+
+
 def _copy_firmware_build_inputs(
     build_manifest_path: Path,
     output_dir: Path,
@@ -765,21 +856,19 @@ def _copy_firmware_build_inputs(
     for artifact in artifacts:
         if not isinstance(artifact, dict):
             raise ValueError("firmware build artifact entries must be objects")
-        relative = str(artifact.get("path", "")).strip()
-        source_file, _ = _confined_file(source_root, relative)
-        target_file, _ = _confined_output(root, relative)
-        if source_file != target_file:
-            shutil.copy2(source_file, target_file)
+        _copy_firmware_file(
+            source_root,
+            root,
+            str(artifact.get("path", "")).strip(),
+            artifact.get("sha256"),
+            "firmware artifact",
+        )
     sbom = build.get("sbom")
     if not isinstance(sbom, dict):
         raise ValueError("firmware build manifest must declare an SBOM object")
-    sbom_relative = str(sbom.get("path", "")).strip()
-    sbom_source, _ = _confined_file(source_root, sbom_relative)
-    sbom_target, _ = _confined_output(root, sbom_relative)
-    if sbom_source != sbom_target:
-        shutil.copy2(sbom_source, sbom_target)
-    if sha256_file(sbom_target) != sbom.get("sha256"):
-        raise ValueError("firmware SBOM digest does not match the build manifest")
+    _copy_firmware_file(
+        source_root, root, str(sbom.get("path", "")).strip(), sbom.get("sha256"), "firmware SBOM"
+    )
     notices = build.get("notices")
     if isinstance(notices, dict):
         for path_key, digest_key in (
@@ -787,14 +876,10 @@ def _copy_firmware_build_inputs(
             ("markdown_path", "markdown_sha256"),
         ):
             relative = str(notices.get(path_key) or "").strip()
-            if not relative:
-                continue
-            source_file, _ = _confined_file(source_root, relative)
-            target_file, _ = _confined_output(root, relative)
-            if source_file != target_file:
-                shutil.copy2(source_file, target_file)
-            if sha256_file(target_file) != notices.get(digest_key):
-                raise ValueError(f"firmware license notice digest mismatch: {relative}")
+            if relative:
+                _copy_firmware_file(
+                    source_root, root, relative, notices.get(digest_key), "firmware license notice"
+                )
     return root, build
 
 
