@@ -19,6 +19,9 @@ helmet-bsp-contract = { path = "../helmet-bsp-contract" }
 default = []
 rp2040 = [
     "dep:embassy-rp",
+    "dep:cortex-m",
+    "dep:cortex-m-rt",
+    "dep:defmt",
     "dep:embassy-executor",
     "dep:embassy-time",
     "dep:defmt-rtt",
