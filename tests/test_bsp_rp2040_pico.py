@@ -75,16 +75,19 @@ class Rp2040PicoBspTests(unittest.TestCase):
         self.assertEqual(package["license"], "MPL-2.0")
         target_deps = self.manifest["target"]['cfg(target_arch = "arm")']["dependencies"]
         self.assertEqual(target_deps["embassy-rp"]["version"], "=0.10.0")
-        for feature in ("rp2040", "rt", "executor-thread", "boot2-w25q080", "time-driver", "critical-section-impl", "defmt"):
+        for feature in ("rp2040", "rt", "executor-thread", "boot2-w25q080", "time-driver", "critical-section-impl"):
             self.assertIn(feature, target_deps["embassy-rp"]["features"])
         self.assertEqual(target_deps["embassy-executor"]["version"], "=0.10.0")
-        self.assertEqual(["defmt"], target_deps["embassy-executor"]["features"])
+        self.assertEqual([], target_deps["embassy-executor"]["features"])
         self.assertIn("executor = \"embassy_rp::executor::Executor\"", self.example)
+        self.assertIn("use panic_halt as _;", self.example)
+        self.assertNotIn("defmt_rtt", self.example)
+        self.assertNotIn("panic_probe", self.example)
         self.assertIn('entry = "cortex_m_rt::entry"', self.example)
-        for runtime_dep in ("dep:cortex-m", "dep:cortex-m-rt", "dep:defmt"):
+        for runtime_dep in ("dep:cortex-m", "dep:cortex-m-rt", "dep:panic-halt"):
             self.assertIn(runtime_dep, self.manifest["features"]["rp2040"])
         self.assertEqual(target_deps["embassy-time"]["version"], "=0.5.1")
-        self.assertIn("defmt-timestamp-uptime", target_deps["embassy-time"]["features"])
+        self.assertEqual(["tick-hz-1_000_000"], target_deps["embassy-time"]["features"])
         metadata = package["metadata"]["embassy"]["build"][0]
         self.assertEqual(metadata["target"], "thumbv6m-none-eabi")
         self.assertEqual(metadata["features"], ["rp2040"])
@@ -95,6 +98,7 @@ class Rp2040PicoBspTests(unittest.TestCase):
         self.package("embassy-rp", "0.10.0")
         self.package("embassy-executor", "0.10.0")
         self.package("embassy-time", "0.5.1")
+        self.package("panic-halt", "1.0.0")
 
     def test_memory_linker_and_boot2_are_reproducible(self):
         expected = {
