@@ -1,0 +1,36 @@
+{
+  "datasheet_revision": "MAX86141 Rev. 5, 2023-08-24",
+  "part_id": 37,
+  "revision_id": 1,
+  "evidence_scope": "SOFTWARE_SIMULATION_ONLY",
+  "spi_profile": {
+    "frequency_hz": 1000000,
+    "mode": 0,
+    "chip_select": 1,
+    "chip_select_active_low": true,
+    "chip_select_setup_us": 1,
+    "chip_select_hold_us": 1,
+    "max_transfer_bytes": 386,
+    "timeout_us": 1000
+  },
+  "optical_config": {
+    "configuration_id": 42,
+    "ppg_config_1": 0,
+    "ppg_config_2": 0,
+    "fifo_almost_full_threshold": 32,
+    "led_sequence_registers": [113, 0, 0],
+    "led_current_registers": [0, 0, 0]
+  },
+  "fifo_words": [
+    {"tag": 1, "raw_count": 74565, "channel_id": 1, "led_slot_id": 1, "status": "Valid"},
+    {"tag": 7, "raw_count": 344865, "channel_id": 2, "led_slot_id": 1, "status": "Valid"},
+    {"tag": 2, "raw_count": 524287, "channel_id": 1, "led_slot_id": 2, "status": "Saturated"}
+  ],
+  "fault_fixtures": [
+    {"name": "part_id_mismatch", "expected_fault": "PartIdMismatch", "register": 255, "value": 36},
+    {"name": "reset_timeout", "expected_fault": "ResetTimeout"},
+    {"name": "fifo_overflow", "expected_fault": "FifoOverflow", "register": 6, "value": 1},
+    {"name": "unsupported_tag", "expected_fault": "UnsupportedTag", "tag": 31},
+    {"name": "transport_timeout", "expected_fault": "TransportTimeout"}
+  ]
+}

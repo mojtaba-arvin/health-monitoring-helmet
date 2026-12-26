@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+
+[package]
+name = "helmet-max86141-ppg-example"
+version = "0.1.0"
+edition = "2021"
+license = "MPL-2.0"
+rust-version = "1.88.0"
+publish = false
+
+[dependencies]
+helmet-core = { path = "../../crates/helmet-core" }
+helmet-drivers-ppg-max86141 = { path = "../../crates/helmet-drivers-ppg-max86141" }
+helmet-hal = { path = "../../crates/helmet-hal" }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
