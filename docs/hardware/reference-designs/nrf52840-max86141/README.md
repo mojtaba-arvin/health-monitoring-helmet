@@ -25,3 +25,6 @@ This KiCad 9 package records the source-backed component selection, mechanical f
 ## Validation
 
 The repository KiCad 9 workflow opens the project, exports the BOM, and runs ERC/DRC reproducibly. Those checks validate project structure, pinout symbols, footprint parity, and candidate geometry only; they do not turn this intentionally unconnected package into an electrically complete or manufacturable PCB.
+
+
+**UNVERIFIED:** package orientation, land-pattern suitability, optical performance, and all electrical connectivity remain unverified. **NOT MANUFACTURED. NOT PHYSICALLY VERIFIED.**

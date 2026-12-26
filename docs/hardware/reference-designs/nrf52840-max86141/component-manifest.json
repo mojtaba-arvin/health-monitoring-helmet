@@ -16,7 +16,7 @@
       "manufacturer": "Analog Devices",
       "mpn": "MAX86141ENP+",
       "datasheet_url": "https://www.analog.com/media/en/technical-documentation/data-sheets/max86140-max86141.pdf",
-      "source_revision": "MAX86140/MAX86141 Rev. 5 (2023-08-24)",
+      "source_revision": "MAX86140/MAX86141 Data Sheet Rev. 5, 2023-08-24",
       "population_status": "FITTED",
       "package_pad_count": 20
     },
@@ -93,7 +93,7 @@
       "manufacturer": "u-blox",
       "mpn": "NINA-B306-01B-00",
       "datasheet_url": "https://content.u-blox.com/sites/default/files/NINA-B3_DataSheet_UBX-17052099.pdf",
-      "source_revision": "UBX-17052099 R15 (2026-02-16)",
+      "source_revision": "u-blox UBX-17052099 R15, 2026-02-16",
       "population_status": "EXTERNAL",
       "package_pad_count": null
     }
