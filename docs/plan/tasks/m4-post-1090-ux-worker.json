@@ -271,7 +271,8 @@
         "M4-ENTRY",
         "M4-CENTRAL-SERVICE",
         "M4-S7-EVENT-ENGINE",
-        "M4-S8-LATENCY-OBS"
+        "M4-S8-LATENCY-OBS",
+        "M4-FND-API-EVOLUTION"
       ],
       "acceptance": [
         "test_site_fanout_never_crosses_tenant_or_site_scope",
