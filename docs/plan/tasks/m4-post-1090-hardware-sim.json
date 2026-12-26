@@ -309,7 +309,8 @@
       "responsible_actor": "Repository agent or contributor",
       "depends_on": [
         "M4-ENTRY",
-        "M4-S6-WIZARD-SIM-ACTIVATION"
+        "M4-S6-WIZARD-SIM-ACTIVATION",
+        "M4-S5-LOCATION-CONST-CLEANUP"
       ],
       "external_prerequisites": [],
       "paths": [
