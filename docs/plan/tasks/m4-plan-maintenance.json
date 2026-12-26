@@ -392,17 +392,19 @@
       "research": false,
       "parallel_group": "D",
       "issue": 1393,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Pass the existing read-only GitHub Actions token to ESPUP in the T1 compile-only BSP check so pinned toolchain release queries do not exhaust anonymous API quota.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Add GITHUB_TOKEN: ${{ github.token }} to the T1 just-check step and a workflow contract test; then re-run ESP32-S3 target validation.",
+      "next_action": "No further software implementation. PR #1403 merged at 1dd5841ade2c72a355f12a3faba28dcfcba47833; exact-head T1 run #51950128764 for dependent PR #1411 validated the authenticated ESPUP lookup, ESP32-S3 target build, lock refresh, host checks, and license audit. The workflow token remains scoped to the T1 step and is not persisted or emitted.",
       "external_prerequisites": [],
-      "parent_issue": 899
+      "parent_issue": 899,
+      "completed_by_pr": 1403,
+      "completed_by_sha": "1dd5841ade2c72a355f12a3faba28dcfcba47833"
     }
   ]
 }

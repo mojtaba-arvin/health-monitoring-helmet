@@ -1235,17 +1235,19 @@
       "research": false,
       "parallel_group": "A",
       "issue": 946,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Add a simulator Gateway client that sends the same versioned telemetry envelope through the authenticated production Gateway API, marking every event source as SIMULATED.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Add a simulator Gateway client that sends the same versioned telemetry envelope through the authenticated production Gateway API, marking every event source as SIMULATED",
+      "next_action": "No further software implementation action. PR #946 merged; exact-head T1 and CI docs passed, and post-merge Main Guard succeeded at 266a5e5a9d283486ce48a56ac52bc5dbd05e0bcf. Simulator events remain explicitly SIMULATED.",
       "external_prerequisites": [],
-      "parent_issue": 902
+      "parent_issue": 902,
+      "completed_by_pr": 946,
+      "completed_by_sha": "266a5e5a9d283486ce48a56ac52bc5dbd05e0bcf"
     },
     {
       "id": "M4-S7-EVENT-ENGINE",

@@ -118,6 +118,7 @@ class TaskGraphTests(unittest.TestCase):
         plan = load_plan(plan_path)
         tasks = {task["issue"]: task for task in plan["tasks"]}
         expected = {
+            925: (1362, "46d32ee54504c1606638a23b36eff453ef9e4c6f"),
             922: (1359, "ac6f8092ab9d764736ef60851e89650b9e70b2fa"),
             1018: (1365, "4b4c941d714790fd21013d73e45fa1cb235ac0b4"),
             933: (1367, "bb4f65450e5ff742997e45e56af282278c9ce102"),
@@ -726,6 +727,9 @@ class TaskGraphTests(unittest.TestCase):
             "M3-E2E": (76, 489),
             "M3-GATE": (77, 489),
             "M4-ENTRY": (78, 489),
+            "M4-S4-BSP-RP2040": (925, 1362),
+            "M4-CI-ESPUP-TOKEN": (1393, 1403),
+            "M4-S4-BSP-ESP32S3": (924, 1411),
             "M4-PROFILE-REGISTRY": (583, 663),
             "M4-PROFILE-ONBOARDING": (584, 666),
             "M4-HARDWARE": (79, 490),
@@ -952,7 +956,7 @@ class TaskGraphTests(unittest.TestCase):
         expected_agent = {
             "M4-FND-A11Y-APPS",
             "M4-FND-CAPACITY",
-                "M4-FND-CONTRACT-TESTS",
+            "M4-FND-CONTRACT-TESTS",
             "M4-FND-COVERAGE",
             "M4-FND-DATA-CATALOG",
             "M4-FND-DESIGN-SYSTEM",
@@ -965,7 +969,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-FND-IEEE11073",
             "M4-FND-IMMUTABLE-AUDIT",
             "M4-FND-LORAWAN",
-            "M4-FND-MAINTAINABILITY",
             "M4-FND-METRICS-OPS",
             "M4-FND-MUTATION",
             "M4-FND-ONCALL-GOVERNANCE",
@@ -985,7 +988,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S10-PRIVACY",
             "M4-S10-SOS",
             "M4-S10-URGENT-NOTIFY-POLICY",
-            "M4-S10-WORKER-APP",
             "M4-S11-CHAOS",
             "M4-S11-DR",
             "M4-S11-OTEL",
@@ -1001,7 +1003,8 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S12-SX1262",
             "M4-S13-BEHAVIORAL-MODELS",
             "M4-S13-FIDELITY",
-            "M4-S13-KICAD-CI",
+            "M4-S13-NRF-MAX86141",
+            "M4-S13-STM32-ICM",
             "M4-S14-COMPOSE-PROFILES",
             "M4-S14-DIATAXIS",
             "M4-S14-EXPERIMENT-MANAGER",
@@ -1011,10 +1014,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S14-README-QUICKSTART",
             "M4-S14-RESEARCH-ENV",
             "M4-S14-RESEARCH-USER-ACCEPT",
-            "M4-CI-ESPUP-TOKEN",
-            "M4-S4-BSP-ESP32S3",
-            "M4-S4-BSP-RP2040",
-            "M4-S4-BSP-STM32H753",
             "M4-S4-CI-MATRIX",
             "M4-S4-EXAMPLE-BLE",
             "M4-S4-EXAMPLE-FULL-SIM",
@@ -1025,7 +1024,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S5-FUSION",
             "M4-S5-SELECTOR",
             "M4-S7-FULL-E2E",
-            "M4-S7-SIM-GATEWAY-CLIENT",
             "M4-S8-ADAPTIVE-RATE",
             "M4-S8-BENCH",
             "M4-S8-CLIENT-OPT",
@@ -1039,17 +1037,23 @@ class TaskGraphTests(unittest.TestCase):
             "M4-UX-USABILITY-PREP",
         }
         expected_plan_waiting = {
-            "M4-S13-REAL-COMPARISON",
-            "M4-UX-USABILITY-RUN",
-            "M4-S13-POWER-BUDGET",
             "M4-S13-COMMUNITY",
-            "M4-S13-ESP32-BME680",
             "M4-S13-EMC",
-            "M4-S13-STM32-ICM",
+            "M4-S13-ESP32-BME680",
+            "M4-S13-POWER-BUDGET",
+            "M4-S13-REAL-COMPARISON",
             "M4-S13-SIGNAL-INTEGRITY",
-            "M4-S13-NRF-MAX86141",
+            "M4-UX-USABILITY-RUN",
         }
         completed_tasks = {
+            "M4-FND-MAINTAINABILITY": 1344,
+            "M4-S10-WORKER-APP": 1251,
+            "M4-S7-SIM-GATEWAY-CLIENT": 946,
+            "M4-S4-BSP-RP2040": 1362,
+            "M4-S4-BSP-STM32H753": 1364,
+            "M4-S4-BSP-ESP32S3": 1411,
+            "M4-CI-ESPUP-TOKEN": 1403,
+            "M4-S13-KICAD-CI": 1409,
             "M4-HW-THREAT-MODEL": 709,
             "M4-BLE-TRANSPORT": 698,
             "M4-IRDA-TRANSPORT": 703,
@@ -1485,7 +1489,7 @@ class TaskGraphTests(unittest.TestCase):
     def test_recently_merged_m4_tasks_record_verified_completion_provenance(self):
         plan = load_plan(Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml")
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
-        expected_prs = {915: 1238, 921: 1219, 981: 1221, 1099: 1216}
+        expected_prs = {915: 1238, 921: 1219, 923: 1364, 924: 1411, 925: 1362, 946: 946, 965: 1251, 981: 1221, 1023: 1344, 1099: 1216, 1393: 1403, 1405: 1409}
         for issue_number, pr_number in expected_prs.items():
             with self.subTest(issue=issue_number):
                 task = tasks[issue_number]
@@ -1494,6 +1498,27 @@ class TaskGraphTests(unittest.TestCase):
                 self.assertEqual(task["completed_by_pr"], pr_number)
         self.assertIn("settlement", tasks[1099]["next_action"].lower())
         self.assertTrue(any("terminal" in item.lower() for item in tasks[1099]["acceptance"]))
+
+    def test_recently_merged_m4_task_completion_shas_are_exact(self):
+        plan = load_plan(Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml")
+        tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
+        expected = {
+            923: (1364, "8113555dc25b5fbcfe6165511cc960d773cb6ccc"),
+            924: (1411, "650fe1cf5669c88a157c73ca5d422b11a4c14943"),
+            1393: (1403, "1dd5841ade2c72a355f12a3faba28dcfcba47833"),
+            925: (1362, "46d32ee54504c1606638a23b36eff453ef9e4c6f"),
+            946: (946, "266a5e5a9d283486ce48a56ac52bc5dbd05e0bcf"),
+            965: (1251, "60dbfd547fb8981b6c2945452974d2d87270ba57"),
+            1023: (1344, "9aecf710b858d78d89981d3665b64a3a61883e37"),
+            1405: (1409, "ff66cd65496eec166d0b17cb8689776820eb9497"),
+        }
+        for issue_number, (pr_number, merge_sha) in expected.items():
+            with self.subTest(issue=issue_number):
+                task = tasks[issue_number]
+                self.assertEqual(task["status"], "verified")
+                self.assertEqual(task["execution_readiness"], "COMPLETE")
+                self.assertEqual(task["completed_by_pr"], pr_number)
+                self.assertEqual(task["completed_by_sha"], merge_sha)
 
     def test_adr_governance_task_records_verified_completion_provenance(self):
         plan = load_plan(Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml")
@@ -1530,18 +1555,31 @@ class TaskGraphTests(unittest.TestCase):
                 {"M0-ENTRY", "M0-PLAN", "M0-CI", "M0-CLOSEOUT"},
             )
 
-    def test_kicad_ci_gate_blocks_stage13_reference_designs(self):
+    def test_kicad_ci_gate_unblocks_ready_designs_and_preserves_bme680_dependency(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         tasks = {task["id"]: task for task in load_plan(plan_path)["tasks"]}
         gate = tasks["M4-S13-KICAD-CI"]
         self.assertEqual(gate["issue"], 1405)
         self.assertEqual(gate["work_class"], "AUTOMATED_ACCEPTANCE")
+        self.assertEqual(gate["status"], "verified")
+        self.assertEqual(gate["completed_by_pr"], 1409)
+        self.assertEqual(gate["completed_by_sha"], "ff66cd65496eec166d0b17cb8689776820eb9497")
         self.assertFalse(gate["human_gate"])
-        for task_id in ("M4-S13-NRF-MAX86141", "M4-S13-STM32-ICM", "M4-S13-ESP32-BME680"):
+        for task_id in ("M4-S13-NRF-MAX86141", "M4-S13-STM32-ICM"):
             task = tasks[task_id]
             self.assertIn("M4-S13-KICAD-CI", task["depends_on"])
-            self.assertEqual(task["execution_readiness"], "WAITING_DEPENDENCY")
-            self.assertFalse(task["agent_executable"])
+            self.assertEqual(task["execution_readiness"], "READY")
+            self.assertTrue(task["agent_executable"])
+        bsp = tasks["M4-S4-BSP-ESP32S3"]
+        self.assertEqual(bsp["status"], "verified")
+        self.assertEqual(bsp["completed_by_pr"], 1411)
+        self.assertEqual(bsp["completed_by_sha"], "650fe1cf5669c88a157c73ca5d422b11a4c14943")
+        esp32 = tasks["M4-S13-ESP32-BME680"]
+        self.assertIn("M4-S13-KICAD-CI", esp32["depends_on"])
+        self.assertIn("M4-S4-BSP-ESP32S3", esp32["depends_on"])
+        self.assertIn("M4-S12-BME680", esp32["depends_on"])
+        self.assertEqual(esp32["execution_readiness"], "WAITING_DEPENDENCY")
+        self.assertFalse(esp32["agent_executable"])
 
     def test_plan_fragments_load_and_expand_the_canonical_graph(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
@@ -1655,17 +1693,24 @@ class TaskGraphTests(unittest.TestCase):
         self.assertIn("test_accuracy_estimate_is_calibrated_against_synthetic_ground_truth", task["acceptance"])
 
 
-    def test_espup_token_task_is_a_dependency_of_esp32s3_bsp(self):
+    def test_espup_token_task_is_a_verified_dependency_of_esp32s3_bsp(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
         tasks = {item["id"]: item for item in plan["tasks"]}
         token_task = tasks["M4-CI-ESPUP-TOKEN"]
         esp32_task = tasks["M4-S4-BSP-ESP32S3"]
         self.assertEqual(1393, token_task["issue"])
-        self.assertEqual("in_progress", token_task["status"])
+        self.assertEqual("verified", token_task["status"])
+        self.assertEqual("COMPLETE", token_task["execution_readiness"])
+        self.assertEqual(1403, token_task["completed_by_pr"])
+        self.assertEqual("1dd5841ade2c72a355f12a3faba28dcfcba47833", token_task["completed_by_sha"])
         self.assertIn(".github/workflows/ci-pr.yml", token_task["paths"])
         self.assertIn("M4-CI-T1-RESILIENCE", token_task["depends_on"])
         self.assertIn("M4-CI-ESPUP-TOKEN", esp32_task["depends_on"])
+        self.assertEqual("verified", esp32_task["status"])
+        self.assertEqual("COMPLETE", esp32_task["execution_readiness"])
+        self.assertEqual(1411, esp32_task["completed_by_pr"])
+        self.assertEqual("650fe1cf5669c88a157c73ca5d422b11a4c14943", esp32_task["completed_by_sha"])
 
 if __name__ == "__main__":
     unittest.main()

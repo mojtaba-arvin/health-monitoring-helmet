@@ -297,10 +297,10 @@
       "tier": "T1",
       "parallel_group": "K",
       "parent_issue": 908,
-      "status": "in_progress",
+      "status": "verified",
       "work_class": "AUTOMATED_ACCEPTANCE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "agent_executable": true,
       "human_gate": false,
       "mandatory_gate": false,
@@ -332,7 +332,9 @@
         "The smoke fixture validates only the CI pipeline and is never represented as product or hardware acceptance.",
         "Stage 13 reference-design tasks #990, #991, and #992 depend on this shared CI gate."
       ],
-      "next_action": "Complete the pinned KiCad 9.0.9 validator workflow, unit tests, and smoke fixture; then unblock the Stage 13 reference-design tasks."
+      "next_action": "No further software implementation action. PR #1409 is merged; exact-head T1 passed with Supervisor T0, the pinned KiCad 9.0.9 validation workflow, machine-readable CI artifacts, Docs CI, Commit identity, and post-merge Main Guard. Product reference designs #990, #991, and #992 remain separate work; no physical, fabrication, electrical, HIL, or safety acceptance is claimed.",
+      "completed_by_pr": 1409,
+      "completed_by_sha": "ff66cd65496eec166d0b17cb8689776820eb9497"
     },
     {
       "id": "M4-S13-ESP32-BME680",
@@ -370,7 +372,7 @@
       "execution_readiness": "WAITING_DEPENDENCY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Wait for M4-S13-KICAD-CI (#1405) and the existing BSP/sensor prerequisites; then build the native reference-design package and attach ERC/DRC/BOM evidence.",
+      "next_action": "Wait for M4-S12-BME680 (#982) and its source-pinned driver acceptance. The ESP32-S3 BSP (#924) and shared KiCad 9 gate (#1405) are verified; then create the ESP32-S3/BME680 KiCad 9 reference package with schematic, PCB, BOM, power/bus/radio coexistence notes, exact sources, and reproducible ERC/DRC.",
       "external_prerequisites": [],
       "parent_issue": 908
     },
@@ -406,11 +408,11 @@
       "description": "Create the KiCad 9 reference design package for STM32H7/ICM-42686 with schematic, PCB source, BOM, power/bus/interface documentation, exact source register, and reproducible ERC/DRC.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
-      "agent_executable": false,
-      "execution_readiness": "WAITING_DEPENDENCY",
+      "agent_executable": true,
+      "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Wait for M4-S13-KICAD-CI (#1405) and the existing BSP/sensor prerequisites; then build the native reference-design package and attach ERC/DRC/BOM evidence.",
+      "next_action": "Create the KiCad 9 reference design package for STM32H7/ICM-42686 with schematic, PCB source, BOM, power/bus/interface documentation, exact source register, and reproducible ERC/DRC.",
       "external_prerequisites": [],
       "parent_issue": 908
     },
@@ -447,11 +449,11 @@
       "description": "Create the first KiCad 9 reference design package for the nRF52840/MAX86141 source-document combination, including schematic, PCB source, BOM, connector/power/interface notes, exact manufacturer references, and reproducible ERC/DRC results.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
-      "agent_executable": false,
-      "execution_readiness": "WAITING_DEPENDENCY",
+      "agent_executable": true,
+      "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Wait for M4-S13-KICAD-CI (#1405) and the existing BSP/sensor prerequisites; then build the native reference-design package and attach ERC/DRC/BOM evidence.",
+      "next_action": "Create the first KiCad 9 reference design package for the nRF52840/MAX86141 source-document combination, including schematic, PCB source, BOM, connector/power/interface notes, exact manufacturer references, and reproducible ERC/DRC results.",
       "external_prerequisites": [],
       "parent_issue": 908
     },
