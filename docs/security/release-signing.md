@@ -122,8 +122,54 @@ python -m tools.release_signing sign-blob \
 
 This emits a `test-only` digest record, not a signature. It must not be attached to a production release.
 
-## Workflow integration boundary
+## Protected release workflow integration
 
-This issue owns the reusable policy, manifest, provenance, Cosign, CLI, documentation, and contract tests. It does not change `.github/workflows/product-release.yml` or `.github/workflows/firmware-matrix.yml`; those workflow paths are outside this issue's declared ownership. The existing product-release workflow currently emits Buildx SBOM/provenance but does not invoke Cosign, and firmware-matrix uses GitHub artifact attestations. A separate dependent integration task must add the signing/verification steps and the required OIDC permission before any release is described as signed. Until that integration merges, no new production release signature is claimed by this package.
+The protected release workflow integration is implemented separately from the signing primitives and uses the exact workflow identities already allowlisted in \`policy.json\`.
 
-The existing firmware OTA Ed25519 trust chain and anti-rollback policy are unchanged. No firmware secure-boot, HIL, or physical acceptance is claimed here.
+### Product/OCI release
+
+- \`.github/workflows/product-release.yml\` runs only after the successful Main Guard workflow on the protected \`main\` ref.
+- The release job has job-level \`id-token: write\`; it installs pinned Cosign v3.1.7 and generates an SPDX SBOM from the immutable GHCR \`image@sha256:...\` subject.
+- The job signs the immutable OCI digest, release manifest, image SBOM, and in-toto/SLSA provenance. It then signs the \`release-signing.json\` inventory itself.
+- The release assets include the manifest, checksum, SBOM, \`release-signing-evidence.tar.gz\`, and its SHA-256 sidecar. The archive contains the inventory, inventory signature sidecar, all Cosign bundles, provenance statement, and referenced artifacts.
+- After publishing, the workflow downloads the archive again, checks its checksum, extracts it, and performs offline verification of the inventory, each artifact signature, source SHA, SBOM digest, and provenance.
+- Existing releases without a signing archive are reported explicitly as **legacy unsigned**. Their tag, manifest, checksum, and OCI digest are verified, but no asset is changed, retroactively signed, or relabeled as signed. If a signing archive exists but its checksum or signature verification fails, the workflow fails closed.
+
+### Firmware matrix
+
+- The \`build\` job has no \`id-token: write\` or \`attestations: write\` permission. Pull-request builds therefore produce CI-only \`firmware-build-*\` artifacts and never request an OIDC token or emit production signatures.
+- A separate \`sign\` job runs only for non-PR executions on \`refs/heads/main\`. It downloads the exact build artifact, checks out the same source SHA, re-verifies the build manifest, SBOM license policy, Grype report, and supply-chain evidence, then obtains the OIDC identity.
+- The signing job creates a profile-scoped inventory covering the firmware binaries, build manifest, SBOM, license notices, and provenance; signs each declared artifact and the inventory; verifies the signatures and provenance; writes \`SHA256SUMS\`; and uploads a separate \`firmware-signed-*\` artifact with a GitHub build-provenance attestation.
+- Each profile disposition explicitly preserves \`physical_status: UNVERIFIED\`. A successful compile and signature do not establish device installation, HIL, secure-boot, or physical acceptance. The unsigned build artifact is an intermediate CI input, not a release candidate.
+
+### Workflow helper commands
+
+Create and verify a product release inventory:
+
+\`\`\`sh
+RELEASE_SIGNING_MODE=keyless \
+python -m tools.release_signing.workflow product \
+  --release-manifest release-manifest.json \
+  --sbom image.sbom.spdx.json \
+  --image "ghcr.io/mojtaba-arvin/health-monitoring-helmet@sha256:<64-hex-digest>" \
+  --output-dir release-signing
+
+python -m tools.release_signing.workflow verify \
+  --manifest release-signing/release-signing.json \
+  --signature release-signing/release-signing.json.signature.json \
+  --source-sha "$SOURCE_SHA" \
+  --repository "$GITHUB_REPOSITORY"
+\`\`\`
+
+Create a profile-scoped firmware inventory from a verified \`build-manifest.json\`:
+
+\`\`\`sh
+RELEASE_SIGNING_MODE=keyless \
+python -m tools.release_signing.workflow firmware \
+  --build-manifest dist/<profile>/build-manifest.json \
+  --output-dir dist/<profile>/signed
+\`\`\`
+
+For tests, set both \`RELEASE_SIGNING_MODE=test\` and \`RELEASE_SIGNING_TEST_MODE=1\`. Test-only records cannot pass production manifest validation or the offline production verifier.
+
+The existing firmware OTA Ed25519 trust chain and anti-rollback policy are unchanged. Signed CI artifacts do not imply firmware secure-boot, HIL, or physical acceptance.
