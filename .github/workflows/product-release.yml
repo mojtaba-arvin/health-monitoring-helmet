@@ -111,8 +111,8 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
           echo "release=true" >> "$GITHUB_OUTPUT"
-      - name: Verify protected mainline commit signature
-        if: steps.candidate.outputs.release == 'true' || steps.candidate.outputs.verify_existing == 'true'
+      - name: Verify protected mainline commit signature before new release signing
+        if: steps.candidate.outputs.release == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ steps.candidate.outputs.sha }}
@@ -169,6 +169,7 @@ jobs:
             tar -xzf "$RUNNER_TEMP/existing-release-signing-download/release-signing-evidence.tar.gz" -C "$RUNNER_TEMP/existing-release-signing"
             cmp "$RUNNER_TEMP/existing-release/release-manifest.json" "$RUNNER_TEMP/existing-release-signing/release-manifest.json"
             cmp "$RUNNER_TEMP/existing-release-signing-download/image.sbom.spdx.json" "$RUNNER_TEMP/existing-release-signing/image.sbom.spdx.json"
+            python -m tools.release_signing verify-mainline --repo "$GITHUB_REPOSITORY" --sha "$SOURCE_SHA" --ref refs/heads/main
             python -m tools.release_signing.workflow verify \
               --manifest "$RUNNER_TEMP/existing-release-signing/release-signing.json" \
               --signature "$RUNNER_TEMP/existing-release-signing/release-signing.json.signature.json" \
