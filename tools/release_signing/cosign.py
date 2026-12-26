@@ -1,6 +1,7 @@
 """Pinned Cosign v3 bundle operations for OCI images and release blobs."""
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import subprocess
@@ -140,7 +141,7 @@ class CosignClient:
             raise CosignCommandError("OCI image reference must be pinned to an immutable sha256 digest")
         payload = Path(payload_path)
         payload.parent.mkdir(parents=True, exist_ok=True)
-        payload.write_text(image_ref + "\\n", encoding="utf-8")
+        payload.write_text(image_ref + "\n", encoding="utf-8")
         return self.sign_blob(payload, bundle_path=bundle_path, config=config)
 
     def verify_blob(
@@ -254,6 +255,6 @@ class TestOnlySigner:
         return {
             "status": "test-only",
             "subject_digest": "sha256:" + image_ref.rsplit("@sha256:", 1)[1],
-            "payload_sha256": __import__("hashlib").sha256(payload.read_bytes()).hexdigest(),
+            "payload_sha256": hashlib.sha256(payload.read_bytes()).hexdigest(),
             "reason": "deterministic test-only signer; no cryptographic signature was produced",
         }
