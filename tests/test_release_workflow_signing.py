@@ -39,7 +39,7 @@ def generic_input():
         "repository": REPOSITORY,
         "source_sha": SOURCE_SHA,
         "workflow": ".github/workflows/product-release.yml",
-        "ref": "refs/heads/feature/test",
+        "ref": "refs/heads/main",
         "invocation_id": f"https://github.com/{REPOSITORY}/actions/runs/123456",
         "builder_id": "https://github.com/actions/runner-images",
         "toolchain": {"cosign": "v3.1.7", "syft": "v1.58.0"},
@@ -261,7 +261,7 @@ class ReleaseWorkflowSigningTests(unittest.TestCase):
 
         manifest_path = root / "release-signing.json"
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        identity = self.policy.allowed_identities[0]
+        identity = next(value for value in self.policy.allowed_identities if ".github/workflows/product-release.yml@" in value)
         issuer = self.policy.oidc_issuer
         for record in manifest["artifacts"]:
             bundle_rel = f"bundles/{record['name']}.sigstore.json"
