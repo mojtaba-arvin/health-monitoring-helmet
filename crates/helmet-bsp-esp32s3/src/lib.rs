@@ -125,7 +125,7 @@ pub fn validate_compile_profile() -> Result<(), ProfileValidationError> {
 #[cfg(all(target_arch = "xtensa", feature = "esp32s3"))]
 pub mod target {
     /// GPIO4 is used as a generic output by the compile-only smoke example.
-    pub type GenericOutputPin = esp_hal::peripherals::GPIO4;
+    pub type GenericOutputPin<'a> = esp_hal::peripherals::GPIO4<'a>;
 }
 
 #[cfg(test)]
