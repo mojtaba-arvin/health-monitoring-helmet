@@ -117,7 +117,7 @@ def discover_projects(root: Path) -> list[Project]:
         source_text = sources.read_text(encoding="utf-8").strip()
         if not source_text:
             raise ValidationError(f"Source register is empty: {sources}")
-        if not re.search(r"https?://\\S+", source_text):
+        if not re.search(r"https?://\S+", source_text):
             raise ValidationError(f"Source register has no source URL: {sources}")
         projects.append(
             Project(
