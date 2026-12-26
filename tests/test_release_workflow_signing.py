@@ -363,6 +363,8 @@ class ReleaseWorkflowSigningTests(unittest.TestCase):
         self.assertFalse(any("attest-build-provenance" in step.get("uses", "") for step in build_steps))
         self.assertTrue(any("attest-build-provenance" in step.get("uses", "") for step in sign_steps))
         self.assertTrue(any(step.get("name") == "Verify protected mainline commit signature" for step in sign_steps))
+        readback = next(step for step in sign_steps if step.get("name") == "Verify read-back profile signatures and provenance")
+        self.assertIn("workflow verify", readback["run"])
         build_upload = next(step for step in build_steps if "upload-artifact" in step.get("uses", ""))
         signed_upload = next(step for step in sign_steps if "upload-artifact" in step.get("uses", ""))
         self.assertIn("firmware-build-", build_upload["with"]["name"])
