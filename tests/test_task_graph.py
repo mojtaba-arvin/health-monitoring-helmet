@@ -113,6 +113,27 @@ class TaskGraphTests(unittest.TestCase):
                 self.assertEqual(tasks[task_id]["status"], "verified")
                 self.assertEqual(tasks[task_id]["completed_by_pr"], pr_number)
 
+    def test_closed_m4_task_records_have_exact_merge_provenance(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = load_plan(plan_path)
+        tasks = {task["issue"]: task for task in plan["tasks"]}
+        expected = {
+            922: (1359, "ac6f8092ab9d764736ef60851e89650b9e70b2fa"),
+            1018: (1365, "4b4c941d714790fd21013d73e45fa1cb235ac0b4"),
+            933: (1367, "bb4f65450e5ff742997e45e56af282278c9ce102"),
+            932: (1368, "38c4e88c622417bd597375d7c30d610b22cdc135"),
+            938: (1304, "6284817d7001a53386bfca7f1a51780b665307d7"),
+            1378: (1383, "062a1972959a636e461db2122ab61089bdeb1099"),
+        }
+        for issue_number, (pr_number, merge_sha) in expected.items():
+            with self.subTest(issue=issue_number):
+                task = tasks[issue_number]
+                self.assertEqual(task["status"], "verified")
+                self.assertEqual(task["execution_readiness"], "COMPLETE")
+                self.assertEqual(task["completed_by_pr"], pr_number)
+                self.assertEqual(task["completed_by_sha"], merge_sha)
+                self.assertRegex(task["completed_by_sha"], r"^[0-9a-f]{40}$")
+
     def test_plan_maps_live_roadmap_issues_and_m1_runtime_blocker(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
@@ -890,7 +911,6 @@ class TaskGraphTests(unittest.TestCase):
         }
         expected_agent = {
             "M4-FND-A11Y-APPS",
-            "M4-FND-API-VERSIONS",
             "M4-FND-CAPACITY",
                 "M4-FND-CONTRACT-TESTS",
             "M4-FND-COVERAGE",
@@ -906,7 +926,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-FND-IMMUTABLE-AUDIT",
             "M4-FND-LORAWAN",
             "M4-FND-MAINTAINABILITY",
-            "M4-CI-T1-RESILIENCE",
             "M4-FND-METRICS-OPS",
             "M4-FND-MUTATION",
             "M4-FND-ONCALL-GOVERNANCE",
@@ -959,7 +978,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S14-RESEARCH-ENV",
             "M4-S14-RESEARCH-USER-ACCEPT",
             "M4-S4-BSP-ESP32S3",
-            "M4-S4-BSP-NRF-DONGLE",
             "M4-S4-BSP-RP2040",
             "M4-S4-BSP-STM32H753",
             "M4-S4-CI-MATRIX",
@@ -967,14 +985,11 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S4-EXAMPLE-FULL-SIM",
             "M4-S4-EXAMPLE-GNSS",
             "M4-S4-EXAMPLE-IMU",
-            "M4-S4-EXAMPLE-LORA",
-            "M4-S4-EXAMPLE-LTE",
             "M4-S4-EXAMPLE-PPG",
             "M4-S5-BLE-WIFI-SIM",
             "M4-S5-DASHBOARD-MAP",
             "M4-S5-FUSION",
             "M4-S5-SELECTOR",
-            "M4-S5-UWB-SIM",
             "M4-S7-FULL-E2E",
             "M4-S7-SIM-GATEWAY-CLIENT",
             "M4-S8-ADAPTIVE-RATE",
@@ -1120,8 +1135,13 @@ class TaskGraphTests(unittest.TestCase):
         ci_t1_resilience = next(
             item for item in plan["tasks"] if item["id"] == "M4-CI-T1-RESILIENCE"
         )
-        self.assertEqual("in_progress", ci_t1_resilience["status"])
-        self.assertEqual("READY", ci_t1_resilience["execution_readiness"])
+        self.assertEqual("verified", ci_t1_resilience["status"])
+        self.assertEqual("COMPLETE", ci_t1_resilience["execution_readiness"])
+        self.assertEqual(1383, ci_t1_resilience["completed_by_pr"])
+        self.assertEqual(
+            "062a1972959a636e461db2122ab61089bdeb1099",
+            ci_t1_resilience["completed_by_sha"],
+        )
         self.assertTrue(ci_t1_resilience["agent_executable"])
         self.assertFalse(ci_t1_resilience["human_gate"])
         self.assertFalse(ci_t1_resilience["mandatory_gate"])

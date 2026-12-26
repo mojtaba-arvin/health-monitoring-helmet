@@ -32,17 +32,19 @@
       "research": false,
       "parallel_group": "B",
       "issue": 938,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Implement a deterministic virtual UWB provider with 4–8 configurable anchors, range noise, geometry checks, trilateration, residual-derived uncertainty, and explicit unavailable states.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Run exact-head T1 after formatting; preserve physical UWB acceptance as UNVERIFIED.",
+      "next_action": "Software implementation is complete through merged PR #1304; keep physical UWB acceptance UNVERIFIED until real hardware evidence is separately accepted.",
       "external_prerequisites": [],
-      "parent_issue": 900
+      "parent_issue": 900,
+      "completed_by_sha": "6284817d7001a53386bfca7f1a51780b665307d7",
+      "completed_by_pr": 1304
     },
     {
       "id": "M4-S5-BLE-WIFI-SIM",

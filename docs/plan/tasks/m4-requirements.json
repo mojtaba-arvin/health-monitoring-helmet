@@ -873,17 +873,19 @@
       "research": false,
       "parallel_group": "T",
       "issue": 1018,
-      "status": "planned",
+      "status": "verified",
       "description": "Complete source 4.9 semantic versioning for firmware, API, Dashboard and apps; record firmware major/minor/patch+build in device registry and enforce API deprecation policy.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Complete source 4.9 semantic versioning for firmware, API, Dashboard and apps; record firmware major/minor/patch+build in device registry and enforce API deprecation policy",
+      "next_action": "No further software task action remains: PR #1365 is merged and its merge commit 4b4c941d714790fd21013d73e45fa1cb235ac0b4 is reachable from main; Main Guard succeeded.",
       "external_prerequisites": [],
-      "parent_issue": 894
+      "parent_issue": 894,
+      "completed_by_pr": 1365,
+      "completed_by_sha": "4b4c941d714790fd21013d73e45fa1cb235ac0b4"
     },
     {
       "id": "M4-S14-COMPOSE-PROFILES",
