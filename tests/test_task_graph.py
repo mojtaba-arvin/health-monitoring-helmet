@@ -146,6 +146,7 @@ class TaskGraphTests(unittest.TestCase):
         self.assertIn("M4-S5-LOCATION-CONTRACT", task["depends_on"])
         self.assertIn("M4-S5-UWB-SIM", task["depends_on"])
         self.assertIn("M4-S5-BLE-WIFI-SIM", task["depends_on"])
+        self.assertIn("M4-S6-WIZARD-SIM-ACTIVATION", task["depends_on"])
 
     def test_plan_maps_live_roadmap_issues_and_m1_runtime_blocker(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"

@@ -2623,7 +2623,8 @@
       "depends_on": [
         "M4-S5-LOCATION-CONTRACT",
         "M4-S5-UWB-SIM",
-        "M4-S5-BLE-WIFI-SIM"
+        "M4-S5-BLE-WIFI-SIM",
+        "M4-S6-WIZARD-SIM-ACTIVATION"
       ],
       "acceptance": [
         "Use core::f64::consts::LOG2_10 and core::f64::consts::LN_2 instead of hand-written approximations.",
