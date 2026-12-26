@@ -581,9 +581,10 @@ def verify_signing_inventory(
     expected_source_sha: str | None = None,
     expected_repository: str | None = None,
     policy: Any | None = None,
-    cosign_client: CosignClient | None = None,
+    cosign_client: Any | None = None,
     env: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
+    manifest_path = manifest_path.resolve()
     policy = policy or load_policy()
     root, manifest, signature, identity, issuer = _load_inventory(
         manifest_path,
