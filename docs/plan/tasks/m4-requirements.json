@@ -2642,7 +2642,7 @@
       "research": false,
       "parallel_group": "A",
       "issue": 1396,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Replace approximate LOG2_10 and LN_2 literals in the no_std location contract with core constants and add numeric regression coverage for pow10_bounded.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -2650,9 +2650,11 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Run the focused helmet-location tests and full T1 Clippy gate; update the requirements-plan catalog pin.",
+      "next_action": "Verified by merged PR #1398; the bounded conversion regression tests, workspace Clippy/T1, Commit identity, and post-merge Main Guard passed.",
       "external_prerequisites": [],
-      "parent_issue": 900
+      "parent_issue": 900,
+      "completed_by_pr": 1398,
+      "completed_by_sha": "ae5b385df40d06f5b9c95942800bf3a59ff5d8b4"
     }
   ]
 }
