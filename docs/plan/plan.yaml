@@ -39,7 +39,7 @@
     {
       "id": "M4",
       "title": "Milestone M4",
-      "existing_issue": 41,
+      "existing_issue": 43,
       "description": "M4 milestone epic. Acceptance: docs/spec/ACCEPTANCE.md. Source of truth: docs/spec/ENGINEERING.md. Independent hardware-platform and fleet-operations software work is coordinated by Epic #580; it does not alter the physical M4 exit gate #81.",
       "acceptance": [],
       "issue_title": "chore(milestone): coordinate m4 hardware readiness",
