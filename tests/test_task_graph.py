@@ -113,6 +113,26 @@ class TaskGraphTests(unittest.TestCase):
                 self.assertEqual(tasks[task_id]["status"], "verified")
                 self.assertEqual(tasks[task_id]["completed_by_pr"], pr_number)
 
+    def test_closed_m4_task_records_have_exact_merge_provenance(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = load_plan(plan_path)
+        tasks = {task["issue"]: task for task in plan["tasks"]}
+        expected = {
+            922: (1359, "ac6f8092ab9d764736ef60851e89650b9e70b2fa"),
+            1018: (1365, "4b4c941d714790fd21013d73e45fa1cb235ac0b4"),
+            933: (1367, "bb4f65450e5ff742997e45e56af282278c9ce102"),
+            932: (1368, "38c4e88c622417bd597375d7c30d610b22cdc135"),
+            938: (1304, "6284817d7001a53386bfca7f1a51780b665307d7"),
+        }
+        for issue_number, (pr_number, merge_sha) in expected.items():
+            with self.subTest(issue=issue_number):
+                task = tasks[issue_number]
+                self.assertEqual(task["status"], "verified")
+                self.assertEqual(task["execution_readiness"], "COMPLETE")
+                self.assertEqual(task["completed_by_pr"], pr_number)
+                self.assertEqual(task["completed_by_sha"], merge_sha)
+                self.assertRegex(task["completed_by_sha"], r"^[0-9a-f]{40}$")
+
     def test_plan_maps_live_roadmap_issues_and_m1_runtime_blocker(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
