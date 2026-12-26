@@ -59,6 +59,8 @@ class FeatureFlagTests(unittest.TestCase):
         self.assertEqual(set(schema["properties"]["flag_class"]["enum"]), {
             "OPTIONAL_UI", "NON_SAFETY_OPERATIONAL", "FIRMWARE_CAPABILITY",
         })
+        self.assertTrue(schema["allOf"][0]["not"]["pattern"])
+
 
     def test_flags_default_to_safe_disabled_state_when_unknown(self):
         self.create()

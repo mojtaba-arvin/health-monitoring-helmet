@@ -8,7 +8,7 @@
   "allOf": [
     {
       "not": {
-        "pattern": "^(ui|ops|firmware)\\.(?:[a-z0-9-]+\\.)*(?:safety|alert|alerts|fall|watchdog|brownout|power|privacy|identity|auth|authentication|authorization|crypto|encryption|secure|boot|verification|firmware|emergency|retention|login|credential|credentials|permission|permissions)(?:[._-]|$)"
+        "pattern": "^(ui|ops|firmware)\\.(?:[a-z0-9_-]+\\.)*(?:safety|alert|alerts|fall|watchdog|brownout|power|privacy|identity|auth|authentication|authorization|crypto|encryption|secure|boot|verification|firmware|emergency|retention|login|credential|credentials|permission|permissions)(?:[._-]|$)"
       }
     }
   ],

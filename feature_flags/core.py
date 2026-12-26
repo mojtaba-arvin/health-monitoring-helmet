@@ -608,7 +608,9 @@ def verify_firmware_snapshot(snapshot: Any) -> bool:
     for item in snapshot["flags"]:
         if not isinstance(item, dict) or set(item) != {"flag_id", "enabled", "reason", "flag_revision"}:
             return False
-        if not isinstance(item["flag_id"], str) or not _FLAG_ID.fullmatch(item["flag_id"]) or not item["flag_id"].startswith("firmware."):
+        try:
+            _flag_id(item["flag_id"], "FIRMWARE_CAPABILITY")
+        except FeatureFlagValidationError:
             return False
         if type(item["enabled"]) is not bool or item["reason"] not in {"MATCHED_ENABLED", "MATCHED_DISABLED", "NO_MATCHING_RULE"}:
             return False

@@ -22,7 +22,7 @@ Flag IDs are class-prefixed:
 - \`ops.*\` — \`NON_SAFETY_OPERATIONAL\`
 - \`firmware.*\` — \`FIRMWARE_CAPABILITY\`
 
-Protected safety/security/privacy/emergency tokens are rejected even when placed below an otherwise valid prefix. There is no global tenant, wildcard scope, percentage rollout, random sampling, or implicit enablement.
+Protected safety/security/privacy/emergency tokens are rejected after normalizing dot, underscore, and hyphen separators, even when placed below an otherwise valid prefix. There is no global tenant, wildcard scope, percentage rollout, random sampling, or implicit enablement.
 
 Every rule requires \`tenant_id\` and may narrow to \`site_id\`, \`device_id\`, and/or \`profile_id\`. All identifiers are bounded opaque values. A rule only matches when every dimension it declares equals the evaluation context. The flag owner, rule, actor, and evaluation context must belong to the same tenant.
 
