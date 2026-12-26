@@ -348,17 +348,12 @@ def _create_provenance_record(
     return metadata, record
 
 
-def create_signing_inventory(
+def _prepare_inventory_context(
     input_document: Mapping[str, Any],
-    output_dir: Path,
-    *,
-    env: Mapping[str, str] | None = None,
-    policy: Any | None = None,
+    root: Path,
+    env: Mapping[str, str],
+    policy: SigningPolicy,
 ) -> dict[str, Any]:
-    env = dict(os.environ if env is None else env)
-    policy = policy or load_policy()
-    root = output_dir.resolve()
-    root.mkdir(parents=True, exist_ok=True)
     repository = str(input_document.get("repository", "")).strip()
     source_sha = str(input_document.get("source_sha", "")).strip()
     workflow = str(input_document.get("workflow", "")).strip()
@@ -404,71 +399,126 @@ def create_signing_inventory(
     normalized = _validate_profile_dispositions(
         dispositions, initial_records, test_mode=test_mode
     )
+    return {
+        "repository": repository,
+        "source_sha": source_sha,
+        "workflow": workflow,
+        "ref": ref,
+        "invocation_id": invocation_id,
+        "builder_id": builder_id,
+        "started_on": started_on,
+        "finished_on": finished_on,
+        "toolchain": toolchain,
+        "mode": mode,
+        "client": client,
+        "config": config,
+        "test_mode": test_mode,
+        "initial_records": initial_records,
+        "sbom_digest": sboms[0]["digest"],
+        "profile_dispositions": normalized,
+    }
+
+
+def _build_inventory_manifest(
+    context: Mapping[str, Any],
+    root: Path,
+    policy: SigningPolicy,
+) -> dict[str, Any]:
     provenance_metadata, provenance_record = _create_provenance_record(
         root,
-        initial_records,
-        repository=repository,
-        source_sha=source_sha,
-        workflow=workflow,
-        ref=ref,
-        invocation_id=invocation_id,
-        builder_id=builder_id,
-        started_on=started_on,
-        finished_on=finished_on,
-        toolchain=toolchain,
-        mode=mode,
-        client=client,
-        config=config,
+        context["initial_records"],
+        repository=context["repository"],
+        source_sha=context["source_sha"],
+        workflow=context["workflow"],
+        ref=context["ref"],
+        invocation_id=context["invocation_id"],
+        builder_id=context["builder_id"],
+        started_on=context["started_on"],
+        finished_on=context["finished_on"],
+        toolchain=context["toolchain"],
+        mode=context["mode"],
+        client=context["client"],
+        config=context["config"],
     )
-    records = initial_records + [provenance_record]
+    records = context["initial_records"] + [provenance_record]
     manifest = build_release_manifest(
-        repository=repository,
-        source_sha=source_sha,
+        repository=context["repository"],
+        source_sha=context["source_sha"],
         declared_artifacts=[record["name"] for record in records],
         artifacts=records,
         provenance=provenance_metadata,
         policy=policy,
     )
-    manifest["profile_dispositions"] = normalized
+    manifest["profile_dispositions"] = context["profile_dispositions"]
+    return manifest
+
+
+def _sign_inventory_manifest(
+    manifest: Mapping[str, Any],
+    root: Path,
+    context: Mapping[str, Any],
+    policy: SigningPolicy,
+    env: Mapping[str, str],
+) -> tuple[Path, Path]:
     manifest_path = root / "release-signing.json"
     _write_json(manifest_path, manifest)
     signature_path = root / "release-signing.json.signature.json"
-    if test_mode:
-        inventory_signature = TestOnlySigner.sign_blob(
+    if context["test_mode"]:
+        signature = TestOnlySigner.sign_blob(
             manifest_path, reason="test-only workflow contract"
         )
     else:
-        inventory_signature = _signed_blob_record(
+        signature = _signed_blob_record(
             manifest_path,
             name="release-signing-inventory",
             digest=digest_file(manifest_path),
             root=root,
-            client=client,
-            config=config,
+            client=context["client"],
+            config=context["config"],
         )
-    _write_json(signature_path, {"signature": inventory_signature})
-    if not test_mode:
+    _write_json(signature_path, {"signature": signature})
+    if not context["test_mode"]:
+        client = context["client"]
         verify_manifest_signatures(manifest, root, policy=policy, cosign_client=client)
         client.verify_blob(
             artifact_path=manifest_path,
-            bundle_path=root / inventory_signature["bundle"],
-            identity=inventory_signature["identity"],
-            issuer=inventory_signature["oidc_issuer"],
+            bundle_path=root / signature["bundle"],
+            identity=signature["identity"],
+            issuer=signature["oidc_issuer"],
         )
         verify_signing_inventory(
             manifest_path,
             signature_path,
-            expected_source_sha=source_sha,
-            expected_repository=repository,
+            expected_source_sha=context["source_sha"],
+            expected_repository=context["repository"],
             policy=policy,
             cosign_client=client,
             env=env,
         )
+    return manifest_path, signature_path
+
+
+def create_signing_inventory(
+    input_document: Mapping[str, Any],
+    output_dir: Path,
+    *,
+    env: Mapping[str, str] | None = None,
+    policy: Any | None = None,
+) -> dict[str, Any]:
+    env = dict(os.environ if env is None else env)
+    policy = policy or load_policy()
+    root = output_dir.resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    context = _prepare_inventory_context(input_document, root, env, policy)
+    manifest = _build_inventory_manifest(context, root, policy)
+    manifest_path, signature_path = _sign_inventory_manifest(
+        manifest, root, context, policy, env
+    )
     return {
-        "status": "test-only" if test_mode else "verified",
+        "status": "test-only" if context["test_mode"] else "verified",
         "manifest": str(manifest_path),
         "signature": str(signature_path),
-        "artifact_count": len(records),
+        "artifact_count": len(manifest["artifacts"]),
     }
 
 
