@@ -982,8 +982,8 @@ def _profile_api(
             profile, requirements, _initial_profile_sha256, option = build_catalog_profile(
                 catalog, component_id,
             )
-            profile["extensions"] = {
-                "org.health-monitoring-helmet.transport.v1": {
+            profile.setdefault("extensions", {})
+            profile["extensions"]["org.health-monitoring-helmet.transport.v1"] = {
                     "schema_version": 1,
                     "supported_transports": supported_transports,
                     "policy": {
@@ -999,7 +999,6 @@ def _profile_api(
                         "cost_scores": [4, 3, 2, 1],
                         "power_scores": [1, 2, 3, 4],
                     },
-                },
             }
             canonical_profile = json.dumps(
                 profile, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False,
