@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 import sqlite3
 import time
 from api.cursors import CursorExpiredError
@@ -96,7 +97,7 @@ class Event:
 class SQLiteStore:
     """Durable event store with explicit event and tombstone retention lifetimes."""
 
-    SCHEMA_VERSION = 12
+    SCHEMA_VERSION = 13
 
     def __init__(
         self,
@@ -161,7 +162,7 @@ class SQLiteStore:
                     )
                 for table in sorted(legacy):
                     db.execute(f"DROP TABLE {table}")
-            elif version not in {0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, self.SCHEMA_VERSION}:
+            elif version not in {0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, self.SCHEMA_VERSION}:
                 raise GatewayError(f"unsupported gateway database schema version: {version}")
 
             db.executescript("""
@@ -274,12 +275,26 @@ class SQLiteStore:
                     next_attempt_at REAL NOT NULL,
                     status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'quarantined')),
                     last_error_code TEXT,
+                    quarantined_at REAL,
+                    manual_replays INTEGER NOT NULL DEFAULT 0 CHECK (manual_replays >= 0),
                     PRIMARY KEY (tenant_id, event_id),
                     FOREIGN KEY (tenant_id, event_id)
                         REFERENCES events(tenant_id, event_id) ON DELETE CASCADE
                 );
                 CREATE INDEX IF NOT EXISTS delivery_outbox_due
                     ON delivery_outbox(tenant_id, status, next_attempt_at, priority, enqueued_at);
+                CREATE TABLE IF NOT EXISTS delivery_dead_letter_replays (
+                    tenant_id TEXT NOT NULL,
+                    event_id TEXT NOT NULL,
+                    idempotency_key_hash TEXT NOT NULL,
+                    request_hash TEXT NOT NULL,
+                    actor_user_id TEXT NOT NULL,
+                    reason_code TEXT NOT NULL,
+                    replayed_at REAL NOT NULL,
+                    PRIMARY KEY (tenant_id, event_id, idempotency_key_hash)
+                );
+                CREATE INDEX IF NOT EXISTS delivery_dead_letter_replays_expiry
+                    ON delivery_dead_letter_replays(replayed_at);
                 CREATE TABLE IF NOT EXISTS delivery_state (
                     tenant_id TEXT PRIMARY KEY,
                     last_successful_commit_at REAL,
@@ -527,6 +542,19 @@ class SQLiteStore:
                     raise
                 finally:
                     db.execute("PRAGMA foreign_keys=ON")
+            delivery_columns = {
+                row["name"] for row in db.execute("PRAGMA table_info(delivery_outbox)").fetchall()
+            }
+            if "quarantined_at" not in delivery_columns:
+                db.execute("ALTER TABLE delivery_outbox ADD COLUMN quarantined_at REAL")
+            if "manual_replays" not in delivery_columns:
+                db.execute(
+                    "ALTER TABLE delivery_outbox ADD COLUMN manual_replays INTEGER NOT NULL DEFAULT 0"
+                )
+            db.execute(
+                "UPDATE delivery_outbox SET quarantined_at=enqueued_at "
+                "WHERE status='quarantined' AND quarantined_at IS NULL"
+            )
             db.execute(f"PRAGMA user_version={self.SCHEMA_VERSION}")
 
     def consume_rate_limit(
@@ -707,6 +735,14 @@ class SQLiteStore:
 
     def _purge(self, db: sqlite3.Connection, now: float) -> dict[str, int]:
         cutoff = now - self.retention_seconds
+        expired_dead_letters = db.execute(
+            "DELETE FROM delivery_outbox WHERE status='quarantined' AND quarantined_at IS NOT NULL AND quarantined_at <= ?",
+            (cutoff,),
+        ).rowcount
+        expired_replay_keys = db.execute(
+            "DELETE FROM delivery_dead_letter_replays WHERE replayed_at <= ?",
+            (cutoff,),
+        ).rowcount
         expired = db.execute("""
             SELECT c.tenant_id, c.device_id FROM device_cursors c
             WHERE c.last_received_at <= ?
@@ -811,6 +847,8 @@ class SQLiteStore:
         ).rowcount
         return {
             "devices": len(expired),
+            "dead_letters": expired_dead_letters,
+            "dead_letter_replay_keys": expired_replay_keys,
             "events": old_events,
             "sensor_windows": old_sensor_windows,
             "audit": old_audit,
@@ -1215,10 +1253,125 @@ class SQLiteStore:
                     """, (reason, tenant_id, event_id))
                 for event_id, reason in permanent.items():
                     db.execute("""
-                        UPDATE delivery_outbox SET status='quarantined', last_error_code=?
+                        UPDATE delivery_outbox SET status='quarantined', last_error_code=?, quarantined_at=?
                         WHERE tenant_id=? AND event_id=? AND status='pending'
-                    """, (reason, tenant_id, event_id))
+                    """, (reason, now, tenant_id, event_id))
                 db.commit()
+            except Exception:
+                db.rollback()
+                raise
+
+    def list_quarantined_delivery(
+        self, tenant_id: str, device_ids: set[str] | frozenset[str], *, limit: int = 50
+    ) -> list[dict[str, Any]]:
+        if (
+            not isinstance(tenant_id, str) or not tenant_id
+            or not isinstance(device_ids, (set, frozenset)) or not device_ids
+            or any(not isinstance(item, str) or not item for item in device_ids)
+            or type(limit) is not int or not 1 <= limit <= 100
+        ):
+            raise GatewayError("dead-letter inspection requires an explicit tenant/device scope and limit 1..100")
+        placeholders = ",".join("?" for _ in device_ids)
+        with closing(self._connect()) as db:
+            rows = db.execute(
+                "SELECT o.event_id, o.priority, o.enqueued_at, o.attempts, o.last_error_code, "
+                "o.quarantined_at, o.manual_replays, e.device_id, e.sequence, e.state, e.received_at "
+                "FROM delivery_outbox o JOIN events e "
+                "ON e.tenant_id=o.tenant_id AND e.event_id=o.event_id "
+                f"WHERE o.tenant_id=? AND o.status='quarantined' AND e.device_id IN ({placeholders}) "
+                "ORDER BY o.quarantined_at DESC, o.event_id ASC LIMIT ?",
+                (tenant_id, *sorted(device_ids), limit),
+            ).fetchall()
+        # Deliberately omit canonical_json and all event payload fields.
+        return [{
+            "event_id": row["event_id"],
+            "device_id": row["device_id"],
+            "sequence": int(row["sequence"]),
+            "state": row["state"],
+            "priority": row["priority"],
+            "reason_code": row["last_error_code"],
+            "attempts": int(row["attempts"]),
+            "manual_replays": int(row["manual_replays"]),
+            "enqueued_at": float(row["enqueued_at"]),
+            "quarantined_at": float(row["quarantined_at"] or row["enqueued_at"]),
+        } for row in rows]
+
+    def replay_quarantined_delivery(
+        self,
+        tenant_id: str,
+        device_ids: set[str] | frozenset[str],
+        event_id: str,
+        *,
+        idempotency_key_hash: str,
+        request_hash: str,
+        actor_user_id: str,
+        reason_code: str,
+        max_manual_replays: int = 3,
+    ) -> dict[str, Any]:
+        if (
+            not isinstance(tenant_id, str) or not tenant_id
+            or not isinstance(event_id, str) or not event_id
+            or not isinstance(device_ids, (set, frozenset)) or not device_ids
+            or not isinstance(idempotency_key_hash, str) or not re.fullmatch(r"[a-f0-9]{64}", idempotency_key_hash)
+            or not isinstance(request_hash, str) or not re.fullmatch(r"[a-f0-9]{64}", request_hash)
+            or not isinstance(actor_user_id, str) or not actor_user_id
+            or not isinstance(reason_code, str) or not re.fullmatch(r"[a-z][a-z0-9_.:-]{0,63}", reason_code)
+            or type(max_manual_replays) is not int or not 1 <= max_manual_replays <= 10
+        ):
+            raise GatewayError("dead-letter replay metadata is invalid")
+        now = self._clock()
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                prior = db.execute(
+                    "SELECT request_hash, reason_code FROM delivery_dead_letter_replays "
+                    "WHERE tenant_id=? AND event_id=? AND idempotency_key_hash=?",
+                    (tenant_id, event_id, idempotency_key_hash),
+                ).fetchone()
+                if prior is not None:
+                    if prior["request_hash"] != request_hash or prior["reason_code"] != reason_code:
+                        raise ConflictError("dead-letter idempotency key was reused with different replay data")
+                    row = db.execute(
+                        "SELECT manual_replays FROM delivery_outbox WHERE tenant_id=? AND event_id=?",
+                        (tenant_id, event_id),
+                    ).fetchone()
+                    db.commit()
+                    return {
+                        "event_id": event_id, "replayed": False, "idempotent_replay": True,
+                        "manual_replays": int(row["manual_replays"]) if row else None,
+                    }
+                placeholders = ",".join("?" for _ in device_ids)
+                row = db.execute(
+                    "SELECT o.status, o.manual_replays, e.device_id FROM delivery_outbox o "
+                    "JOIN events e ON e.tenant_id=o.tenant_id AND e.event_id=o.event_id "
+                    f"WHERE o.tenant_id=? AND o.event_id=? AND e.device_id IN ({placeholders})",
+                    (tenant_id, event_id, *sorted(device_ids)),
+                ).fetchone()
+                if row is None:
+                    raise GatewayError("dead-letter item not found in the authorized device scope")
+                if row["status"] != "quarantined":
+                    raise ConflictError("only a quarantined delivery can be replayed")
+                replay_count = int(row["manual_replays"])
+                if replay_count >= max_manual_replays:
+                    raise ConflictError("dead-letter manual replay limit reached")
+                replay_count += 1
+                db.execute(
+                    "UPDATE delivery_outbox SET status='pending', last_error_code=NULL, "
+                    "next_attempt_at=?, quarantined_at=NULL, manual_replays=? "
+                    "WHERE tenant_id=? AND event_id=? AND status='quarantined'",
+                    (now, replay_count, tenant_id, event_id),
+                )
+                db.execute(
+                    "INSERT INTO delivery_dead_letter_replays "
+                    "(tenant_id,event_id,idempotency_key_hash,request_hash,actor_user_id,reason_code,replayed_at) "
+                    "VALUES (?,?,?,?,?,?,?)",
+                    (tenant_id, event_id, idempotency_key_hash, request_hash, actor_user_id, reason_code, now),
+                )
+                db.commit()
+                return {
+                    "event_id": event_id, "replayed": True, "idempotent_replay": False,
+                    "manual_replays": replay_count,
+                }
             except Exception:
                 db.rollback()
                 raise

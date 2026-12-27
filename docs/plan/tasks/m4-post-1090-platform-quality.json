@@ -92,7 +92,8 @@
       "paths": [
         "gateway/dead_letter/",
         "central/dead_letter/",
-        "tests/test_dead_letter_queue.py"
+        "tests/test_dead_letter_queue.py",
+        "docs/architecture/dead-letter-queue.md"
       ],
       "depends_on": [
         "M4-ENTRY",

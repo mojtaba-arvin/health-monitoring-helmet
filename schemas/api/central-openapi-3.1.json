@@ -9,6 +9,120 @@
         "additionalProperties": true,
         "type": "object"
       },
+      "DeadLetterItem": {
+        "additionalProperties": false,
+        "properties": {
+          "attempts": {
+            "type": "integer"
+          },
+          "device_id": {
+            "type": "string"
+          },
+          "enqueued_at": {
+            "type": "number"
+          },
+          "event_id": {
+            "type": "string"
+          },
+          "manual_replays": {
+            "type": "integer"
+          },
+          "priority": {
+            "enum": [
+              "priority",
+              "routine"
+            ],
+            "type": "string"
+          },
+          "quarantined_at": {
+            "type": "number"
+          },
+          "reason_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sequence": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "device_id",
+          "sequence",
+          "state",
+          "priority",
+          "reason_code",
+          "attempts",
+          "manual_replays",
+          "enqueued_at",
+          "quarantined_at"
+        ],
+        "type": "object"
+      },
+      "DeadLetterPage": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DeadLetterItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "count"
+        ],
+        "type": "object"
+      },
+      "DeadLetterReplay": {
+        "additionalProperties": false,
+        "properties": {
+          "reason_code": {
+            "pattern": "^[a-z][a-z0-9_.:-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason_code"
+        ],
+        "type": "object"
+      },
+      "DeadLetterReplayResult": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "type": "string"
+          },
+          "idempotent_replay": {
+            "type": "boolean"
+          },
+          "manual_replays": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "event_id",
+          "replayed",
+          "idempotent_replay",
+          "manual_replays"
+        ],
+        "type": "object"
+      },
       "DevicePage": {
         "additionalProperties": true,
         "properties": {

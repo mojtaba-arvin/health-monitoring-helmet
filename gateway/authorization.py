@@ -9,6 +9,7 @@ ROLE_PURPOSES = {
         "view_operational_state", "replay_operational_state", "view_profile", "manage_profile",
         "view_device_inventory", "view_device_diagnostics", "manage_device_inventory",
         "manage_device_profile_binding", "decommission_device",
+        "inspect_dead_letters", "replay_dead_letters",
     }),
     "privacy_operator": frozenset({"delete_operational_metadata", "export_operational_metadata"}),
     "identity_admin": frozenset({"manage_identities"}),

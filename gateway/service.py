@@ -11,6 +11,7 @@ from typing import Any, Mapping
 from api.cursors import decode_cursor, encode_cursor
 from .audit import AuditWriter
 from .consent import ConsentEnforcer
+from .dead_letter import GatewayDeadLetterQueue
 from .authorization import AuthorizationPolicy
 from .identity import IdentityManager, SessionCredentials
 from .fall_confirmation import validate_fall_confirmation
@@ -60,6 +61,7 @@ class GatewayService:
         self.identity_manager = identity_manager
         self.authorization_policy = authorization_policy or AuthorizationPolicy()
         self.audit_writer = audit_writer or AuditWriter(store, clock=store._clock)
+        self.dead_letter_queue = GatewayDeadLetterQueue(store, self.audit_writer)
         self.consent_enforcer = consent_enforcer or ConsentEnforcer()
         self.stale_after_seconds = stale_after_seconds
         if not self._tokens and self.identity_manager is None:
@@ -440,6 +442,18 @@ class GatewayService:
             outcome="success",
         )
         return windows
+
+    def inspect_dead_letters(self, token: str | None, *, limit: int = 50) -> dict[str, Any]:
+        principal = self.authenticate(token, role="operator", purpose="inspect_dead_letters")
+        return self.dead_letter_queue.inspect(principal, limit=limit)
+
+    def replay_dead_letter(
+        self, token: str | None, event_id: str, *, reason_code: str, idempotency_key: str
+    ) -> dict[str, Any]:
+        principal = self.authenticate(token, role="operator", purpose="replay_dead_letters")
+        return self.dead_letter_queue.replay(
+            principal, event_id, reason_code=reason_code, idempotency_key=idempotency_key
+        )
 
     def state(self, token: str | None, device_id: str) -> dict[str, Any]:
         if not isinstance(device_id, str) or not DEVICE_ID.fullmatch(device_id):
