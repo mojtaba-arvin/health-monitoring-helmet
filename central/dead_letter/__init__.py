@@ -11,6 +11,9 @@ class CentralDeadLetterQueue:
         self.incident_manager = incident_manager
 
     def inspect(self, token: str, incident_id: str) -> list[dict[str, Any]]:
+        principal = self.incident_manager._principal(token)
+        if "operator" not in principal.roles:
+            raise PermissionError("operator role required for dead-letter inspection")
         rows = self.incident_manager.notification_history(token, incident_id)
         return [row for row in rows if row.get("status") == "dead_letter"]
 
