@@ -770,7 +770,8 @@
         "central/app.py",
         "docs/worker-api-v1.md",
         "docs/adr/0031-worker-identity-and-api.md",
-        "tests/test_worker_api_auth.py"
+        "tests/test_worker_api_auth.py",
+        "apps/worker-app/README.md"
       ],
       "depends_on": [
         "M4-ENTRY",
