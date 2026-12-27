@@ -17,7 +17,7 @@ Preserve evidence that is required for an acceptance claim in accepted repositor
 
 ## Non-negotiable safeguards
 
-- New branches use `<type>/issue-<number>-<slug>`; never create new `agent/*` branches.
+- New branches use exactly `<type>/issue-<number>` with no slug, as required by `docs/branch-naming-policy.md` and `scripts/validate_branch_name.py`. Existing slug refs are accepted only when the exact full ref appears in `.orchestrator/legacy-branch-refs.json`; this is a temporary migration allowlist, not permission to create new slug branches. Never create new `agent/*` branches.
 - No numerical branch or PR capacity limit exists. Continue independent work when dependencies and paths permit.
 - Never bulk-delete, force-push, rewrite history, or push directly to `main`.
 - Before deletion, verify the exact expected SHA, no open PR head, no active workflow/checkpoint dependency, and target policy; re-read the ref after deletion.
