@@ -33,6 +33,7 @@ jobs:
       actions: read
       contents: write
       packages: write
+      id-token: write
     steps:
       - name: Check out the exact authorized main commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -46,6 +47,8 @@ jobs:
           EVENT_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
+          BUILD_STARTED_ON="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "started_on=$BUILD_STARTED_ON" >> "$GITHUB_OUTPUT"
           git fetch --no-tags origin main
           MAIN_SHA="$(git rev-parse FETCH_HEAD)"
           if [[ "$MAIN_SHA" != "$EVENT_SHA" ]]; then
@@ -108,9 +111,25 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
           echo "release=true" >> "$GITHUB_OUTPUT"
+      - name: Verify protected mainline commit signature before new release signing
+        if: steps.candidate.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ steps.candidate.outputs.sha }}
+        run: |
+          python -m tools.release_signing verify-mainline --repo "$GITHUB_REPOSITORY" --sha "$SOURCE_SHA" --ref "$GITHUB_REF"
+      - name: Install pinned Cosign for release signing and offline verification
+        if: steps.candidate.outputs.release == 'true' || steps.candidate.outputs.verify_existing == 'true'
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.7
       - name: Configure Buildx
         if: steps.candidate.outputs.release == 'true'
-        run: docker buildx create --name helmet-release-builder --use
+        id: buildx
+        run: |
+          set -euo pipefail
+          docker buildx create --name helmet-release-builder --use
+          echo "version=$(docker buildx version | head -n 1)" >> "$GITHUB_OUTPUT"
       - name: Authenticate to GHCR
         if: steps.candidate.outputs.release == 'true' || steps.candidate.outputs.verify_existing == 'true'
         env:
@@ -133,6 +152,38 @@ jobs:
             echo "OCI digest: $DIGEST"
             echo "Release manifest checksum and source tag: verified"
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify existing release signing evidence or report legacy unsigned
+        if: steps.candidate.outputs.verify_existing == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.candidate.outputs.tag }}
+          SOURCE_SHA: ${{ steps.candidate.outputs.sha }}
+        run: |
+          set -euo pipefail
+          ASSETS="$(gh release view "$TAG" --json assets --jq '[.assets[].name]')"
+          if jq -e 'index("release-signing-evidence.tar.gz") != null' <<< "$ASSETS" >/dev/null; then
+            jq -e 'index("release-signing-evidence.tar.gz.sha256") != null and index("image.sbom.spdx.json") != null' <<< "$ASSETS" >/dev/null
+            mkdir -p "$RUNNER_TEMP/existing-release-signing-download" "$RUNNER_TEMP/existing-release-signing"
+            gh release download "$TAG" --pattern release-signing-evidence.tar.gz --pattern release-signing-evidence.tar.gz.sha256 --pattern image.sbom.spdx.json --dir "$RUNNER_TEMP/existing-release-signing-download"
+            (cd "$RUNNER_TEMP/existing-release-signing-download" && sha256sum --check release-signing-evidence.tar.gz.sha256)
+            tar -xzf "$RUNNER_TEMP/existing-release-signing-download/release-signing-evidence.tar.gz" -C "$RUNNER_TEMP/existing-release-signing"
+            (cd "$RUNNER_TEMP/existing-release-signing" && sha256sum --check SHA256SUMS)
+            cmp "$RUNNER_TEMP/existing-release/release-manifest.json" "$RUNNER_TEMP/existing-release-signing/release-manifest.json"
+            cmp "$RUNNER_TEMP/existing-release-signing-download/image.sbom.spdx.json" "$RUNNER_TEMP/existing-release-signing/image.sbom.spdx.json"
+            python -m tools.release_signing verify-mainline --repo "$GITHUB_REPOSITORY" --sha "$SOURCE_SHA" --ref refs/heads/main
+            python -m tools.release_signing.workflow verify \
+              --manifest "$RUNNER_TEMP/existing-release-signing/release-signing.json" \
+              --signature "$RUNNER_TEMP/existing-release-signing/release-signing.json.signature.json" \
+              --source-sha "$SOURCE_SHA" \
+              --repository "$GITHUB_REPOSITORY"
+            echo "Existing release signing inventory, bundles, and provenance: verified offline." >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "Legacy unsigned release: v${{ steps.candidate.outputs.version }}"
+              echo "No release-signing inventory exists for this pre-integration release."
+              echo "The existing tag, manifest, checksum, and OCI digest were verified; no release assets were modified or relabeled as signed."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Refuse to overwrite an existing versioned OCI image
         if: steps.candidate.outputs.release == 'true'
         env:
@@ -174,6 +225,46 @@ jobs:
           python tools/release_metadata.py manifest --tag "$TAG" --source-sha "$SOURCE_SHA" --image "$GHCR_IMAGE:$VERSION" --digest "$DIGEST" --platform linux/amd64 --output "$RUNNER_TEMP/release-manifest.json"
           cp "$RUNNER_TEMP/release-manifest.json" ./release-manifest.json
           sha256sum release-manifest.json > release-manifest.sha256
+      - name: Generate SPDX SBOM from immutable OCI digest
+        if: steps.candidate.outputs.release == 'true'
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: ghcr.io/mojtaba-arvin/health-monitoring-helmet@${{ steps.image.outputs.digest }}
+          format: spdx-json
+          output-file: ${{ runner.temp }}/image.sbom.spdx.json
+          syft-version: v1.58.0
+          upload-artifact: false
+          upload-release-assets: false
+      - name: Create and verify signed release inventory
+        if: steps.candidate.outputs.release == 'true'
+        env:
+          RELEASE_SIGNING_MODE: keyless
+          SOURCE_SHA: ${{ steps.candidate.outputs.sha }}
+          RELEASE_BUILD_STARTED_ON: ${{ steps.candidate.outputs.started_on }}
+          SYFT_VERSION: v1.58.0
+          BUILDX_VERSION: ${{ steps.buildx.outputs.version }}
+          GHCR_IMAGE: ghcr.io/mojtaba-arvin/health-monitoring-helmet
+          DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          set -euo pipefail
+          python -m tools.release_signing.workflow product \
+            --release-manifest "$RUNNER_TEMP/release-manifest.json" \
+            --sbom "$RUNNER_TEMP/image.sbom.spdx.json" \
+            --image "$GHCR_IMAGE@$DIGEST" \
+            --output-dir "$RUNNER_TEMP/release-signing"
+          (
+            cd "$RUNNER_TEMP/release-signing"
+            find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+            sha256sum --check SHA256SUMS
+          )
+          tar -czf "$RUNNER_TEMP/release-signing-evidence.tar.gz" -C "$RUNNER_TEMP/release-signing" .
+          (cd "$RUNNER_TEMP" && sha256sum release-signing-evidence.tar.gz > release-signing-evidence.tar.gz.sha256)
+          {
+            echo "Signed release inventory: verified"
+            echo "OCI image subject: $GHCR_IMAGE@$DIGEST"
+            echo "Cosign version: v3.1.7"
+            echo "Provenance and signature bundles: attached in release-signing-evidence.tar.gz"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Publish GitHub Release and verify title/tag identity
         if: steps.candidate.outputs.release == 'true'
         env:
@@ -186,7 +277,7 @@ jobs:
         run: |
           args=("$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/release-notes.md")
           if [[ "$VERSION" == *-* ]]; then args+=(--prerelease); fi
-          gh release create "${args[@]}" release-manifest.json release-manifest.sha256
+          gh release create "${args[@]}" release-manifest.json release-manifest.sha256 "$RUNNER_TEMP/image.sbom.spdx.json" "$RUNNER_TEMP/release-signing-evidence.tar.gz" "$RUNNER_TEMP/release-signing-evidence.tar.gz.sha256"
           [[ "$(gh release view "$TAG" --json tagName --jq .tagName)" == "$TAG" ]]
           [[ "$(gh release view "$TAG" --json name --jq .name)" == "$TAG" ]]
           if [[ "$VERSION" == *-* ]]; then
@@ -196,7 +287,20 @@ jobs:
           fi
           RELEASE_ASSETS="$(gh release view "$TAG" --json assets --jq '[.assets[].name] | join(",")')"
           [[ "$RELEASE_ASSETS" == *"release-manifest.json"* && "$RELEASE_ASSETS" == *"release-manifest.sha256"* ]]
+          [[ "$RELEASE_ASSETS" == *"image.sbom.spdx.json"* && "$RELEASE_ASSETS" == *"release-signing-evidence.tar.gz"* && "$RELEASE_ASSETS" == *"release-signing-evidence.tar.gz.sha256"* ]]
           sha256sum --check release-manifest.sha256
+          mkdir -p "$RUNNER_TEMP/published-release" "$RUNNER_TEMP/published-release-extracted"
+          gh release download "$TAG" --pattern release-signing-evidence.tar.gz --pattern release-signing-evidence.tar.gz.sha256 --pattern release-manifest.json --pattern release-manifest.sha256 --pattern image.sbom.spdx.json --dir "$RUNNER_TEMP/published-release"
+          (cd "$RUNNER_TEMP/published-release" && sha256sum --check release-signing-evidence.tar.gz.sha256 && sha256sum --check release-manifest.sha256)
+          tar -xzf "$RUNNER_TEMP/published-release/release-signing-evidence.tar.gz" -C "$RUNNER_TEMP/published-release-extracted"
+          (cd "$RUNNER_TEMP/published-release-extracted" && sha256sum --check SHA256SUMS)
+          cmp "$RUNNER_TEMP/published-release/release-manifest.json" "$RUNNER_TEMP/published-release-extracted/release-manifest.json"
+          cmp "$RUNNER_TEMP/published-release/image.sbom.spdx.json" "$RUNNER_TEMP/published-release-extracted/image.sbom.spdx.json"
+          python -m tools.release_signing.workflow verify \
+            --manifest "$RUNNER_TEMP/published-release-extracted/release-signing.json" \
+            --signature "$RUNNER_TEMP/published-release-extracted/release-signing.json.signature.json" \
+            --source-sha "$SOURCE_SHA" \
+            --repository "$GITHUB_REPOSITORY"
           [[ "$(git cat-file -t "$TAG")" == "tag" ]]
           [[ "$(git rev-list -n 1 "$TAG")" == "$SOURCE_SHA" ]]
           IMAGE_INSPECT="$(docker buildx imagetools inspect "$GHCR_IMAGE:$VERSION")"
@@ -208,5 +312,5 @@ jobs:
             echo "Source: $SOURCE_SHA"
             echo "OCI digest: $DIGEST"
             echo "Release manifest and SHA-256 attached"
-            echo "Buildx SBOM and provenance generated"
+            echo "Image SBOM, signed inventory, Cosign bundles, provenance, and checksums attached and read-back verified"
           } >> "$GITHUB_STEP_SUMMARY"
