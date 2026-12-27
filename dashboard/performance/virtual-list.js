@@ -107,4 +107,7 @@
   }
 
   if (root) root.HelmetVirtualList = { createVirtualList };
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = { createVirtualList };
+  }
 })(typeof window !== "undefined" ? window : null);
