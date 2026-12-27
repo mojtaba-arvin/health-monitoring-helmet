@@ -115,18 +115,46 @@
   color: #9c2f35;
 }
 
+.device-inventory .device-list-viewport {
+  max-height: min(70vh, 760px);
+  min-height: min(16rem, 45vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  border: 1px solid var(--border, #cbd4df);
+  border-radius: 0.65rem;
+}
+
+.device-inventory .device-list-viewport:focus-visible {
+  outline: 3px solid var(--focus, #1d70c9);
+  outline-offset: 2px;
+}
+
 .device-inventory .device-list {
-  display: grid;
-  gap: 0.75rem;
+  display: block;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.device-inventory .device-list > li:not(.virtual-list-spacer) {
+  height: 260px;
+}
+
+.device-inventory .virtual-list-spacer {
+  pointer-events: none;
+}
+
 .device-inventory .device-card {
+  box-sizing: border-box;
+  height: 248px;
+  margin: 0 0 12px;
   border: 1px solid var(--border, #cbd4df);
   border-radius: 0.65rem;
   padding: 1rem;
+  overflow: auto;
   overflow-wrap: anywhere;
+  overscroll-behavior: contain;
 }
 
 .device-inventory .device-card h3 {
@@ -167,5 +195,51 @@
 
   .device-inventory .panel {
     padding: 0.9rem;
+  }
+}
+
+.device-inventory .device-skeleton {
+  box-sizing: border-box;
+  height: 248px;
+  margin: 0 0 12px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  border: 1px solid var(--border, #cbd4df);
+  border-radius: 0.65rem;
+}
+
+.device-inventory .device-skeleton span {
+  display: block;
+  width: 68%;
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--surface-muted, #e5eaf0) 0%,
+    var(--surface-raised, #f3f5f8) 50%,
+    var(--surface-muted, #e5eaf0) 100%
+  );
+  background-size: 200% 100%;
+  animation: device-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+.device-inventory .device-skeleton span:nth-child(2) {
+  width: 48%;
+}
+
+.device-inventory .device-skeleton span:nth-child(3) {
+  width: 82%;
+}
+
+@keyframes device-skeleton-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .device-inventory .device-skeleton span {
+    animation: none;
   }
 }

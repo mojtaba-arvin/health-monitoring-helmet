@@ -122,8 +122,9 @@ class ComponentVersioningTests(unittest.TestCase):
         diagnostics_source = (ROOT / "dashboard" / "diagnostics.js").read_text(
             encoding="utf-8"
         )
+        self.assertIn('firmware_text: "Firmware: "', inventory_source)
+        self.assertIn("device.firmware_version", inventory_source)
         firmware_label = "Firmware: " + "$" + "{device.firmware_version"
-        self.assertIn(firmware_label, inventory_source)
         self.assertIn(firmware_label, diagnostics_source)
 
     def test_api_deprecation_metadata_enforces_documented_window(self):

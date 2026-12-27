@@ -349,7 +349,7 @@
       "research": false,
       "parallel_group": "I",
       "issue": 954,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Optimize Stage 8.4 client rendering using visible-row virtualization, background processing where needed, stable memoized models, chart throttling, and non-janky skeleton/loading transitions.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -357,7 +357,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Optimize Stage 8.4 client rendering using visible-row virtualization, background processing where needed, stable memoized models, chart throttling, and non-janky skeleton/loading transitions",
+      "next_action": "Implementation is on perf/issue-954 with PR #1451. The branch was refreshed against main via GH-020; run exact-head T1 and preserve responder E2E and container security scan evidence before authorized merge.",
       "external_prerequisites": [],
       "parent_issue": 903
     },
