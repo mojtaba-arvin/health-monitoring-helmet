@@ -55,7 +55,11 @@
       "paths": [
         "observability/logging/",
         "schemas/structured-log.schema.json",
-        "tests/test_structured_logging.py"
+        "tests/test_structured_logging.py",
+        "gateway/http.py",
+        "central/service.py",
+        "sim/gateway_client.py",
+        "docs/observability/structured-logging.md"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -84,7 +88,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the versioned structured-log schema and privacy-safe context propagation/export in Gateway, Central, simulator, and API boundaries; validate cross-service correlation, redaction, provenance, taxonomy mapping, and bounded export.",
+      "next_action": "Run focused structured logging tests, schema validation, Gateway/Central/simulator integration tests, just check, Docs Check, and exact-head T1; then verify post-merge Main Guard.",
       "external_prerequisites": [],
       "parent_issue": 894
     },
