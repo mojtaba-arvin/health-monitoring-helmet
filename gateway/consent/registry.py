@@ -240,6 +240,8 @@ class ConsentEnforcer:
         record = self.registry.get(consent_id)
         if record is None:
             return ConsentDecision(False, "CONSENT_NOT_FOUND", consent_id)
+        if record.policy_version != self.policy.policy_version:
+            return ConsentDecision(False, "CONSENT_POLICY_VERSION_MISMATCH", consent_id)
         timestamp = float(time.time() if now is None else now)
         if record.subject_ref != subject_ref:
             return ConsentDecision(False, "CONSENT_SUBJECT_MISMATCH", consent_id)
