@@ -45,8 +45,9 @@
       const active = list.ownerDocument.activeElement;
       const focusedRow = active && typeof active.closest === "function"
         ? active.closest("[data-virtual-index]") : null;
+      const focusedIndex = focusedRow && list.contains(focusedRow)
+        ? Number(focusedRow.dataset.virtualIndex) : -1;
       if (focusedRow && list.contains(focusedRow)) {
-        const focusedIndex = Number(focusedRow.dataset.virtualIndex);
         if (Number.isInteger(focusedIndex) && focusedIndex >= 0 &&
             focusedIndex < items.length && !indexes.includes(focusedIndex)) {
           indexes.push(focusedIndex);
@@ -58,7 +59,7 @@
       let cursor = 0;
       for (const index of indexes) {
         if (index > cursor) fragment.append(spacer((index - cursor) * rowHeight));
-        const row = renderRow(items[index], index);
+        const row = index === focusedIndex ? focusedRow : renderRow(items[index], index);
         if (!row || row.tagName !== "LI") {
           throw new TypeError("Virtual list renderer must return an LI element.");
         }
