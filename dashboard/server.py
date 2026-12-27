@@ -2538,18 +2538,22 @@ def create_app(
 
             result = app(environ, capture_start_response)
             status_code = response_status.get("status_code", 500)
-            log_event(
-                logging.getLogger(__name__), logging.INFO if status_code < 500 else logging.WARNING,
-                service="dashboard", component="dashboard.server",
-                event="api.request.completed" if str(environ.get("PATH_INFO", "")).startswith("/v1/") else "web.request.completed",
-                message="Dashboard request completed",
-                attributes={
-                    "operation": "http_request",
-                    "outcome": "completed" if status_code < 500 else "error",
-                    "status_code": status_code,
-                },
-                origin="dashboard",
-            )
+            request_path = str(environ.get("PATH_INFO", ""))
+            if request_path.startswith("/v1/") or request_path in {
+                "/", "/device-inventory", "/device-diagnostics", "/responder/",
+            }:
+                log_event(
+                    logging.getLogger(__name__), logging.INFO if status_code < 500 else logging.WARNING,
+                    service="dashboard", component="dashboard.server",
+                    event="api.request.completed" if request_path.startswith("/v1/") else "web.request.completed",
+                    message="Dashboard request completed",
+                    attributes={
+                        "operation": "http_request",
+                        "outcome": "completed" if status_code < 500 else "error",
+                        "status_code": status_code,
+                    },
+                    origin="dashboard",
+                )
             return result
 
     return structured_app
