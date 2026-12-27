@@ -90,7 +90,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Completed by PR #1462; exact-head T1 and Docs Check passed, and Main Guard run 52147183219 succeeded on merge commit 6107dd8db61f69c3060dd5bd60c8dc0d1f1e0a40.",
+      "next_action": "Completed by PR #1462; exact-head T1 and Docs Check passed, and Main Guard run 52147183219 succeeded on merge commit 6107dd8db61f69c3060dd5bd60c8dc0d1f1e0a40. CI path classification is covered by merged PR #1466.",
       "external_prerequisites": [],
       "parent_issue": 894
     },
