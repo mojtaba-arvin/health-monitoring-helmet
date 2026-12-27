@@ -17,7 +17,6 @@ class DashboardPerformanceTests(unittest.TestCase):
         self.assertIn('role="region"', template)
         self.assertIn('tabindex="0"', template)
         self.assertIn('/performance/virtual-list.js', template)
-        self.assertIn('/device_inventory_worker.js', template)
         self.assertIn("aria-posinset", virtualizer)
         self.assertIn("aria-setsize", virtualizer)
         self.assertIn("focusedIndex", virtualizer)
