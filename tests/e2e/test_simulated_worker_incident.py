@@ -11,7 +11,7 @@ except ModuleNotFoundError:
     sync_playwright = None
 
 from central.incidents import IncidentAuthorizationError
-from support.simulated_helmet import (
+from e2e.support.simulated_helmet import (
     DEVICE_ID,
     OPERATOR_TOKEN,
     RESPONDER_ID,
