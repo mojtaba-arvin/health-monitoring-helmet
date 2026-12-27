@@ -1802,7 +1802,16 @@
       "tier": "T1",
       "paths": [
         "dashboard/setup_wizard/",
-        "tests/test_setup_wizard.py"
+        "dashboard/server.py",
+        "dashboard/index.html",
+        "dashboard/profile_simulation.py",
+        "dashboard/i18n/en.json",
+        "dashboard/i18n/fa.json",
+        "dashboard/README.md",
+        "docs/product/first-run-setup.md",
+        "tests/test_setup_wizard.py",
+        "tests/test_profile_simulation_wizard.py",
+        "tests/e2e/test_setup_wizard.py"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -1816,7 +1825,14 @@
         "test_auto_detect_and_manual_transport_modes_are_both_available",
         "test_start_simulation_launches_selected_scenario_without_hardware",
         "test_real_device_action_reports_profile_evidence_and_never_fakes_connection",
-        "test_wizard_errors_recommend_recovery_and_retry_actions"
+        "test_wizard_errors_recommend_recovery_and_retry_actions",
+        "test_setup_wizard_page_and_assets_use_dashboard_security_headers",
+        "test_catalog_exposes_only_available_nonphysical_transport_fixtures",
+        "test_setup_preview_uses_native_transport_policy_without_persisting_workspace",
+        "test_setup_preview_rejects_stale_catalog_and_undeclared_manual_transport",
+        "test_locale_catalogs_cover_first_run_flow_in_english_and_persian",
+        "test_site_reference_is_client_memory_only_and_credentials_are_not_persisted",
+        "test_default_profile_manual_transport_and_real_device_boundary"
       ],
       "evidence_required": false,
       "human_gate": false,
