@@ -360,9 +360,10 @@ class SimulatedHelmetScenario:
         return self.gateway_store.recent_events(TENANT_ID, DEVICE_ID)
 
     def central_events(self) -> list[dict[str, Any]]:
-        return self.central_store.replay(
-            TENANT_ID, SITE_ID, DEVICE_ID, after_sequence=0, limit=20
+        events = self.central_store.replay(
+            TENANT_ID, SITE_ID, after_id=0, limit=100
         )
+        return [event for event in events if event.get("device_id") == DEVICE_ID]
 
     def dispatch_notifications(self):
         return self.notification_outbox.dispatch_once(self.notification_adapter)
