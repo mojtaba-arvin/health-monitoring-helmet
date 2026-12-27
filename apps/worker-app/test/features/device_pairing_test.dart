@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -6,10 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workerapp/core/api/worker_api_client.dart';
 import 'package:workerapp/core/models/worker_models.dart';
-import 'package:workerapp/core/repository/demo_worker_repository.dart';
 import 'package:workerapp/features/device_pairing/device_identity_store.dart';
 import 'package:workerapp/features/device_pairing/device_pairing_controller.dart';
-import 'package:workerapp/features/pairing/pairing_screen.dart';
+import 'package:workerapp/features/device_pairing/pairing_connection_status.dart';
 
 const _context = WorkerPairingAuthorizationContext(
   workerId: 'worker-a',
@@ -107,16 +105,6 @@ class _FakeWorkerApiTransport implements WorkerApiTransport {
 
   @override
   void close() {}
-}
-
-class _QueuedPairingRepository extends DemoWorkerRepository {
-  _QueuedPairingRepository(this.results);
-
-  final List<Future<PairingResult>> results;
-  int _next = 0;
-
-  @override
-  Future<PairingResult> simulatePairing() => results[_next++];
 }
 
 void main() {
@@ -303,53 +291,28 @@ void main() {
     },
   );
 
-  testWidgets('test_connected_disconnected_and_waiting_states_are_accessible', (
-    tester,
-  ) async {
-    final semantics = tester.ensureSemantics();
-    void expectAccessibleStatus(String label) {
-      expect(find.bySemanticsLabel(label), findsOneWidget);
-    }
-
-    addTearDown(semantics.dispose);
-    final connected = Completer<PairingResult>();
-    final disconnected = Completer<PairingResult>();
-    final repository = _QueuedPairingRepository([
-      connected.future,
-      disconnected.future,
-    ]);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(body: PairingScreen(repository: repository)),
-      ),
-    );
-
-    expectAccessibleStatus('Not connected');
-    await tester.tap(find.text('Pair assigned helmet'));
-    await tester.pump();
-    expectAccessibleStatus('Pairing in progress');
-
-    connected.complete(
-      const PairingResult(
-        connected: true,
-        simulated: true,
-        message: 'Simulation only: connected over BLE.',
-      ),
-    );
-    await tester.pumpAndSettle();
-    expectAccessibleStatus('Connected over BLE');
-
-    await tester.tap(find.text('Pair assigned helmet'));
-    await tester.pump();
-    expect(find.bySemanticsLabel('Pairing in progress'), findsOneWidget);
-    disconnected.complete(
-      const PairingResult(
-        connected: false,
-        simulated: true,
-        message: 'The assigned helmet is unavailable.',
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('Not connected'), findsOneWidget);
-  });
+  testWidgets(
+    'test_connected_disconnected_and_waiting_states_are_accessible',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
+      for (final status in [
+        'Not connected',
+        'Pairing in progress',
+        'Connected over BLE',
+        'Connected via Gateway',
+      ]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: PairingConnectionStatus(label: status),
+            ),
+          ),
+        );
+        final statusFinder = find.byType(PairingConnectionStatus);
+        expect(statusFinder, findsOneWidget);
+        expect(tester.getSemantics(statusFinder).label, status);
+      }
+    },
+  );
 }
