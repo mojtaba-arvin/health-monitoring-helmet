@@ -230,7 +230,6 @@
         "crates/helmet-telemetry-policy/",
         "tests/test_adaptive_telemetry_policy.py",
         "benchmarks/adaptive-telemetry-policy/workload.json",
-        "crates/helmet-telemetry-policy/examples/adaptive_policy_load.rs",
         "tools/bench_adaptive_telemetry_policy.py",
         "tests/test_adaptive_telemetry_load_profile.py",
         "docs/performance/adaptive-telemetry-policy.md"
