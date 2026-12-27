@@ -11,6 +11,7 @@ from central.dead_letter import CentralDeadLetterQueue
 from central.outbox import (
     FakeNotificationAdapter,
     NotificationOutboxDispatcher,
+    OutboxConflictError,
     OutboxError,
     OutboxPolicy,
     OutboxPrincipal,
@@ -89,6 +90,58 @@ class GatewayDeadLetterTests(unittest.TestCase):
 
     def tearDown(self):
         self.temp.cleanup()
+
+    def test_invalid_messages_are_quarantined_without_losing_provenance(self):
+        items = self.service.inspect_dead_letters(OPERATOR_TOKEN)["items"]
+        self.assertEqual(items[0]["event_id"], "event-1")
+        self.assertEqual(items[0]["sequence"], 1)
+        original = self.store.replay(TENANT, DEVICE)
+        self.assertEqual([(row["event_id"], row["sequence"]) for row in original], [("event-1", 1)])
+
+    def test_dlq_payload_redaction_excludes_sensitive_fields(self):
+        result = self.service.inspect_dead_letters(OPERATOR_TOKEN)
+        serialized = json.dumps(result, sort_keys=True)
+        for forbidden in ("canonical_json", "storage_fault", "fault_code", "physiological", "payload"):
+            self.assertNotIn(forbidden, serialized)
+
+    def test_dlq_inspection_and_replay_are_authorized_and_audited(self):
+        self.service.inspect_dead_letters(OPERATOR_TOKEN)
+        self.service.replay_dead_letter(
+            OPERATOR_TOKEN, "event-1", reason_code="operator_review",
+            idempotency_key="audit-replay-0001",
+        )
+        with sqlite3.connect(self.store.path) as db:
+            actions = [row[0] for row in db.execute(
+                "SELECT action FROM security_audit WHERE tenant_id=? ORDER BY id", (TENANT,)
+            ).fetchall()]
+        self.assertIn("dead_letter_inspect", actions)
+        self.assertIn("dead_letter_replay", actions)
+        with self.assertRaises(PermissionError):
+            self.service.inspect_dead_letters(DEVICE_TOKEN)
+
+    def test_replay_is_idempotent_and_preserves_original_event_id(self):
+        first = self.service.replay_dead_letter(
+            OPERATOR_TOKEN, "event-1", reason_code="operator_review",
+            idempotency_key="replay-preserve-0001",
+        )
+        repeated = self.service.replay_dead_letter(
+            OPERATOR_TOKEN, "event-1", reason_code="operator_review",
+            idempotency_key="replay-preserve-0001",
+        )
+        self.assertTrue(first["replayed"])
+        self.assertTrue(repeated["idempotent_replay"])
+        batch = self.store.claim_delivery_batch(TENANT, jitter_value=0.5)
+        self.assertEqual([row["event_id"] for row in batch], ["event-1"])
+
+    def test_dlq_retention_and_capacity_are_bounded(self):
+        self.assertEqual(self.store.delivery_metrics(TENANT)["quarantined"]["routine"]["events"], 1)
+        self.store.append(TENANT, gateway_event(2), actor_role="device")
+        with self.assertRaises(QueueFullError):
+            self.store.append(TENANT, gateway_event(3), actor_role="device")
+        self.now[0] += 61
+        purged = self.store.purge_expired()
+        self.assertGreaterEqual(purged["dead_letters"], 1)
+        self.assertEqual(self.store.list_quarantined_delivery(TENANT, {DEVICE}), [])
 
     def test_gateway_dlq_inspection_is_scoped_audited_and_payload_free(self):
         result = self.service.inspect_dead_letters(OPERATOR_TOKEN)
@@ -219,7 +272,7 @@ class CentralDeadLetterTests(unittest.TestCase):
                 reason_code="operator_review", idempotency_key="central-replay-0002", now=self.now,
             )
         self.dispatcher.dispatch_once(self.db, FakeNotificationAdapter(("failed",)), now=self.now)
-        with self.assertRaises(Exception):
+        with self.assertRaises(OutboxConflictError):
             self.repo.replay(
                 self.db, self.notification_id, self.operator,
                 reason_code="operator_review", idempotency_key="central-replay-0002", now=self.now,
