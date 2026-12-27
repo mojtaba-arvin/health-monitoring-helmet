@@ -935,6 +935,13 @@ mod tests {
                 rms_residual_m: Some(0.2),
             },
         );
+        candidates[3] = candidate(
+            LocationSource::Wifi,
+            ProviderEvidence::Wifi {
+                geometry_qualified: true,
+                valid_access_points: 3,
+            },
+        );
         let result = select_location(SiteType::Indoor, &candidates, NOW, policy()).unwrap();
         assert_eq!(result.selected_source, LocationSource::Ble);
         assert_eq!(
@@ -1051,6 +1058,7 @@ mod tests {
 
         let mut simulated_policy = policy();
         simulated_policy.allow_simulated = false;
+        simulated_policy.unknown_evidence_class = EvidenceClass::Unknown;
         let mut simulated = candidates[0];
         simulated.estimate.evidence_class = EvidenceClass::Simulated;
         let rejected =
