@@ -218,13 +218,35 @@ def create_app(
                 result = service.ingest(token, _json_body(environ))
                 status = HTTPStatus.OK if result["duplicate"] else HTTPStatus.CREATED
                 return _respond(start_response, status, result)
+            if method == "GET" and path == "/v1/dead-letters":
+                query = parse_qs(str(environ.get("QUERY_STRING", "")))
+                values = query.get("limit", ["50"])
+                if len(values) != 1 or not values[0].isdigit() or not 1 <= int(values[0]) <= 100:
+                    raise GatewayError("dead-letter limit must be one integer from 1 to 100")
+                return _respond(
+                    start_response, HTTPStatus.OK,
+                    service.inspect_dead_letters(token, limit=int(values[0])),
+                )
+            parts = [part for part in path.split("/") if part]
+            if (
+                method == "POST" and len(parts) == 4
+                and parts[:2] == ["v1", "dead-letters"] and parts[3] == "replay"
+            ):
+                body = _json_body(environ)
+                if set(body) != {"reason_code"}:
+                    raise GatewayError("dead-letter replay requires only reason_code")
+                result = service.replay_dead_letter(
+                    token, parts[2], reason_code=body["reason_code"],
+                    idempotency_key=_required_idempotency_key(environ),
+                )
+                status = HTTPStatus.ACCEPTED if result["replayed"] else HTTPStatus.OK
+                return _respond(start_response, status, result)
             if method == "POST" and path == "/v1/sensor-windows":
                 result = service.ingest_sensor_window(
                     token, _json_body(environ, max_bytes=MAX_SENSOR_WINDOW_BODY_BYTES)
                 )
                 status = HTTPStatus.OK if result["duplicate"] else HTTPStatus.CREATED
                 return _respond(start_response, status, result)
-            parts = [part for part in path.split("/") if part]
             if len(parts) == 4 and parts[:2] == ["v1", "devices"] and parts[3] == "state" and method == "GET":
                 return _respond(start_response, HTTPStatus.OK, service.state(token, parts[2]))
             if len(parts) == 4 and parts[:2] == ["v1", "devices"] and parts[3] == "replay" and method == "GET":
