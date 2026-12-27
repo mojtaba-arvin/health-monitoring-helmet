@@ -11,15 +11,28 @@ except ModuleNotFoundError:
     sync_playwright = None
 
 from central.incidents import IncidentAuthorizationError
-from e2e.support.simulated_helmet import (
-    DEVICE_ID,
-    OPERATOR_TOKEN,
-    RESPONDER_ID,
-    RESPONDER_TOKEN,
-    SITE_ID,
-    TENANT_ID,
-    SimulatedHelmetScenario,
-)
+try:
+    from e2e.support.simulated_helmet import (
+        DEVICE_ID,
+        OPERATOR_TOKEN,
+        RESPONDER_ID,
+        RESPONDER_TOKEN,
+        SITE_ID,
+        TENANT_ID,
+        SimulatedHelmetScenario,
+    )
+except ModuleNotFoundError as error:
+    if error.name not in {"e2e", "e2e.support"}:
+        raise
+    from support.simulated_helmet import (
+        DEVICE_ID,
+        OPERATOR_TOKEN,
+        RESPONDER_ID,
+        RESPONDER_TOKEN,
+        SITE_ID,
+        TENANT_ID,
+        SimulatedHelmetScenario,
+    )
 
 
 class SimulatedWorkerIncidentE2ETests(unittest.TestCase):
