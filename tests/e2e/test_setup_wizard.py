@@ -81,6 +81,17 @@ class FirstRunSetupE2ETests(unittest.TestCase):
                 self.assertEqual(response.status, 200)
                 self.assertEqual(page.locator("html").get_attribute("lang"), "en")
                 self.assertEqual(page.locator("html").get_attribute("dir"), "ltr")
+                page.locator("#locale-selector").select_option("fa")
+                page.wait_for_function(
+                    "() => document.documentElement.lang === 'fa' && document.documentElement.dir === 'rtl'",
+                    timeout=10000,
+                )
+                self.assertEqual(page.locator("h1").inner_text(), "راه‌اندازی اولیه")
+                page.locator("#locale-selector").select_option("en")
+                page.wait_for_function(
+                    "() => document.documentElement.lang === 'en' && document.documentElement.dir === 'ltr'",
+                    timeout=10000,
+                )
 
                 page.locator("#operator-token").fill(OPERATOR_TOKEN)
                 page.locator("#load-catalog").click()
