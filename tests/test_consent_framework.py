@@ -33,7 +33,7 @@ def make_record(**overrides: Any) -> ConsentRecord:
         "purpose": "human_health_measurement",
         "scope": ["device:helmet-01"],
         "recipients": ["gateway", "central"],
-        "effective_at": 900.0,
+        "effective_at": 1000.0,
         "expires_at": 2000.0,
         "revoked_at": None,
     }
@@ -89,9 +89,10 @@ class ConsentFrameworkTests(unittest.TestCase):
 
     def test_revocation_prevents_future_transmission_and_triggers_defined_workflow(self) -> None:
         callbacks: list[ConsentRecord] = []
+        clock = [1000.0]
         registry = ConsentRegistry(
             Path(self.temporary.name) / "revocation.sqlite3",
-            clock=lambda: 1100.0,
+            clock=lambda: clock[0],
             on_revoke=callbacks.append,
         )
         record = make_record()
@@ -108,7 +109,8 @@ class ConsentFrameworkTests(unittest.TestCase):
         )
         self.assertTrue(before.allowed)
 
-        revoked = registry.revoke(record.consent_id, subject_ref=record.subject_ref, revoked_at=1100.0)
+        clock[0] = 1100.0
+        revoked = registry.revoke(record.consent_id, subject_ref=record.subject_ref)
         after = enforcer.authorize(
             data_class="human_health_measurement",
             subject_ref=record.subject_ref,
