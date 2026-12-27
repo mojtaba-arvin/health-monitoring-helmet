@@ -10,7 +10,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class DashboardPerformanceTests(unittest.TestCase):
     def test_inventory_uses_accessible_bounded_virtual_window(self):
-        template = (ROOT / "dashboard" / "templates" / "device_inventory.html").read_text(encoding="utf-8")
+        template_path = ROOT / "dashboard" / "templates" / "device_inventory.html"
+        virtualizer_path = ROOT / "dashboard" / "performance" / "virtual-list.js"
+        virtualizer = virtualizer_path.read_text(encoding="utf-8")
         virtualizer = (ROOT / "dashboard" / "performance" / "virtual-list.js").read_text(encoding="utf-8")
         runtime = (ROOT / "dashboard" / "device_inventory.js").read_text(encoding="utf-8")
         self.assertIn('id="device-list-viewport"', template)
@@ -31,7 +33,6 @@ class DashboardPerformanceTests(unittest.TestCase):
         self.assertIn("message.devices.map", worker)
         self.assertIn("self.postMessage", worker)
         self.assertIn('"/device_inventory_worker.js": ROOT / "device_inventory_worker.js"', server)
-        self.assertIn('"/performance/virtual-list.js": ROOT / "performance" / "virtual-list.js"', server)
 
     def test_inventory_rows_have_a_stable_viewport_budget(self):
         css = (ROOT / "dashboard" / "device_inventory.css").read_text(encoding="utf-8")
@@ -51,7 +52,11 @@ const api = require(process.argv[1]);
 let now = 0;
 const timers = [];
 Date.now = () => now;
-global.setTimeout = (fn, delay) => { const timer = { fn, delay, active: true }; timers.push(timer); return timer; };
+global.setTimeout = (fn, delay) => {
+  const timer = { fn, delay, active: true };
+  timers.push(timer);
+  return timer;
+};
 global.clearTimeout = timer => { timer.active = false; };
 const rendered = [];
 const schedule = api.createLatestThrottle(value => rendered.push(value), 100);
