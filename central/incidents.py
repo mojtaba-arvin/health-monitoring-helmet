@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from api.cursors import decode_cursor, encode_cursor
+from .dead_letter import CentralDeadLetterQueue
 from gateway.authorization import AuthorizationPolicy
 from .outbox import (
     NotificationOutboxDispatcher, OutboxAuthorizationError, OutboxConflictError,
