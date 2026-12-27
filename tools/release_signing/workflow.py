@@ -759,11 +759,14 @@ def _verify_inventory_provenance(
     root: Path,
     manifest: Mapping[str, Any],
     provenance: Mapping[str, Any],
-    policy: SigningPolicy,
 ) -> None:
     statement_path, _ = _confined_file(root, str(provenance.get("statement", "")))
     if digest_file(statement_path) != provenance.get("digest"):
         raise ValueError("provenance statement digest mismatch")
+    try:
+        statement = json.loads(statement_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ValueError("provenance statement is not valid JSON") from error
     sboms = [item for item in manifest["artifacts"] if item["kind"] == "sbom"]
     if len(sboms) != 1:
         raise ValueError("release-signing inventory must declare exactly one SBOM")
@@ -773,12 +776,11 @@ def _verify_inventory_provenance(
         if item["kind"] != "provenance"
     ]
     verify_provenance(
-        statement_path,
+        statement,
         expected_source_sha=str(manifest["source_sha"]),
         expected_sbom_digest=sboms[0]["digest"],
         expected_toolchain=provenance["toolchain"],
         expected_artifacts=expected_artifacts,
-        policy=policy,
     )
 
 
@@ -813,7 +815,7 @@ def verify_signing_inventory(
     )
     verify_manifest_signatures(manifest, manifest_root=root, policy=policy, cosign_client=client)
     provenance = _validate_inventory_identity(manifest, identity, issuer, policy)
-    _verify_inventory_provenance(root, manifest, provenance, policy)
+    _verify_inventory_provenance(root, manifest, provenance)
     dispositions = manifest.get("profile_dispositions", [])
     if not isinstance(dispositions, list):
         raise ValueError("release-signing profile_dispositions must be a list")
