@@ -51,7 +51,7 @@ void main() {
 
     await tester.tap(find.text('Pairing'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Simulate pairing'));
+    await tester.tap(find.text('Pair assigned helmet'));
     await tester.pumpAndSettle();
 
     expect(
