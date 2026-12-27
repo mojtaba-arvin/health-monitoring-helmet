@@ -5,6 +5,7 @@ import hmac
 import hashlib
 import ipaddress
 import json
+import logging
 import mimetypes
 import os
 import signal
@@ -19,6 +20,8 @@ from urllib.parse import parse_qs, urlsplit
 from typing import Any, Callable
 from wsgiref.simple_server import make_server
 
+from observability.logging import bind_log_context, log_event
+from observability.tracing import extract_trace_context
 from gateway.http import (
     _check_origin,
     _require_session_csrf,
@@ -83,8 +86,6 @@ ASSETS = {
     "/setup_wizard.js": ROOT / "setup_wizard" / "setup_wizard.js",
     "/setup_wizard.css": ROOT / "setup_wizard" / "setup_wizard.css",
     "/device_inventory.js": ROOT / "device_inventory.js",
-    "/device_inventory_worker.js": ROOT / "device_inventory_worker.js",
-    "/performance/virtual-list.js": ROOT / "performance" / "virtual-list.js",
     "/device_inventory.css": ROOT / "device_inventory.css",
     "/diagnostics.js": ROOT / "diagnostics.js",
     "/maintenance.js": ROOT / "maintenance.js",
@@ -2516,7 +2517,46 @@ def create_app(
             )
         return gateway_app(environ, start_response)
 
-    return app
+    def structured_app(environ: dict[str, Any], start_response: Callable):
+        trace = extract_trace_context({"traceparent": environ.get("HTTP_TRACEPARENT")})
+        trace_id = trace.context.trace_id if trace.context is not None else None
+        with bind_log_context(
+            correlation_id=trace_id,
+            trace_id=trace_id,
+            origin="dashboard",
+        ):
+            response_status: dict[str, int] = {}
+
+            def capture_start_response(status: str, headers: list[tuple[str, str]], exc_info=None):
+                try:
+                    response_status["status_code"] = int(status.split(" ", 1)[0])
+                except (TypeError, ValueError):
+                    response_status["status_code"] = 500
+                if exc_info is None:
+                    return start_response(status, headers)
+                return start_response(status, headers, exc_info)
+
+            result = app(environ, capture_start_response)
+            status_code = response_status.get("status_code", 500)
+            request_path = str(environ.get("PATH_INFO", ""))
+            if request_path.startswith("/v1/") or request_path in {
+                "/", "/device-inventory", "/device-diagnostics", "/responder/",
+            }:
+                log_event(
+                    logging.getLogger(__name__), logging.INFO if status_code < 500 else logging.WARNING,
+                    service="dashboard", component="dashboard.server",
+                    event="api.request.completed" if request_path.startswith("/v1/") else "web.request.completed",
+                    message="Dashboard request completed",
+                    attributes={
+                        "operation": "http_request",
+                        "outcome": "completed" if status_code < 500 else "error",
+                        "status_code": status_code,
+                    },
+                    origin="dashboard",
+                )
+            return result
+
+    return structured_app
 
 
 def service_from_environment() -> GatewayService:
