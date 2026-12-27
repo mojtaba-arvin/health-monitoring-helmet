@@ -6,9 +6,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-GATEWAY_REF = "3a4c433942f0f35d253efb3114a7ec351d3f075b"
-PREVIOUS_GATEWAY_REF = "e9920a81af2ca57e0843c494c9241bceb9ee852c"
-CHILD_READONLY_QUALIFICATION_SHA256 = "de42eda46d2ed89b2b6ee68fdf2e41fe6ed60f535401ab9b8e0ba9a5cefee45e"
+GATEWAY_REF = "1adf15e1a814099b07c9430b4a83ce0162de8e26"
+PREVIOUS_GATEWAY_REF = "3a4c433942f0f35d253efb3114a7ec351d3f075b"
+CHILD_QUALIFICATION_SHA256 = "5f1dcd6fdb872fb0354a200d72ffa7b2a1381db67556764c701661d023c23c43"
 TEMPLATE_UPDATE_QUALIFICATION_SHA256 = "fdab09df4ef4a93e2258876fe7ff3bce6d8e63c4e36f57cac358a070b5a0c0de"
 
 
@@ -23,24 +23,27 @@ class BootstrapManifestProvenanceTests(unittest.TestCase):
         managed = manifest["desired_state"]["managed_paths"]
 
         self.assertEqual(gateway["commit"], GATEWAY_REF)
-        self.assertEqual(gateway["skill_version"], "0.2.0")
+        self.assertEqual(gateway["skill_version"], "0.4.0")
         self.assertEqual(child["status"], "INSTALLED_QUALIFIED")
         self.assertEqual(child["source_commit"], GATEWAY_REF)
-        self.assertEqual(child["skill_version"], "0.2.0")
-        self.assertEqual(child["qualification_attestation_sha256"], CHILD_READONLY_QUALIFICATION_SHA256)
+        self.assertEqual(child["skill_version"], "0.4.0")
+        self.assertEqual(child["qualification_attestation_sha256"], CHILD_QUALIFICATION_SHA256)
 
         self.assertEqual(instance["status"], "GATEWAY_INSTANCE_QUALIFIED")
         self.assertEqual(instance["gateway_ref"], GATEWAY_REF)
-        self.assertEqual(instance["gateway_skill_version"], "0.2.0")
+        self.assertEqual(instance["gateway_skill_version"], "0.4.0")
         self.assertEqual(instance["previous_gateway_ref"], PREVIOUS_GATEWAY_REF)
-        self.assertEqual(instance["previous_gateway_skill_version"], "0.1.0-dev.14")
+        self.assertEqual(instance["previous_gateway_skill_version"], "0.2.0")
         self.assertEqual(instance["target_repository_id"], 1468247139)
-        self.assertEqual(instance["attestation_sha256"], CHILD_READONLY_QUALIFICATION_SHA256)
-        self.assertEqual(instance["permissions"], {"contents": "read", "metadata": "read"})
-        self.assertEqual(instance["qualification_issue_number"], 11666)
+        self.assertEqual(instance["attestation_sha256"], CHILD_QUALIFICATION_SHA256)
+        self.assertEqual(instance["permissions"], {
+            "administration": "read", "contents": "write", "issues": "read",
+            "metadata": "read", "pull_requests": "read", "workflows": "write",
+        })
+        self.assertEqual(instance["qualification_issue_number"], 17779)
         self.assertEqual(
             instance["qualification_request_id"],
-            "gh022-bootstrap-v027-healthmonitoringhelmet-child-readonly-20261221-01",
+            "hmh-gh021-qualify-20261227-03",
         )
         self.assertEqual(template["attestation_sha256"], TEMPLATE_UPDATE_QUALIFICATION_SHA256)
         self.assertEqual(template["qualification_issue_number"], 11579)
