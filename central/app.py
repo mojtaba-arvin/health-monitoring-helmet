@@ -3,12 +3,17 @@ from __future__ import annotations
 
 import json
 import math
+import secrets
 import sqlite3
 from typing import Any, Callable
 from urllib.parse import parse_qs
 
 from api.cursors import CursorError, CursorExpiredError, decode_cursor, encode_cursor
 from api.versioning import resolve_public_route, with_response_headers
+from observability.tracing import (
+    TraceContext, extract_trace_context, start_span, trace_context_from_span, tracing_from_environment,
+    validate_event_trace_contexts,
+)
 from .service import CentralService
 from .streaming_http import StreamCapacityError, accepts_gzip, stream_headers, stream_request
 from .incidents import (
@@ -74,6 +79,10 @@ def _read_json_body(environ: dict[str, Any], max_body_bytes: int) -> dict[str, A
 def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES, incident_manager: IncidentManager | None = None, allowed_browser_origins: frozenset[str] = frozenset(), stream_batch_window_seconds: float = 0.0, stream_batch_max_events: int = 16, stream_gzip_enabled: bool = False, stream_max_events: int = 1000, stream_max_duration_seconds: float = 25.0):
     if type(max_body_bytes) is not int or not 1024 <= max_body_bytes <= 4 * 1024 * 1024:
         raise ValueError("max_body_bytes must be between 1024 and 4 MiB")
+    try:
+        tracer = tracing_from_environment("central").get_tracer("health-monitoring-helmet.central")
+    except RuntimeError:
+        tracer = None
     if (
         isinstance(stream_batch_window_seconds, bool)
         or not isinstance(stream_batch_window_seconds, (int, float))
@@ -489,7 +498,16 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                                           parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)))
                 except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
                     return _response(start_response, "400 Bad Request", {"error": "invalid_json"})
-                result = service.ingest_envelope(certificate, envelope, raw_size=len(raw))
+                trace = extract_trace_context({"traceparent": environ.get("HTTP_TRACEPARENT")})
+                request_trace_id = trace.context.trace_id if trace.context is not None else None
+                with start_span(
+                    tracer, "central.event_batch_ingest",
+                    traceparent=environ.get("HTTP_TRACEPARENT"),
+                    attributes={"operation.name": "event_batch_ingest", "transport": "https"},
+                ):
+                    result = service.ingest_envelope(
+                        certificate, envelope, raw_size=len(raw), request_trace_id=request_trace_id,
+                    )
                 if incident_manager is not None:
                     site = service.site(certificate)
                     try:

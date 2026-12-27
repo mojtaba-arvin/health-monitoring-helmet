@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
 import json
 import re
 import sys
@@ -30,6 +31,36 @@ def _path_parameters(path: str) -> list[dict[str, Any]]:
     ]
 
 
+def _traceparent_parameter() -> dict[str, Any]:
+    """Describe the optional W3C trace context request header."""
+    return {
+        "name": "traceparent",
+        "in": "header",
+        "required": False,
+        "description": "Optional W3C Trace Context 1.1 parent. Invalid or absent values do not block ingestion.",
+        "schema": {
+            "type": "string",
+            "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$",
+            "maxLength": 55,
+        },
+    }
+
+
+def _idempotency_parameter(route: RouteContract) -> dict[str, Any]:
+    """Describe the required idempotency key for non-repeatable operations."""
+    return {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": True,
+        "schema": {
+            "type": "string",
+            "minLength": route.idempotency_key_min_length,
+            "maxLength": 128,
+        },
+        "description": "Stable client-generated key for safe retries of this non-repeatable operation.",
+    }
+
+
 def _operation(route: RouteContract) -> dict[str, Any]:
     parameters = _path_parameters(route.canonical_path)
     if route.pagination:
@@ -48,14 +79,10 @@ def _operation(route: RouteContract) -> dict[str, Any]:
                 "schema": {"type": "integer", "minimum": 1, "maximum": 200, "default": 100},
             },
         ])
+    if route.operation_id in {"ingestGatewayEvent", "ingestSensorWindow", "ingestCentralEvent"}:
+        parameters.append(_traceparent_parameter())
     if route.idempotency_required:
-        parameters.append({
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": True,
-            "schema": {"type": "string", "minLength": route.idempotency_key_min_length, "maxLength": 128},
-            "description": "Stable client-generated key for safe retries of this non-repeatable operation.",
-        })
+        parameters.append(_idempotency_parameter(route))
 
     operation: dict[str, Any] = {
         "operationId": route.operation_id,
@@ -132,6 +159,34 @@ def build_spec(service: str) -> dict[str, Any]:
         if method in item:
             raise ValueError(f"duplicate route contract: {service} {route.method} {route.path}")
         item[method] = _operation(route)
+    schemas = deepcopy(SCHEMAS)
+    if service == "central":
+        schemas["EventIngest"]["properties"]["trace_contexts"] = {
+            "type": "array",
+            "maxItems": 100,
+            "items": {"$ref": "#/components/schemas/TraceContextReference"},
+            "description": "Internal per-event correlation metadata; never part of the firmware telemetry payload.",
+        }
+        schemas["ReplayPage"]["properties"]["trace_contexts"] = {
+            "type": "object",
+            "description": "Internal event_id-to-trace_id correlation metadata; excluded from each event payload.",
+            "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+        }
+        schemas["EventStream"]["description"] = (
+            "Server-sent event stream; media type text/event-stream. "
+            "Each data envelope carries trace_id only in its metadata object, "
+            "never in the versioned telemetry event object."
+        )
+        schemas["TraceContextReference"] = {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["event_id", "trace_id"],
+            "properties": {
+                "event_id": {"type": "string", "maxLength": 128},
+                "trace_id": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+            },
+        }
+
     return {
         "openapi": "3.1.0",
         "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
@@ -150,7 +205,7 @@ def build_spec(service: str) -> dict[str, Any]:
                 "BearerAuth": {"type": "http", "scheme": "bearer"},
                 "MutualTLS": {"type": "mutualTLS"},
             },
-            "schemas": SCHEMAS,
+            "schemas": schemas,
         },
     }
 

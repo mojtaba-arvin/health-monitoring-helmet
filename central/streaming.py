@@ -17,6 +17,9 @@ def _event_frame(page: dict[str, Any], event: dict[str, Any]) -> bytes:
             "tenant_id": page["tenant_id"],
             "site_id": page["site_id"],
             "event": {**event, "human_data": False},
+            "metadata": {
+                "trace_id": page.get("trace_contexts", {}).get(event["event_id"]),
+            } if page.get("trace_contexts", {}).get(event["event_id"]) else {},
         },
         sort_keys=True, separators=(",", ":"), allow_nan=False,
     )

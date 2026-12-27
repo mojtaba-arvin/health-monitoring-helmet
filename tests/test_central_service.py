@@ -123,7 +123,7 @@ class CentralServiceTests(unittest.TestCase):
 
     def test_storage_failure_never_returns_a_durable_ack(self):
         original = self.store.ingest_batch
-        def fail_before_commit(site, events):
+        def fail_before_commit(site, events, *, trace_ids=None):
             raise CentralStorageError("simulated disk failure")
         self.store.ingest_batch = fail_before_commit
         try:
@@ -214,7 +214,7 @@ class CentralServiceTests(unittest.TestCase):
             """)
         migrated = CentralStore(path, retention_seconds=3600, tombstone_retention_seconds=7200)
         with sqlite3.connect(path) as db:
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 3)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 4)
             columns = {row[1] for row in db.execute("PRAGMA table_info(site_gateways)")}
             event_indexes = {row[1] for row in db.execute("PRAGMA index_list(events)")}
             tombstone_indexes = {row[1] for row in db.execute("PRAGMA index_list(device_tombstones)")}
