@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping
 
+from observability.tracing import extract_trace_context
+
 
 class GatewayError(ValueError):
     """A rejected gateway operation."""
@@ -97,7 +99,7 @@ class Event:
 class SQLiteStore:
     """Durable event store with explicit event and tombstone retention lifetimes."""
 
-    SCHEMA_VERSION = 13
+    SCHEMA_VERSION = 14
 
     def __init__(
         self,
@@ -162,7 +164,7 @@ class SQLiteStore:
                     )
                 for table in sorted(legacy):
                     db.execute(f"DROP TABLE {table}")
-            elif version not in {0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, self.SCHEMA_VERSION}:
+            elif version not in {0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, self.SCHEMA_VERSION}:
                 raise GatewayError(f"unsupported gateway database schema version: {version}")
 
             db.executescript("""
@@ -555,6 +557,14 @@ class SQLiteStore:
                 "UPDATE delivery_outbox SET quarantined_at=enqueued_at "
                 "WHERE status='quarantined' AND quarantined_at IS NULL"
             )
+            for table in ("events", "sensor_windows"):
+                columns = {
+                    row[1] for row in db.execute(f"PRAGMA table_info({table})").fetchall()
+                }
+                if "trace_id" not in columns:
+                    db.execute(f"ALTER TABLE {table} ADD COLUMN trace_id TEXT")
+                if "traceparent" not in columns:
+                    db.execute(f"ALTER TABLE {table} ADD COLUMN traceparent TEXT")
             db.execute(f"PRAGMA user_version={self.SCHEMA_VERSION}")
 
     def consume_rate_limit(
@@ -869,8 +879,20 @@ class SQLiteStore:
                 db.rollback()
                 raise
 
-    def append(self, tenant_id: str, event: Event, *, actor_role: str) -> tuple[dict[str, Any], bool]:
+    def append(self, tenant_id: str, event: Event, *, actor_role: str, trace_id: str | None = None, traceparent: str | None = None) -> tuple[dict[str, Any], bool]:
         """Commit before acknowledgement; identical event-ID retries are idempotent."""
+        if traceparent is not None:
+            parsed_trace = extract_trace_context({"traceparent": traceparent})
+            if parsed_trace.status != "valid" or (
+                trace_id is not None and parsed_trace.context.trace_id != trace_id
+            ):
+                raise GatewayError("traceparent is invalid or does not match trace_id")
+            trace_id = parsed_trace.context.trace_id
+        if trace_id is not None and (
+            not isinstance(trace_id, str) or not re.fullmatch(r"[0-9a-f]{32}", trace_id)
+            or trace_id == "0" * 32
+        ):
+            raise GatewayError("trace_id must be a non-zero W3C trace identifier")
         received_at = self._clock()
         canonical = json.dumps(event.as_dict(), sort_keys=True, separators=(",", ":"), ensure_ascii=True)
         with closing(self._connect()) as db:
@@ -885,7 +907,7 @@ class SQLiteStore:
                     raise DeviceDeletedError("device scope is tombstoned; explicit reprovisioning is required")
 
                 existing = db.execute("""
-                    SELECT canonical_json, received_at, commit_marker_at
+                    SELECT canonical_json, received_at, commit_marker_at, trace_id, traceparent
                     FROM events WHERE tenant_id=? AND event_id=?
                 """, (tenant_id, event.event_id)).fetchone()
                 if existing is not None:
@@ -939,12 +961,12 @@ class SQLiteStore:
                     INSERT INTO events (
                         tenant_id, event_id, device_id, sequence, device_timestamp_ms,
                         received_at, commit_marker_at, state, fault_code, source_class,
-                        human_data, canonical_json
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+                        human_data, canonical_json, trace_id, traceparent
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
                 """, (
                     tenant_id, event.event_id, event.device_id, event.sequence,
                     event.device_timestamp_ms, received_at, commit_marker_at, event.state,
-                    event.fault_code, event.source_class, canonical,
+                    event.fault_code, event.source_class, canonical, trace_id, traceparent,
                 ))
                 if self.delivery_policy is not None:
                     db.execute("""
@@ -977,9 +999,22 @@ class SQLiteStore:
                 raise
 
     def append_sensor_window(
-        self, tenant_id: str, window: Mapping[str, Any], *, actor_role: str
+        self, tenant_id: str, window: Mapping[str, Any], *, actor_role: str,
+        trace_id: str | None = None, traceparent: str | None = None,
     ) -> tuple[dict[str, Any], bool]:
         """Durably accept one validated sensor window; retries are idempotent."""
+        if traceparent is not None:
+            parsed_trace = extract_trace_context({"traceparent": traceparent})
+            if parsed_trace.status != "valid" or (
+                trace_id is not None and parsed_trace.context.trace_id != trace_id
+            ):
+                raise GatewayError("traceparent is invalid or does not match trace_id")
+            trace_id = parsed_trace.context.trace_id
+        if trace_id is not None and (
+            not isinstance(trace_id, str) or not re.fullmatch(r"[0-9a-f]{32}", trace_id)
+            or trace_id == "0" * 32
+        ):
+            raise GatewayError("trace_id must be a non-zero W3C trace identifier")
         received_at = self._clock()
         canonical = json.dumps(
             window, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False
@@ -999,7 +1034,7 @@ class SQLiteStore:
                 if tombstone is not None:
                     raise DeviceDeletedError("device scope is tombstoned; explicit reprovisioning is required")
                 existing = db.execute("""
-                    SELECT canonical_json, received_at, commit_marker_at
+                    SELECT canonical_json, received_at, commit_marker_at, trace_id, traceparent
                     FROM sensor_windows WHERE tenant_id=? AND event_id=?
                 """, (tenant_id, event_id)).fetchone()
                 if existing is not None:
@@ -1030,11 +1065,11 @@ class SQLiteStore:
                 db.execute("""
                     INSERT INTO sensor_windows(
                         tenant_id, event_id, device_id, boot_id, sequence, received_at,
-                        commit_marker_at, source_class, human_data, canonical_json
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+                        commit_marker_at, source_class, human_data, canonical_json, trace_id, traceparent
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
                 """, (
                     tenant_id, event_id, device_id, boot_id, sequence, received_at,
-                    commit_marker_at, window["source_class"], canonical,
+                    commit_marker_at, window["source_class"], canonical, trace_id, traceparent,
                 ))
                 db.execute("""
                     UPDATE sensor_device_cursors
@@ -1178,7 +1213,7 @@ class SQLiteStore:
             db.execute("BEGIN IMMEDIATE")
             try:
                 rows = db.execute("""
-                    SELECT o.event_id, o.attempts, e.canonical_json
+                    SELECT o.event_id, o.attempts, e.canonical_json, e.trace_id, e.traceparent
                     FROM delivery_outbox o JOIN events e
                       ON e.tenant_id=o.tenant_id AND e.event_id=o.event_id
                     WHERE o.tenant_id=? AND o.status='pending' AND o.next_attempt_at <= ?
@@ -1197,7 +1232,12 @@ class SQLiteStore:
                         UPDATE delivery_outbox SET attempts=?, last_attempt_at=?, next_attempt_at=?
                         WHERE tenant_id=? AND event_id=? AND status='pending'
                     """, (attempts, now, now + delay, tenant_id, row["event_id"]))
-                    result.append(json.loads(row["canonical_json"]))
+                    event = json.loads(row["canonical_json"])
+                    if row["trace_id"] is not None:
+                        event["trace_id"] = row["trace_id"]
+                    if row["traceparent"] is not None:
+                        event["_traceparent"] = row["traceparent"]
+                    result.append(event)
                 db.commit()
                 return result
             except Exception:

@@ -1502,7 +1502,19 @@
     "/api/v1/events": {
       "post": {
         "operationId": "ingestGatewayEvent",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "traceparent",
+            "in": "header",
+            "required": false,
+            "description": "Optional W3C Trace Context 1.1 parent. Invalid or absent values do not block ingestion.",
+            "schema": {
+              "type": "string",
+              "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$",
+              "maxLength": 55
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -1643,7 +1655,19 @@
     "/api/v1/sensor-windows": {
       "post": {
         "operationId": "ingestSensorWindow",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "traceparent",
+            "in": "header",
+            "required": false,
+            "description": "Optional W3C Trace Context 1.1 parent. Invalid or absent values do not block ingestion.",
+            "schema": {
+              "type": "string",
+              "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$",
+              "maxLength": 55
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {

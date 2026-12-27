@@ -12,6 +12,7 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler
 from gateway.delivery import BatchOutcome, DeliveryEngine
 from gateway.store import DeliveryPolicy, Event, GatewayError, SQLiteStore
 from gateway.transport_https import HttpsTransportConfig, HttpsUpstreamTransport
+from observability.tracing import TraceContext, extract_trace_context
 
 TENANT = "synthetic-lab"
 DEVICE = "bench-device-01"
@@ -149,6 +150,25 @@ class HttpsTransportTests(unittest.TestCase):
                 max_request_bytes=4096,
                 max_response_bytes=2048,
             )
+
+    def test_https_adapter_forwards_trace_context_outside_unchanged_event_payload(self):
+        parent = TraceContext("a" * 32, "b" * 16, "01")
+        payload = event()
+        payload["trace_id"] = parent.trace_id
+        payload["_traceparent"] = parent.traceparent
+        result = self.transport.send_batch(TENANT, [payload])
+        self.assertEqual(result.durable_accepted, frozenset({"event-1"}))
+        envelope = json.loads(self.opener.request.data.decode("ascii"))
+        self.assertEqual(envelope["events"], [event()])
+        self.assertEqual(envelope["trace_contexts"], [{
+            "event_id": "event-1", "trace_id": parent.trace_id,
+        }])
+        self.assertNotIn("trace_id", envelope["events"][0])
+        forwarded = self.opener.request.get_header("Traceparent")
+        parsed = extract_trace_context({"traceparent": forwarded})
+        self.assertEqual(parsed.status, "valid")
+        self.assertEqual(parsed.context.trace_id, parent.trace_id)
+        self.assertNotEqual(parsed.context.span_id, parent.span_id)
 
     def test_https_adapter_rejects_tenant_scope_mismatch(self):
         with self.assertRaises(GatewayError):
