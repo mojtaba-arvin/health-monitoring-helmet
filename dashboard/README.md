@@ -176,3 +176,8 @@ Endpoints:
 - `DELETE /v1/trace-packages/{package_id}`
 
 This path creates replayable software evidence only. It does not establish physiology, scientific or clinical validity, safety, calibration, hardware support, HIL, or physical acceptance; it does not install or execute drivers.
+
+
+## First-run setup
+
+Open `/setup-wizard` from the main Dashboard to create a local ephemeral simulation workspace or enter an existing site reference as unverified metadata. Load the versioned profile catalog with the local operator token, select an eligible software-only sensor profile, choose automatic or manual generic transport simulation, and start a deterministic preview. The site reference remains in browser memory and is never sent to the server; no site, tenant, Gateway, profile, or device record is created. The flow does not probe hardware or activate firmware. See [First-run Dashboard setup](../docs/product/first-run-setup.md) for the API, privacy, localization, and evidence boundaries.
