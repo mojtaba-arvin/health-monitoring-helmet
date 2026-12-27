@@ -6,6 +6,7 @@ from dataclasses import dataclass
 import hmac
 import re
 import sqlite3
+import time
 import uuid
 from typing import Any, Iterator, Protocol
 
@@ -27,6 +28,8 @@ class OutboxPolicy:
     max_delivery_attempts: int = 3
     max_manual_replays: int = 3
     claim_lease_seconds: int = 30
+    max_entries: int = 10000
+    retention_seconds: int = 2_592_000
 
     def __post_init__(self) -> None:
         if type(self.max_delivery_attempts) is not int or not 1 <= self.max_delivery_attempts <= 10:
@@ -35,6 +38,10 @@ class OutboxPolicy:
             raise ValueError("outbox manual replay limit must be between 0 and 10")
         if type(self.claim_lease_seconds) is not int or not 5 <= self.claim_lease_seconds <= 300:
             raise ValueError("outbox claim lease must be between 5 and 300 seconds")
+        if type(self.max_entries) is not int or not 1 <= self.max_entries <= 100_000:
+            raise ValueError("outbox capacity must be between 1 and 100000 entries per tenant")
+        if type(self.retention_seconds) is not int or self.retention_seconds <= 0:
+            raise ValueError("outbox terminal-record retention must be explicitly positive")
 
 
 @dataclass(frozen=True)
@@ -175,6 +182,28 @@ class OutboxRepository:
              reason_code, idempotency_key, occurred_at),
         )
 
+    def _purge_expired(self, db: sqlite3.Connection, now: float) -> int:
+        cutoff = now - self.policy.retention_seconds
+        rows = db.execute(
+            "SELECT id FROM notification_outbox WHERE status IN "
+            "('accepted','sent','delivered','failed','unknown','acknowledged','dead_letter') "
+            "AND updated_at<=?",
+            (cutoff,),
+        ).fetchall()
+        if not rows:
+            return 0
+        ids = [int(row["id"]) for row in rows]
+        placeholders = ",".join("?" for _ in ids)
+        db.execute(
+            f"DELETE FROM notification_delivery_audit WHERE notification_id IN ({placeholders})",
+            tuple(ids),
+        )
+        db.execute(
+            f"DELETE FROM notification_outbox WHERE id IN ({placeholders})",
+            tuple(ids),
+        )
+        return len(ids)
+
     def enqueue(
         self,
         db: sqlite3.Connection,
@@ -205,8 +234,26 @@ class OutboxRepository:
         ).fetchone()
         if incident_scope is None or incident_scope["tenant_id"] != tenant_id or incident_scope["site_id"] != site_id:
             raise OutboxAuthorizationError("outbox metadata does not match the authoritative incident scope")
+        self._purge_expired(db, now)
+        existing = db.execute(
+            "SELECT id, incident_id, site_id, notification_type, recipient_role, recipient_subject_id "
+            "FROM notification_outbox WHERE tenant_id=? AND dedupe_key=?",
+            (tenant_id, dedupe_key),
+        ).fetchone()
+        expected = (incident_id, site_id, notification_type, recipient_role, recipient_subject_id)
+        if existing is not None:
+            actual = (existing["incident_id"], existing["site_id"], existing["notification_type"],
+                      existing["recipient_role"], existing["recipient_subject_id"])
+            if expected != actual:
+                raise OutboxConflictError("dedupe key was reused for a different notification")
+            return int(existing["id"])
+        count = int(db.execute(
+            "SELECT COUNT(*) FROM notification_outbox WHERE tenant_id=?", (tenant_id,)
+        ).fetchone()[0])
+        if count >= self.policy.max_entries:
+            raise OutboxError("notification outbox capacity is exhausted for this tenant")
         cursor = db.execute(
-            "INSERT OR IGNORE INTO notification_outbox "
+            "INSERT INTO notification_outbox "
             "(incident_id, tenant_id, site_id, notification_type, recipient_role, recipient_subject_id, "
             "status, attempts, next_attempt_at, created_at, updated_at, dedupe_key, provider_idempotency_key) "
             "VALUES (?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?, ?, ?, ?)",
@@ -214,23 +261,16 @@ class OutboxRepository:
              recipient_subject_id, now, now, now, dedupe_key, uuid.uuid4().hex),
         )
         row = db.execute(
-            "SELECT id, incident_id, site_id, notification_type, recipient_role, recipient_subject_id, "
-            "provider_idempotency_key, attempts, replay_count "
-            "FROM notification_outbox WHERE tenant_id=? AND dedupe_key=?",
+            "SELECT id, attempts, replay_count FROM notification_outbox WHERE tenant_id=? AND dedupe_key=?",
             (tenant_id, dedupe_key),
         ).fetchone()
-        if row is None:
+        if row is None or cursor.rowcount != 1:
             raise OutboxError("notification enqueue did not persist")
-        expected = (incident_id, site_id, notification_type, recipient_role, recipient_subject_id)
-        actual = (row["incident_id"], row["site_id"], row["notification_type"], row["recipient_role"], row["recipient_subject_id"])
-        if expected != actual:
-            raise OutboxConflictError("dedupe key was reused for a different notification")
-        if cursor.rowcount:
-            self._audit(
-                db, int(row["id"]), action="enqueued", outcome="pending",
-                attempt=int(row["attempts"]), replay_count=int(row["replay_count"]),
-                reason_code="incident_notification_created", occurred_at=now,
-            )
+        self._audit(
+            db, int(row["id"]), action="enqueued", outcome="pending",
+            attempt=int(row["attempts"]), replay_count=int(row["replay_count"]),
+            reason_code="incident_notification_created", occurred_at=now,
+        )
         return int(row["id"])
 
     def claim_due(self, db: sqlite3.Connection, *, now: float, limit: int = 50) -> list[dict[str, Any]]:
@@ -238,6 +278,7 @@ class OutboxRepository:
             raise OutboxError("outbox claim page size is outside the supported bound")
         claimed: list[dict[str, Any]] = []
         with _write_transaction(db):
+            self._purge_expired(db, now)
             expired = db.execute(
                 "SELECT id, attempts, replay_count FROM notification_outbox "
                 "WHERE status='processing' AND claimed_until<=? AND attempts>=?",
@@ -314,6 +355,7 @@ class OutboxRepository:
             "adapter_failure" if error_code else None
         )
         with _write_transaction(db):
+            self._purge_expired(db, now)
             row = db.execute(
                 "SELECT attempts, status, claim_token, replay_count FROM notification_outbox WHERE id=?",
                 (notification_id,),
@@ -349,7 +391,11 @@ class OutboxRepository:
         elif "operator" not in principal.roles and "responder" not in principal.roles:
             raise OutboxAuthorizationError("notification role denied")
 
-    def history(self, db: sqlite3.Connection, incident_id: str, principal: OutboxPrincipal) -> list[dict[str, Any]]:
+    def history(
+        self, db: sqlite3.Connection, incident_id: str, principal: OutboxPrincipal, *, now: float | None = None
+    ) -> list[dict[str, Any]]:
+        with _write_transaction(db):
+            self._purge_expired(db, time.time() if now is None else now)
         rows = db.execute(
             "SELECT id, incident_id, tenant_id, site_id, notification_type, recipient_role, "
             "recipient_subject_id, status, attempts, replay_count, last_outcome, created_at, updated_at "
@@ -382,6 +428,22 @@ class OutboxRepository:
         ).fetchall()
         return [dict(row) for row in rows]
 
+    def record_dead_letter_inspection(
+        self, db: sqlite3.Connection, rows: list[dict[str, Any]], principal: OutboxPrincipal, *, now: float
+    ) -> None:
+        dead_letters = [row for row in rows if row.get("status") == "dead_letter"]
+        if not dead_letters:
+            return
+        with _write_transaction(db):
+            for row in dead_letters:
+                self._authorize(principal, row, operator_only=True)
+                self._audit(
+                    db, int(row["id"]), action="inspected", actor_subject_id=principal.subject_id,
+                    outcome="dead_letter", attempt=int(row["attempts"]),
+                    replay_count=int(row["replay_count"]),
+                    reason_code="operator_dead_letter_inspection", occurred_at=now,
+                )
+
     def replay(
         self,
         db: sqlite3.Connection,
@@ -397,6 +459,7 @@ class OutboxRepository:
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{7,127}", idempotency_key):
             raise OutboxError("replay idempotency key is invalid")
         with _write_transaction(db):
+            self._purge_expired(db, now)
             row = db.execute(
                 "SELECT * FROM notification_outbox WHERE id=?",
                 (notification_id,),
