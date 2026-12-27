@@ -82,7 +82,8 @@ class IncidentManager:
     def __init__(self, path: str | Path, principals: Mapping[str, IncidentPrincipal], *,
                  acknowledgement_deadline_seconds: int = 60, max_delivery_attempts: int = 3,
                  clock=time.time, worker_identity_manager: Any | None = None,
-                 retention_seconds: int = 2_592_000) -> None:
+                 retention_seconds: int = 2_592_000,
+                 max_notification_outbox_entries: int = 10_000) -> None:
         if type(acknowledgement_deadline_seconds) is not int or acknowledgement_deadline_seconds <= 0:
             raise IncidentError("acknowledgement deadline must be positive")
         if type(max_delivery_attempts) is not int or not 1 <= max_delivery_attempts <= 10:
@@ -91,12 +92,19 @@ class IncidentManager:
         self.acknowledgement_deadline_seconds = acknowledgement_deadline_seconds
         if type(retention_seconds) is not int or retention_seconds <= 0:
             raise IncidentError("worker retention must be positive")
+        if type(max_notification_outbox_entries) is not int or not 1 <= max_notification_outbox_entries <= 100_000:
+            raise IncidentError("notification outbox capacity must be between 1 and 100000 entries per tenant")
         self.max_delivery_attempts = max_delivery_attempts
         self._clock = clock
         self._worker_identity_manager = worker_identity_manager
         self._worker_authorization = AuthorizationPolicy()
-        self._outbox = OutboxRepository(OutboxPolicy(max_delivery_attempts=max_delivery_attempts))
+        self._outbox = OutboxRepository(OutboxPolicy(
+            max_delivery_attempts=max_delivery_attempts,
+            max_entries=max_notification_outbox_entries,
+            retention_seconds=retention_seconds,
+        ))
         self._outbox_dispatcher = NotificationOutboxDispatcher(self._outbox)
+        self.dead_letter_queue = CentralDeadLetterQueue(self)
         self.retention_seconds = retention_seconds
         self._principals = {
             hashlib.sha256(token.encode("utf-8")).hexdigest(): principal
@@ -879,10 +887,26 @@ class IncidentManager:
                 roles=principal.roles, subject_id=principal.subject_id or "operator",
             )
             try:
-                rows = self._outbox.history(db, incident_id, outbox_principal)
+                rows = self._outbox.history(db, incident_id, outbox_principal, now=float(self._clock()))
+                if "operator" in principal.roles:
+                    self._outbox.record_dead_letter_inspection(
+                        db, rows, outbox_principal, now=float(self._clock())
+                    )
             except OutboxAuthorizationError as exc:
                 raise IncidentAuthorizationError("incident notification scope denied") from exc
             return [{**row, "channel": row["notification_type"].split(".", 1)[1] if row["notification_type"].startswith("legacy.") else "in_app"} for row in rows]
+
+    def inspect_dead_letters(self, token: str, incident_id: str) -> list[dict[str, Any]]:
+        return self.dead_letter_queue.inspect(token, incident_id)
+
+    def replay_dead_letter(
+        self, token: str, incident_id: str, notification_id: int, *,
+        reason_code: str, idempotency_key: str,
+    ) -> dict[str, Any]:
+        return self.dead_letter_queue.replay(
+            token, incident_id, notification_id,
+            reason_code=reason_code, idempotency_key=idempotency_key,
+        )
 
     def dispatch_notifications(self, adapter: Any, *, limit: int = 50) -> dict[str, int]:
         if type(limit) is not int or not 1 <= limit <= 100:
