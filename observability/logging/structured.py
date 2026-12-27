@@ -5,10 +5,6 @@ Python logging; callers may opt into the bounded local JSONL handler.
 """
 from __future__ import annotations
 
-from contextlib import contextmanager
-from contextvars import ContextVar
-from dataclasses import dataclass
-from datetime import datetime, timezone
 import hashlib
 import json
 import logging
@@ -16,6 +12,10 @@ from pathlib import Path
 import re
 import secrets
 import threading
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Any, Callable, Iterator, Mapping, TypeVar
 
 _SCHEMA_VERSION = 1
