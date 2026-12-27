@@ -118,17 +118,24 @@ class StructuredLoggingTests(unittest.TestCase):
     def test_error_codes_link_to_the_canonical_rust_taxonomy(self):
         source = ERROR_TAXONOMY.read_text(encoding="utf-8")
         stable_codes = set(re.findall(r'=>\s*"([a-z][a-z0-9_-]*(?:\.[a-z][a-z0-9_-]*)+)"', source))
-        self.assertIn("network.timeout", stable_codes)
-        record = build_log_record(
-            service="central",
-            component="central.service",
-            event="telemetry.batch.failed",
-            level=logging.ERROR,
-            message="Central storage operation failed",
-            error_code="network.timeout",
-        )
-        self.assertIn(record["error_code"], stable_codes)
-        self.validate(record)
+        for code in (
+            "network.timeout",
+            "network.unavailable",
+            "validation.schema_invalid",
+            "authorization.denied",
+        ):
+            with self.subTest(error_code=code):
+                self.assertIn(code, stable_codes)
+                record = build_log_record(
+                    service="central",
+                    component="central.service",
+                    event="telemetry.batch.failed",
+                    level=logging.ERROR,
+                    message="Central storage operation failed",
+                    error_code=code,
+                )
+                self.assertIn(record["error_code"], stable_codes)
+                self.validate(record)
 
     def test_secrets_and_sensitive_health_payloads_are_redacted(self):
         record = build_log_record(
