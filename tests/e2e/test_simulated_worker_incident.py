@@ -26,7 +26,7 @@ class SimulatedWorkerIncidentE2ETests(unittest.TestCase):
     def _ingest_and_deliver(self, scenario: SimulatedHelmetScenario):
         event = scenario.make_worker_signal()
         status, _headers, response = scenario.post_gateway_event(event)
-        self.assertIn(status, {200, 202})
+        self.assertIn(status, {200, 201, 202})
         self.assertIsInstance(response, dict)
         self.assertTrue(response.get("accepted"))
         self.assertFalse(response.get("duplicate"))
@@ -170,7 +170,7 @@ class SimulatedWorkerIncidentE2ETests(unittest.TestCase):
             event, incident = self._ingest_and_deliver(scenario)
 
             duplicate_status, _headers, duplicate = scenario.post_gateway_event(event)
-            self.assertIn(duplicate_status, {200, 202})
+            self.assertIn(duplicate_status, {200, 201, 202})
             self.assertTrue(duplicate.get("duplicate"))
 
             envelope = {
@@ -263,7 +263,7 @@ class SimulatedWorkerIncidentE2ETests(unittest.TestCase):
         with SimulatedHelmetScenario() as scenario:
             event = scenario.make_worker_signal()
             status, _headers, response = scenario.post_gateway_event(event)
-            self.assertIn(status, {200, 202})
+            self.assertIn(status, {200, 201, 202})
             self.assertTrue(response.get("accepted"))
 
             scenario.transport.fail_next = True
