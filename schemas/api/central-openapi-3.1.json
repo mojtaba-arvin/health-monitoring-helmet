@@ -184,6 +184,14 @@
           },
           "source_class": {
             "type": "string"
+          },
+          "trace_contexts": {
+            "description": "Internal per-event correlation metadata; never part of the firmware telemetry payload.",
+            "items": {
+              "$ref": "#/components/schemas/TraceContextReference"
+            },
+            "maxItems": 100,
+            "type": "array"
           }
         },
         "required": [
@@ -193,7 +201,7 @@
         "type": "object"
       },
       "EventStream": {
-        "description": "Server-sent event stream; media type text/event-stream.",
+        "description": "Server-sent event stream; media type text/event-stream. Each data envelope carries trace_id only in its metadata object, never in the versioned telemetry event object.",
         "type": "string"
       },
       "Incident": {
@@ -398,6 +406,14 @@
               "string",
               "null"
             ]
+          },
+          "trace_contexts": {
+            "additionalProperties": {
+              "pattern": "^[0-9a-f]{32}$",
+              "type": "string"
+            },
+            "description": "Internal event_id-to-trace_id correlation metadata; excluded from each event payload.",
+            "type": "object"
           }
         },
         "type": "object"
@@ -541,6 +557,24 @@
       },
       "SupportRequestCreate": {
         "additionalProperties": true,
+        "type": "object"
+      },
+      "TraceContextReference": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "maxLength": 128,
+            "type": "string"
+          },
+          "trace_id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "trace_id"
+        ],
         "type": "object"
       },
       "User": {
@@ -786,7 +820,19 @@
     "/api/v1/events": {
       "post": {
         "operationId": "ingestCentralEvent",
-        "parameters": [],
+        "parameters": [
+          {
+            "description": "Optional W3C Trace Context 1.1 parent. Invalid or absent values do not block ingestion.",
+            "in": "header",
+            "name": "traceparent",
+            "required": false,
+            "schema": {
+              "maxLength": 55,
+              "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {

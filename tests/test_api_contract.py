@@ -48,7 +48,8 @@ class ApiContractTests(unittest.TestCase):
                     if ref:
                         self.assertIn(ref.removeprefix("#/components/schemas/"), spec["components"]["schemas"])
             self.assertEqual(len(operation_ids), len(set(operation_ids)))
-            self.assertEqual(set(spec["components"]["schemas"]), set(SCHEMAS))
+            expected_schemas = set(SCHEMAS) | ({"TraceContextReference"} if service == "central" else set())
+            self.assertEqual(set(spec["components"]["schemas"]), expected_schemas)
 
     def test_openapi_output_is_deterministic(self):
         self.assertEqual(render_spec("gateway"), render_spec("gateway"))
