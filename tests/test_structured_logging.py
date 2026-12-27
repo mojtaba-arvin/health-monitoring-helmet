@@ -15,6 +15,7 @@ import jsonschema
 
 from central.service import CentralService
 from central.store import CentralStore
+from dashboard.server import create_app as create_dashboard_app
 from gateway.http import create_app
 from gateway.service import GatewayService, Principal
 from gateway.store import SQLiteStore
@@ -238,7 +239,7 @@ class StructuredLoggingTests(unittest.TestCase):
 
         captures = {}
         loggers = {}
-        for name in ("gateway.http", "central.service", "sim.gateway_client"):
+        for name in ("gateway.http", "central.service", "sim.gateway_client", "dashboard.server"):
             logger = logging.getLogger(name)
             capture = Capture()
             logger.addHandler(capture)
@@ -295,6 +296,24 @@ class StructuredLoggingTests(unittest.TestCase):
 
                 b"".join(app(environ, start_response))
                 self.assertEqual(response["status"], 201)
+
+                dashboard_app = create_dashboard_app(gateway)
+                dashboard_environ = {
+                    "REQUEST_METHOD": "GET",
+                    "PATH_INFO": "/",
+                    "QUERY_STRING": "",
+                    "CONTENT_TYPE": "application/json",
+                    "CONTENT_LENGTH": "0",
+                    "wsgi.input": io.BytesIO(b""),
+                    "REMOTE_ADDR": "127.0.0.1",
+                }
+                dashboard_response = {}
+
+                def dashboard_start_response(status, headers):
+                    dashboard_response["status"] = int(status.split(" ", 1)[0])
+
+                b"".join(dashboard_app(dashboard_environ, dashboard_start_response))
+                self.assertEqual(dashboard_response["status"], 200)
 
                 central_store = CentralStore(
                     root / "central.sqlite3",
@@ -364,13 +383,17 @@ class StructuredLoggingTests(unittest.TestCase):
             gateway_records = captures["gateway.http"].records
             central_records = captures["central.service"].records
             simulator_records = captures["sim.gateway_client"].records
+            dashboard_records = captures["dashboard.server"].records
             self.assertTrue(gateway_records)
             self.assertTrue(central_records)
+            self.assertTrue(dashboard_records)
+            self.assertEqual(dashboard_records[0]["event"], "web.request.completed")
+            self.assertEqual(dashboard_records[0]["service"], "dashboard")
             self.assertEqual(
                 [record["event"] for record in simulator_records],
                 ["telemetry.send.started", "telemetry.send.accepted"],
             )
-            for record in gateway_records + central_records + simulator_records:
+            for record in gateway_records + central_records + simulator_records + dashboard_records:
                 self.validate(record)
             self.assertEqual(gateway_records[0]["origin"], "gateway")
             self.assertEqual(central_records[0]["origin"], "central")
