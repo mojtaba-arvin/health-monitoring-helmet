@@ -514,15 +514,19 @@ class FeatureFlagService:
         if not isinstance(actor, FeatureFlagActor):
             raise FeatureFlagAuthorizationError("an authenticated feature-flag actor is required")
         if context is None:
+            self._authorize(actor, "evaluate_flag", FeatureFlagScope(actor.tenant_id))
             return FeatureFlagDecision(flag_id, False, "MISSING_CONTEXT", 0)
         if isinstance(context, dict):
             try:
                 context = FeatureFlagScope.from_dict(context)
             except FeatureFlagValidationError:
+                self._authorize(actor, "evaluate_flag", FeatureFlagScope(actor.tenant_id))
                 return FeatureFlagDecision(flag_id, False, "INVALID_CONTEXT", 0)
         if not isinstance(context, FeatureFlagScope):
+            self._authorize(actor, "evaluate_flag", FeatureFlagScope(actor.tenant_id))
             return FeatureFlagDecision(flag_id, False, "INVALID_CONTEXT", 0)
         if actor.tenant_id != context.tenant_id:
+            self._authorize(actor, "evaluate_flag", FeatureFlagScope(actor.tenant_id))
             return FeatureFlagDecision(flag_id, False, "TENANT_MISMATCH", 0)
         self._authorize(actor, "evaluate_flag", context)
         return self._decision(flag_id, context, self.registry.get_flag(flag_id))
