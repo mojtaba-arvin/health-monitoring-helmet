@@ -37,6 +37,8 @@ ROUTES: tuple[RouteContract, ...] = (
     RouteContract("gateway", "DELETE", "/v1/users/{user_id}", "disableUser", "Disable a scoped user identity", ("Identity",), "bearer", response_schema="ActionResult", rate_limit_scope="tenant-user"),
     RouteContract("gateway", "POST", "/v1/events", "ingestGatewayEvent", "Ingest a device event", ("Telemetry",), "bearer", "EventIngest", "IngestReceipt", rate_limit_scope="tenant-user-device"),
     RouteContract("gateway", "POST", "/v1/sensor-windows", "ingestSensorWindow", "Ingest a sensor window", ("Telemetry",), "bearer", "SensorWindowIngest", "SensorWindowReceipt", rate_limit_scope="tenant-user-device"),
+    RouteContract("gateway", "GET", "/v1/dead-letters", "inspectGatewayDeadLetters", "Inspect quarantined delivery metadata", ("Dead Letters",), "bearer", response_schema="DeadLetterPage", rate_limit_scope="tenant-user"),
+    RouteContract("gateway", "POST", "/v1/dead-letters/{event_id}/replay", "replayGatewayDeadLetter", "Replay one quarantined delivery", ("Dead Letters",), "bearer", "DeadLetterReplay", "DeadLetterReplayResult", idempotency_required=True, idempotency_key_min_length=8, rate_limit_scope="tenant-user"),
     RouteContract("gateway", "GET", "/v1/devices/{device_id}/state", "readDeviceState", "Read device operational state", ("Devices",), "bearer", response_schema="DeviceState", rate_limit_scope="tenant-user-device"),
     RouteContract("gateway", "GET", "/v1/devices/{device_id}/replay", "replayDeviceEvents", "Replay device events", ("Devices",), "bearer", response_schema="ReplayPage", pagination=True, rate_limit_scope="tenant-user-device"),
     RouteContract("gateway", "GET", "/v1/devices/{device_id}/sensor-replay", "replaySensorWindows", "Replay sensor windows", ("Devices",), "bearer", response_schema="SensorReplayPage", pagination=True, rate_limit_scope="tenant-user-device"),
@@ -135,6 +137,40 @@ SCHEMAS: dict[str, dict[str, object]] = {
     },
     "IngestReceipt": {"type": "object", "properties": {"accepted": {"type": "boolean"}, "duplicate": {"type": "boolean"}}, "additionalProperties": True},
     "SensorWindowReceipt": {"type": "object", "properties": {"accepted": {"type": "boolean"}, "duplicate": {"type": "boolean"}}, "additionalProperties": True},
+    "DeadLetterItem": {
+        "type": "object",
+        "properties": {
+            "event_id": {"type": "string"}, "device_id": {"type": "string"},
+            "sequence": {"type": "integer"}, "state": {"type": "string"},
+            "priority": {"type": "string", "enum": ["priority", "routine"]},
+            "reason_code": {"type": ["string", "null"]}, "attempts": {"type": "integer"},
+            "manual_replays": {"type": "integer"}, "enqueued_at": {"type": "number"},
+            "quarantined_at": {"type": "number"}
+        },
+        "required": ["event_id", "device_id", "sequence", "state", "priority", "reason_code", "attempts", "manual_replays", "enqueued_at", "quarantined_at"],
+        "additionalProperties": False
+    },
+    "DeadLetterPage": {
+        "type": "object",
+        "properties": {"items": {"type": "array", "items": {"$ref": "#/components/schemas/DeadLetterItem"}}, "count": {"type": "integer"}},
+        "required": ["items", "count"],
+        "additionalProperties": False
+    },
+    "DeadLetterReplay": {
+        "type": "object",
+        "properties": {"reason_code": {"type": "string", "pattern": "^[a-z][a-z0-9_.:-]{0,63}$"}},
+        "required": ["reason_code"],
+        "additionalProperties": False
+    },
+    "DeadLetterReplayResult": {
+        "type": "object",
+        "properties": {
+            "event_id": {"type": "string"}, "replayed": {"type": "boolean"},
+            "idempotent_replay": {"type": "boolean"}, "manual_replays": {"type": ["integer", "null"]}
+        },
+        "required": ["event_id", "replayed", "idempotent_replay", "manual_replays"],
+        "additionalProperties": False
+    },
     "DeviceState": {"type": "object", "additionalProperties": True},
     "ReplayPage": {"type": "object", "properties": {"events": {"type": "array", "items": {"type": "object"}}, "next_cursor": {"type": ["string", "null"]}}, "additionalProperties": True},
     "SensorReplayPage": {"type": "object", "properties": {"windows": {"type": "array", "items": {"type": "object"}}, "next_cursor": {"type": ["string", "null"]}}, "additionalProperties": True},
