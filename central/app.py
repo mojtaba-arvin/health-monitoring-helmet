@@ -197,6 +197,7 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                         return _response(
                             start_response, "200 OK",
                             {
+                                "device_id": scope["device_id"],
                                 "device_label": "Assigned helmet",
                                 "state": state,
                                 "detail": detail,
