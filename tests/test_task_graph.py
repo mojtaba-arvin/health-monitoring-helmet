@@ -1426,7 +1426,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
-        for issue_number in (890, 910, 911, 913, 917, 918, 937, 943, 961, 962, 963, 974, 975, 976, 1039, 1055, 1099, 1167, 1183, 1195, 1197, 1198, 1199, 1200):
+        for issue_number in (890, 910, 911, 913, 917, 918, 937, 943, 961, 962, 963, 974, 975, 976, 1011, 1039, 1055, 1099, 1167, 1183, 1195, 1197, 1198, 1199, 1200):
             with self.subTest(issue=issue_number):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
 
@@ -1510,6 +1510,7 @@ class TaskGraphTests(unittest.TestCase):
             946: (946, "266a5e5a9d283486ce48a56ac52bc5dbd05e0bcf"),
             965: (1251, "60dbfd547fb8981b6c2945452974d2d87270ba57"),
             1023: (1344, "9aecf710b858d78d89981d3665b64a3a61883e37"),
+            1011: (1430, "81bead94c1ff8786f2b2a652bc9b1c26f79f64c1"),
             1405: (1409, "ff66cd65496eec166d0b17cb8689776820eb9497"),
         }
         for issue_number, (pr_number, merge_sha) in expected.items():
