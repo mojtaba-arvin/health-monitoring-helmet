@@ -55,8 +55,9 @@
       }
 
       const fragment = list.ownerDocument.createDocumentFragment();
-      if (indexes.length && indexes[0] > 0) fragment.append(spacer(indexes[0] * rowHeight));
+      let cursor = 0;
       for (const index of indexes) {
+        if (index > cursor) fragment.append(spacer((index - cursor) * rowHeight));
         const row = renderRow(items[index], index);
         if (!row || row.tagName !== "LI") {
           throw new TypeError("Virtual list renderer must return an LI element.");
@@ -65,9 +66,9 @@
         row.setAttribute("aria-posinset", String(index + 1));
         row.setAttribute("aria-setsize", String(items.length));
         fragment.append(row);
+        cursor = index + 1;
       }
-      const last = indexes.length ? indexes[indexes.length - 1] + 1 : 0;
-      if (last < items.length) fragment.append(spacer((items.length - last) * rowHeight));
+      if (cursor < items.length) fragment.append(spacer((items.length - cursor) * rowHeight));
       list.replaceChildren(fragment);
     }
 
