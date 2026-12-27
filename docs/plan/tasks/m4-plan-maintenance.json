@@ -445,7 +445,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Adapter and regression tests are on fix/issue-1447 with PR #1448 open; add the plan record, run exact-head T1/Docs, then merge.",
+      "next_action": "Implementation is on ci/issue-1447 with PR #1456 open; run exact-head T1/Docs, merge, then verify Branch name enforcement on main.",
       "external_prerequisites": [],
       "parent_issue": 896
     }
