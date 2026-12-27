@@ -79,7 +79,10 @@ class ConsentRecord:
         }
         if set(value) != expected:
             raise ConsentValidationError("consent record has unknown or missing fields")
-        if type(value["schema_version"]) is not int or value["schema_version"] != CONSENT_SCHEMA_VERSION:
+        if (
+            type(value["schema_version"]) is not int
+            or value["schema_version"] != CONSENT_SCHEMA_VERSION
+        ):
             raise ConsentValidationError("consent schema version is unsupported")
         consent_id = value["consent_id"]
         subject_ref = value["subject_ref"]
@@ -97,22 +100,34 @@ class ConsentRecord:
         recipients = value["recipients"]
         if (
             not isinstance(scope, list) or not scope
-            or any(not isinstance(item, str) or not SAFE_REFERENCE.fullmatch(item) for item in scope)
+            or any(
+                not isinstance(item, str) or not SAFE_REFERENCE.fullmatch(item)
+                for item in scope
+            )
             or len(set(scope)) != len(scope)
         ):
-            raise ConsentValidationError("scope must be a non-empty list of unique opaque references")
+            raise ConsentValidationError(
+                "scope must be a non-empty list of unique opaque references"
+            )
         if (
             not isinstance(recipients, list) or not recipients
-            or any(not isinstance(item, str) or item not in CONSENT_RECIPIENTS for item in recipients)
+            or any(
+                not isinstance(item, str) or item not in CONSENT_RECIPIENTS
+                for item in recipients
+            )
             or len(set(recipients)) != len(recipients)
         ):
-            raise ConsentValidationError("recipients must be a non-empty list of unique allow-listed services")
+            raise ConsentValidationError(
+                "recipients must be a non-empty list of unique allow-listed services"
+            )
         effective_at = _timestamp(value["effective_at"], "effective_at")
         expires_at = _timestamp(value["expires_at"], "expires_at")
         if expires_at <= effective_at:
             raise ConsentValidationError("expires_at must be later than effective_at")
         revoked_at_value = value["revoked_at"]
-        revoked_at = None if revoked_at_value is None else _timestamp(revoked_at_value, "revoked_at")
+        revoked_at = (
+            None if revoked_at_value is None else _timestamp(revoked_at_value, "revoked_at")
+        )
         if revoked_at is not None and revoked_at < effective_at:
             raise ConsentValidationError("revoked_at cannot precede effective_at")
         return cls(
@@ -159,7 +174,10 @@ class ConsentPolicy:
     retention_policy_approved: bool = False
 
     def __post_init__(self) -> None:
-        if not isinstance(self.policy_version, str) or not SAFE_REFERENCE.fullmatch(self.policy_version):
+        if (
+            not isinstance(self.policy_version, str)
+            or not SAFE_REFERENCE.fullmatch(self.policy_version)
+        ):
             raise ConsentValidationError("policy_version must be a bounded version identifier")
         for name in (
             "alert_only_mode", "human_data_enabled", "ethics_approval",
