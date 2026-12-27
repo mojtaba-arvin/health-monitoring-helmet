@@ -225,7 +225,25 @@ fn main() {
         .unwrap_or_else(|| "null".to_owned());
 
     println!(
-        "{{\"schema_version\":1,\"profile_id\":\"{}\",\"profile_revision\":{},\"profile_sha256\":\"{}\",\"source_sha\":\"{}\",\"device_count\":{},\"iterations_per_device\":{},\"evaluations\":{},\"elapsed_ns\":{},\"throughput_per_sec\":{:.3},\"p50_ns\":{},\"p95_ns\":{},\"p99_ns\":{},\"peak_rss_kib\":{},\"p0_delivery_never_drop\":true,\"noncritical_overflow_coalesce\":true,\"checksum\":{}}}",
+        concat!(
+            "{{\"schema_version\":1,",
+            "\"profile_id\":\"{}\",",
+            "\"profile_revision\":{},",
+            "\"profile_sha256\":\"{}\",",
+            "\"source_sha\":\"{}\",",
+            "\"device_count\":{},",
+            "\"iterations_per_device\":{},",
+            "\"evaluations\":{},",
+            "\"elapsed_ns\":{},",
+            "\"throughput_per_sec\":{:.3},",
+            "\"p50_ns\":{},",
+            "\"p95_ns\":{},",
+            "\"p99_ns\":{},",
+            "\"peak_rss_kib\":{},",
+            "\"p0_delivery_never_drop\":true,",
+            "\"noncritical_overflow_coalesce\":true,",
+            "\"checksum\":{}}}"
+        ),
         profile_id,
         profile_revision,
         profile_sha256,
