@@ -168,8 +168,10 @@ class SimulatedHelmetScenario:
     hardware_required = False
     external_dependencies: tuple[str, ...] = ()
 
-    def __init__(self):
+    def __init__(self, *, start_browser_surfaces: bool = False):
         self.temp = tempfile.TemporaryDirectory(prefix="helmet-simulated-e2e-")
+        self.central_origin = CENTRAL_ORIGIN
+        self.dashboard_origin = DASHBOARD_ORIGIN
         self.root = Path(self.temp.name)
         self._closed = False
         self._previous_env = {
@@ -251,7 +253,8 @@ class SimulatedHelmetScenario:
         self.notification_outbox = NotificationOutbox(self.incidents)
         self.notification_adapter = FakeNotificationAdapter()
 
-        self._start_local_browser_surfaces()
+        if start_browser_surfaces:
+            self._start_local_browser_surfaces()
 
     def _start_local_browser_surfaces(self) -> None:
         cert = self.root / "central-test.crt"
