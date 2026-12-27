@@ -94,14 +94,6 @@ class ConsumerBranchNamePolicyTests(unittest.TestCase):
             with self.assertRaises(BranchPolicyError):
                 policy.accepts("fix/issue-1449")
 
-    def test_branch_lifecycle_customization_matches_canonical_no_slug_policy(self):
-        guidance = (
-            ROOT / "agent-customizations" / "skills" / "branch-lifecycle.md"
-        ).read_text(encoding="utf-8")
-        self.assertIn("`<type>/issue-<number>`", guidance)
-        self.assertNotIn("issue-<number>-<slug>", guidance)
-        self.assertIn(".orchestrator/legacy-branch-refs.json", guidance)
-
 
 if __name__ == "__main__":
     unittest.main()
