@@ -13,6 +13,7 @@ from central.outbox import (
     NotificationOutboxDispatcher,
     OutboxConflictError,
     OutboxError,
+    OutboxAuthorizationError,
     OutboxPolicy,
     OutboxPrincipal,
     OutboxRepository,
@@ -295,6 +296,9 @@ class CentralDeadLetterTests(unittest.TestCase):
         self.assertEqual(expired, [])
         # Retention hides the outbox tombstone but never deletes append-only audit history.
         self.assertTrue(self.repo.audit_history(self.db, "incident-1", self.operator))
+        responder = OutboxPrincipal(TENANT, frozenset({"site-a"}), frozenset({"responder"}), "responder-1")
+        with self.assertRaises(OutboxAuthorizationError):
+            self.repo.audit_history(self.db, "incident-1", responder)
         self.db.execute("BEGIN IMMEDIATE")
         self.repo.enqueue(
             self.db, incident_id="incident-2", tenant_id=TENANT, site_id="site-a",
