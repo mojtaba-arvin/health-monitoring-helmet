@@ -272,7 +272,8 @@
         "central/streaming_http.py",
         "central/app.py",
         "tests/test_central_streaming.py",
-        "tests/test_central_streaming_performance.py"
+        "tests/test_central_streaming_performance.py",
+        "tests/test_task_graph.py"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -280,31 +281,38 @@
         "M4-S7-EVENT-ENGINE",
         "M4-S8-LATENCY-OBS",
         "M4-FND-API-EVOLUTION",
-        "M4-S7-CENTRAL-OUTBOX-WIRING"
+        "M4-S7-CENTRAL-OUTBOX-WIRING",
+        "M4-INCIDENT-ROUTING",
+        "M4-LIVE-TELEMETRY-STREAMING",
+        "M4-WORKER-API-AUTH"
       ],
       "acceptance": [
         "test_site_fanout_never_crosses_tenant_or_site_scope",
-        "test_noncritical_batching_has_explicit_window_and_provenance",
-        "test_slow_client_backpressure_keeps_critical_events",
-        "test_optional_compression_preserves_payload_contract",
-        "test_bounded_queues_recover_after_consumer_reconnect"
+        "test_noncritical_events_batch_with_bounded_comment_and_unchanged_payload",
+        "test_critical_events_flush_noncritical_batch_and_bypass_it",
+        "test_slow_client_does_not_block_ingest_and_disconnect_releases_capacity",
+        "test_gzip_requires_local_enablement_and_explicit_client_acceptance",
+        "test_bounded_batch_buffer_recovers_all_events_after_reconnect",
+        "test_versioned_load_fixture_reports_latency_chunks_and_memory"
       ],
       "evidence_required": false,
       "human_gate": false,
       "research": false,
       "parallel_group": "H",
       "issue": 953,
-      "status": "planned",
+      "status": "verified",
       "description": "Optimize the existing self-hosted Central SSE fanout with site-scoped delivery, bounded noncritical batching, optional gzip compression, and slow-client backpressure that preserves critical events. Keep SSE as the server-to-browser transport; do not add a WebSocket listener, permessage-deflate, Redis, or a required external broker. Explicit danger/fault/unavailable/invalid states bypass routine batching; current/stale events may be batched without changing payload provenance.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
-      "agent_executable": true,
-      "execution_readiness": "READY",
+      "agent_executable": false,
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Optimize the existing self-hosted Central SSE fanout with bounded batching, optional gzip, and critical-event-preserving backpressure.",
+      "next_action": "Verified in merged PR #1392 at main commit c1b57c812ae4754fed287a1e8c2932bc72480a04. Exact-head T1 passed in run 51912142316; Central container scan passed in run 51911622373; Main Guard passed on current main in run 52086682416.",
       "external_prerequisites": [],
-      "parent_issue": 903
+      "parent_issue": 903,
+      "completed_by_pr": 1392,
+      "completed_by_sha": "c1b57c812ae4754fed287a1e8c2932bc72480a04"
     },
     {
       "id": "M4-S8-CLIENT-OPT",
