@@ -20,16 +20,16 @@ The first `flutter create` command generates the native Android and iOS runner p
 
 The app starts in **Demo mode** with deterministic synthetic data. Pairing is simulated, alerts are acknowledged locally, the SOS action is explicitly **not sent**, and privacy preferences are held in memory only. No Bluetooth, location, push/SMS provider, health-data source, or external account is contacted.
 
-The current Gateway authorization and Central incident contracts define device, operator, privacy-operator, identity-admin, and responder scopes; they do **not** yet define a worker principal or worker-specific API routes. The app therefore does not reuse operator or responder credentials and does not call operator-only endpoints. Live API integration stays disabled until a worker-scoped server contract is available (tracked by #1167).
+The worker-scoped API and principal are implemented by #1167. The app does not reuse operator or responder credentials and never calls operator-only endpoints. The default `main.dart` composition still starts in Demo mode; a live deployment must inject the existing worker-authenticated `WorkerApiClient` and its worker session provider explicitly.
 
-`WorkerApiClient` is the versioned authenticated transport boundary for that future integration. `WorkerApiRepository` maps worker status, alerts, support requests, and privacy preferences through injected route definitions; no worker route is assumed to exist before #1167 defines the server contract. It accepts only same-origin `/v1/` paths, requires an injected worker access-token provider, sends a Bearer token, and never logs or persists the token or request/response payload. The default Demo repository does not instantiate a token provider or make network requests.
+`WorkerApiClient` accepts only same-origin `/v1/` paths, requires an injected worker access-token provider, sends a Bearer token, and never logs or persists the token or request/response payload. `WorkerApiRepository` maps worker status, alerts, support requests, and privacy preferences through the routes defined in #1167. `WorkerDevicePairingController` obtains the worker ID and single assigned `device_id` from authenticated `/v1/worker/me` and `/v1/worker/device` responses, compares BLE identity with that assignment, and uses the same server-derived context for the authenticated HTTP fallback. API v1 has no worker-scoped WebSocket route, so the app does not substitute an operator/responder stream. The default Demo repository still makes no network requests.
 
 ## Features
 
 - **Status:** assigned-device status and freshness wording without physiological or clinical interpretation.
 - **Alerts:** synthetic alerts with local acknowledgement only.
 - **SOS:** a demo support request action that states clearly that no responder was notified.
-- **Pairing:** a simulated pairing path; no BLE permission or hardware operation is requested.
+- **Pairing:** deterministic simulated BLE, nonsecret assigned-device identity persistence, accessible connection states, and authenticated Worker API HTTP fallback. No native BLE adapter or physical-device acceptance is claimed.
 - **Privacy:** optional diagnostics sharing defaults off; the demo preference is in-memory only.
 
-The worker permission policy is separate from the Responder app and grants only the planned worker capabilities: view assigned-device status, acknowledge a local status, and request support. It does not grant responder assignment, incident closeout, fleet, or operator administration permissions.
+The worker permission policy is separate from the Responder app and grants only four worker capabilities: view assigned-device status, acknowledge a local status, request support, and manage the worker's own privacy preferences. It does not grant responder assignment, incident closeout, fleet, or operator administration permissions.
