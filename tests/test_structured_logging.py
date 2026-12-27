@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import io
+import sqlite3
 import json
 import logging
 from pathlib import Path
@@ -12,6 +14,12 @@ import unittest
 
 import jsonschema
 
+from gateway.http import create_app
+from gateway.service import GatewayService, Principal
+from gateway.store import SQLiteStore
+from central.service import CentralService
+from central.store import CentralStore
+from sim.gateway_client import HttpResponse, SimulatorGatewayClient
 from observability.logging import (
     BoundedJsonlHandler,
     bind_log_context,
@@ -217,6 +225,161 @@ class StructuredLoggingTests(unittest.TestCase):
                 self.assertEqual(record_hash, hashlib.sha256(canonical).hexdigest())
                 previous = record_hash
             self.assertEqual(receipt["last_record_sha256"], previous)
+
+    def test_gateway_central_simulator_and_api_boundaries_emit_schema_valid_records(self):
+        class Capture(logging.Handler):
+            def __init__(self):
+                super().__init__()
+                self.records = []
+
+            def emit(self, record):
+                payload = getattr(record, "structured_log", None)
+                if isinstance(payload, dict):
+                    self.records.append(payload)
+
+        captures = {}
+        loggers = {}
+        for name in ("gateway.http", "central.service", "sim.gateway_client"):
+            logger = logging.getLogger(name)
+            capture = Capture()
+            logger.addHandler(capture)
+            logger.setLevel(logging.INFO)
+            logger.propagate = False
+            captures[name] = capture
+            loggers[name] = logger
+
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                token = "device-secret-" + "d" * 40
+                gateway_store = SQLiteStore(
+                    root / "gateway.sqlite3",
+                    retention_seconds=60,
+                    tombstone_retention_seconds=120,
+                )
+                gateway = GatewayService(
+                    gateway_store,
+                    {
+                        token: Principal(
+                            "local-lab", "device",
+                            frozenset({"operational_telemetry"}),
+                            frozenset({"device-01"}),
+                        )
+                    },
+                )
+                app = create_app(gateway)
+                event = {
+                    "event_id": "event-1",
+                    "device_id": "device-01",
+                    "sequence": 1,
+                    "device_timestamp_ms": 100,
+                    "state": "current",
+                    "fault_code": None,
+                    "source_class": "synthetic",
+                    "human_data": False,
+                }
+                raw = json.dumps(event).encode("utf-8")
+                environ = {
+                    "REQUEST_METHOD": "POST",
+                    "PATH_INFO": "/api/v1/events",
+                    "QUERY_STRING": "",
+                    "CONTENT_TYPE": "application/json",
+                    "CONTENT_LENGTH": str(len(raw)),
+                    "wsgi.input": io.BytesIO(raw),
+                    "REMOTE_ADDR": "127.0.0.1",
+                    "HTTP_AUTHORIZATION": f"Bearer {token}",
+                }
+                response = {}
+
+                def start_response(status, headers):
+                    response["status"] = int(status.split(" ", 1)[0])
+
+                b"".join(app(environ, start_response))
+                self.assertEqual(response["status"], 201)
+
+                central_store = CentralStore(
+                    root / "central.sqlite3",
+                    retention_seconds=3600,
+                    tombstone_retention_seconds=7200,
+                )
+                central = CentralService(central_store)
+                central.register_site_gateway("local-lab", "site-a", "gateway-a", "a" * 64)
+                central.ingest_envelope(
+                    "a" * 64,
+                    {"protocol_version": 1, "tenant_id": "local-lab", "events": [event]},
+                    request_trace_id="c" * 32,
+                )
+
+                sensor_window = {
+                    "schema_version": 1,
+                    "event_id": "sim-window-1",
+                    "device_id": "device-01",
+                    "boot_id": "boot-session-01",
+                    "sequence": 1,
+                    "captured_at_ms": 110,
+                    "profile": {"profile_id": "demo-profile", "revision": 1, "sha256": "a" * 64},
+                    "driver": {"driver_id": "driver.max86141", "version": "1.0.0"},
+                    "configuration_id": 1,
+                    "calibration_id": None,
+                    "modality": "ppg",
+                    "source_class": "synthetic",
+                    "human_data": False,
+                    "quality": {"state": "valid", "reason": None},
+                    "provenance": {
+                        "source_id": "generator-v1",
+                        "source_version": "1.0.0",
+                        "method": "simulation",
+                        "artifact_sha256": "b" * 64,
+                        "reference": "fixture:synthetic-demo-001",
+                    },
+                    "channels": [{
+                        "channel_id": "ppg-ir",
+                        "unit": "adc_count",
+                        "samples": [
+                            {"sequence": 1, "timestamp_ms": 100, "value": 100},
+                            {"sequence": 2, "timestamp_ms": 110, "value": 102},
+                        ],
+                    }],
+                }
+
+                def accepted_transport(url, headers, body, timeout):
+                    submitted = json.loads(body.decode("utf-8"))
+                    return HttpResponse(201, {}, json.dumps({
+                        "accepted": True,
+                        "duplicate": False,
+                        "ack": "durable-commit",
+                        "event_id": submitted["event_id"],
+                        "device_id": submitted["device_id"],
+                        "boot_id": submitted["boot_id"],
+                        "sequence": submitted["sequence"],
+                    }).encode("utf-8"))
+
+                client = SimulatorGatewayClient(
+                    "http://127.0.0.1:8000",
+                    token,
+                    transport=accepted_transport,
+                    sleep=lambda _delay: None,
+                )
+                self.assertTrue(client.send_window(sensor_window).accepted)
+
+            gateway_records = captures["gateway.http"].records
+            central_records = captures["central.service"].records
+            simulator_records = captures["sim.gateway_client"].records
+            self.assertTrue(gateway_records)
+            self.assertTrue(central_records)
+            self.assertEqual(
+                [record["event"] for record in simulator_records],
+                ["telemetry.send.started", "telemetry.send.accepted"],
+            )
+            for record in gateway_records + central_records + simulator_records:
+                self.validate(record)
+            self.assertEqual(gateway_records[0]["origin"], "gateway")
+            self.assertEqual(central_records[0]["origin"], "central")
+            self.assertEqual(simulator_records[0]["origin"], "simulator")
+            self.assertEqual(simulator_records[0]["source_class"], "SIMULATED")
+        finally:
+            for name, logger in loggers.items():
+                logger.removeHandler(captures[name])
 
     def test_local_export_requires_explicit_opt_in_and_never_uses_payloads(self):
         logger = logging.getLogger("test.default")
