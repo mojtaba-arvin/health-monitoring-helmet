@@ -123,7 +123,7 @@ class CentralServiceTests(unittest.TestCase):
 
     def test_storage_failure_never_returns_a_durable_ack(self):
         original = self.store.ingest_batch
-        def fail_before_commit(site, events):
+        def fail_before_commit(site, events, *, trace_ids=None):
             raise CentralStorageError("simulated disk failure")
         self.store.ingest_batch = fail_before_commit
         try:
