@@ -75,8 +75,15 @@ fn main() {
     assert!(elevated_every > 0, "elevated cadence must be nonzero");
     assert!(backpressure_every > 0, "backpressure cadence must be nonzero");
     assert_eq!(source_sha.len(), 40, "source SHA must be a Git commit SHA");
-    assert!(profile_sha256.len() == 64 && profile_sha256.bytes().all(|byte| byte.is_ascii_hexdigit()), "profile SHA must be hexadecimal SHA-256");
-    assert!(source_sha.bytes().all(|byte| byte.is_ascii_hexdigit()), "source SHA must be hexadecimal");
+    assert!(
+        profile_sha256.len() == 64
+            && profile_sha256.bytes().all(|byte| byte.is_ascii_hexdigit()),
+        "profile SHA must be hexadecimal SHA-256"
+    );
+    assert!(
+        source_sha.bytes().all(|byte| byte.is_ascii_hexdigit()),
+        "source SHA must be hexadecimal"
+    );
 
     let channels = [
         ChannelRate {
