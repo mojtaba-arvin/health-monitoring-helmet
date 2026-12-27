@@ -9,7 +9,7 @@ The test covers current, stale, fault, replayed, unavailable-on-failure UI seman
 Run the deterministic Stage 7 flow with:
 
 ```bash
-python -m unittest tests.e2e.test_simulated_worker_incident -v
+python -m unittest discover -s tests/e2e -p 'test_simulated_worker_incident.py' -v
 ```
 
 The scenario composes the real Gateway, Central and Dashboard WSGI applications locally. A synthetic, non-human worker event enters through Gateway `POST /v1/events`, traverses the delivery outbox, and is committed through Central `POST /v1/events` before the incident is assigned and acknowledged in the Responder PWA.
