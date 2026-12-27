@@ -132,7 +132,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implementation is on work/issue-940-execution with PR #1446. The branch was refreshed against main via GH-020; run exact-head T1, verify all applicable checks, then merge through the authorized gate.",
+      "next_action": "Implementation is on fix/issue-940; exact-head T1 and all required CI checks must pass before merge.",
       "external_prerequisites": [],
       "parent_issue": 900
     },
