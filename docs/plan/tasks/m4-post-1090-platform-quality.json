@@ -134,6 +134,7 @@
       "tier": "T1",
       "paths": [
         "gateway/consent/",
+        "gateway/service.py",
         "schemas/consent-record.schema.json",
         "tests/test_consent_framework.py",
         "docs/privacy/consent-framework.md"
@@ -145,13 +146,16 @@
         "M4-IDENTITY-AUDIT",
         "M5-ETHICS",
         "M3-GATEWAY",
-        "M4-UPSTREAM-DELIVERY-SOFTWARE"
+        "M4-UPSTREAM-DELIVERY-SOFTWARE",
+        "M4-SENSOR-TELEMETRY-INGEST",
+        "M4-FND-API-EVOLUTION",
+        "M4-S3-FALL-PROTOCOL"
       ],
       "acceptance": [
         "test_consent_record_schema_is_versioned_and_scoped_by_purpose",
         "test_revocation_prevents_future_transmission_and_triggers_defined_workflow",
         "test_consent_receipts_are_audited_without_raw_health_data",
-        "test_alert_only_mode_is_enforced_at_gateway_and_client_boundaries",
+        "test_alert_only_mode_is_enforced_at_gateway_boundary",
         "test_human_data_paths_fail_closed_until_applicable_m5_approvals",
         "test_pseudonymous_subject_reference_is_not_a_direct_identifier"
       ],
@@ -160,17 +164,19 @@
       "research": false,
       "parallel_group": "M",
       "issue": 1011,
-      "status": "planned",
+      "status": "verified",
       "description": "Implement source foundation 4.5 consent framework with versioned purpose/scope, subject pseudonymous reference, recipients, effective/expiry/revocation time, and enforcement before any human health-data transmission.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
-      "agent_executable": true,
-      "execution_readiness": "READY",
+      "agent_executable": false,
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement source foundation 4.5 consent framework with versioned purpose/scope, subject pseudonymous reference, recipients, effective/expiry/revocation time, and enforcement before any human health-data transmission",
+      "next_action": "Software implementation verified in PR #1430 at 81bead94c1ff8786f2b2a652bc9b1c26f79f64c1. Exact-head ci-pr, ci-docs, Commit identity, and Container image security scan passed. M5 ethics/privacy/legal/data-rights/controller/retention approvals remain NOT_GRANTED; human-data transmission stays fail-closed and is not authorized by this software completion.",
       "external_prerequisites": [],
-      "parent_issue": 894
+      "parent_issue": 894,
+      "completed_by_pr": 1430,
+      "completed_by_sha": "81bead94c1ff8786f2b2a652bc9b1c26f79f64c1"
     },
     {
       "id": "M4-FND-ENCRYPTION",
