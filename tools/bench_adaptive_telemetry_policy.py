@@ -13,7 +13,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 WORKLOAD_PATH = ROOT / "benchmarks" / "adaptive-telemetry-policy" / "workload.json"
 CRATE_MANIFEST = ROOT / "crates" / "helmet-telemetry-policy" / "Cargo.toml"
-EXPECTED_CHANNELS = {"heart_rate": "HR", "spo2": "SPO2", "imu": "IMU", "gnss": "GNSS", "battery": "BATTERY"}
+EXPECTED_CHANNELS = {
+    "heart_rate": "HR",
+    "spo2": "SPO2",
+    "imu": "IMU",
+    "gnss": "GNSS",
+    "battery": "BATTERY",
+}
 
 
 def command_output(command: list[str]) -> str:
@@ -58,7 +64,8 @@ def main() -> None:
     if workload.get("schema_version") != 1 or workload.get("synthetic_only") is not True:
         raise ValueError("workload must be schema version 1 and explicitly synthetic-only")
     channels = workload.get("channels", [])
-    if len(channels) != len(EXPECTED_CHANNELS) or set(channel.get("id") for channel in channels) != set(EXPECTED_CHANNELS):
+    channel_ids = {channel.get("id") for channel in channels}
+    if len(channels) != len(EXPECTED_CHANNELS) or channel_ids != set(EXPECTED_CHANNELS):
         raise ValueError("workload must define each periodic channel exactly once")
     if workload.get("device_count", 0) <= 0 or workload.get("iterations_per_device", 0) <= 0:
         raise ValueError("workload dimensions must be positive")
@@ -113,7 +120,9 @@ def main() -> None:
         timeout=240,
     )
     if result.returncode != 0:
-        raise RuntimeError(f"adaptive policy load profile failed:\n{result.stdout}\n{result.stderr}")
+        raise RuntimeError(
+            f"adaptive policy load profile failed:\n{result.stdout}\n{result.stderr}"
+        )
 
     output_lines = [line for line in result.stdout.splitlines() if line.strip()]
     if not output_lines:
