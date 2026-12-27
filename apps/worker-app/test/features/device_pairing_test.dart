@@ -262,7 +262,11 @@ void main() {
       ]);
       expect(
         transport.sentHeaders.every(
-          (headers) => headers.entries.any((entry) => entry.key.toLowerCase() == 'authorization' && entry.value.startsWith('Bearer ')),
+          (headers) => headers.entries.any(
+            (entry) =>
+                entry.key.toLowerCase() == 'authorization' &&
+                entry.value.startsWith('Bearer '),
+          ),
         ),
         isTrue,
       );
