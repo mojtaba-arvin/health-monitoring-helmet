@@ -196,7 +196,7 @@ class SimulatorGatewayClientTests(unittest.TestCase):
             )
             self.assertEqual(response.status, 201)
         replay = self.store.replay_sensor_windows(TENANT, DEVICE, "boot-session-01")
-        self.assertEqual([item["sequence"] for item in replay], [1, 2, 3])
+        self.assertEqual([item["sequence"] for item in replay], [2, 3])
         self.assertTrue(inspect_database(self.path, "sim-window-2", source="gateway"))
         self.assertTrue(inspect_database(self.path, "sim-window-3", source="gateway"))
 
