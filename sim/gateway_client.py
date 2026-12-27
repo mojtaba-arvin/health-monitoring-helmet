@@ -7,6 +7,7 @@ Gateway's event/boot/sequence idempotency remains authoritative.
 from __future__ import annotations
 
 import json
+import logging
 import math
 import socket
 import time
@@ -18,6 +19,7 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 from gateway.sensor_telemetry import SensorWindow
+from observability.logging import bind_log_context, log_event
 from observability.tracing import (
     inject_trace_context, new_trace_context, sampling_ratio_from_environment,
     safe_span_attributes, trace_context_from_span, tracing_from_environment,
@@ -214,7 +216,30 @@ class SimulatorGatewayClient:
                 "Authorization": f"Bearer {self._token}",
                 "Content-Type": "application/json",
             }, trace_context)
-            return self._send_validated_window(window, headers)
+            with bind_log_context(
+                correlation_id=trace_context.trace_id,
+                trace_id=trace_context.trace_id,
+                source_class=window.source_class,
+                origin="simulator",
+            ):
+                log_event(
+                    logging.getLogger(__name__), logging.INFO,
+                    service="simulator", component="simulator.gateway_client",
+                    event="telemetry.send.started",
+                    message="Simulator began sending a synthetic sensor window",
+                    attributes={"operation": "send_window", "outcome": "started"},
+                    source_class=window.source_class, origin="simulator",
+                )
+                receipt = self._send_validated_window(window, headers)
+                log_event(
+                    logging.getLogger(__name__), logging.INFO,
+                    service="simulator", component="simulator.gateway_client",
+                    event="telemetry.send.accepted",
+                    message="Gateway durably acknowledged a synthetic sensor window",
+                    attributes={"operation": "send_window", "outcome": "accepted"},
+                    source_class=window.source_class, origin="simulator",
+                )
+                return receipt
         finally:
             if span is not None:
                 span.end()
@@ -232,26 +257,78 @@ class SimulatorGatewayClient:
                 response = self._transport(url, headers, body, self._timeout)
             except (TimeoutError, socket.timeout, URLError, OSError) as error:
                 if attempt + 1 >= self._max_attempts:
+                    log_event(
+                        logging.getLogger(__name__), logging.ERROR,
+                        service="simulator", component="simulator.gateway_client",
+                        event="telemetry.send.failed",
+                        message="Gateway transport failed after bounded retries",
+                        attributes={"operation": "send_window", "outcome": "failed", "retry_attempt": attempt + 1},
+                        error_code="network.unavailable",
+                    )
                     raise GatewayClientError(
                         "Gateway transport failed after bounded retries",
                         attempts=attempt + 1,
                         retryable=True,
                     ) from error
+                log_event(
+                    logging.getLogger(__name__), logging.WARNING,
+                    service="simulator", component="simulator.gateway_client",
+                    event="telemetry.send.retry",
+                    message="Gateway transport attempt failed; retry scheduled",
+                    attributes={"operation": "send_window", "outcome": "retry", "retry_attempt": attempt + 1},
+                )
                 self._sleep(self._delay(attempt))
                 continue
 
             if response.status in RETRYABLE_STATUSES:
                 if attempt + 1 >= self._max_attempts:
+                    log_event(
+                        logging.getLogger(__name__), logging.ERROR,
+                        service="simulator", component="simulator.gateway_client",
+                        event="telemetry.send.failed",
+                        message="Gateway remained unavailable after bounded retries",
+                        attributes={
+                            "operation": "send_window", "outcome": "failed",
+                            "retry_attempt": attempt + 1, "status_code": response.status,
+                        },
+                        error_code="network.unavailable",
+                    )
                     raise GatewayClientError(
                         "Gateway remained unavailable after bounded retries",
                         status_code=response.status,
                         attempts=attempt + 1,
                         retryable=True,
                     )
+                log_event(
+                    logging.getLogger(__name__), logging.WARNING,
+                    service="simulator", component="simulator.gateway_client",
+                    event="telemetry.send.retry",
+                    message="Gateway returned a retryable status; retry scheduled",
+                    attributes={
+                        "operation": "send_window", "outcome": "retry",
+                        "retry_attempt": attempt + 1, "status_code": response.status,
+                    },
+                )
                 self._sleep(self._delay(attempt, response.headers))
                 continue
 
             if response.status not in {200, 201}:
+                error_code = (
+                    "authorization.denied" if response.status in {401, 403}
+                    else "validation.schema_invalid" if response.status in {400, 413, 415, 422}
+                    else "network.unavailable"
+                )
+                log_event(
+                    logging.getLogger(__name__), logging.ERROR,
+                    service="simulator", component="simulator.gateway_client",
+                    event="telemetry.send.rejected",
+                    message="Gateway rejected the sensor window",
+                    attributes={
+                        "operation": "send_window", "outcome": "rejected",
+                        "retry_attempt": attempt + 1, "status_code": response.status,
+                    },
+                    error_code=error_code,
+                )
                 raise GatewayClientError(
                     "Gateway rejected the sensor window",
                     status_code=response.status,

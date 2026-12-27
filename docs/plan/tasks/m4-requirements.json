@@ -55,13 +55,19 @@
       "paths": [
         "observability/logging/",
         "schemas/structured-log.schema.json",
-        "tests/test_structured_logging.py"
+        "tests/test_structured_logging.py",
+        "gateway/http.py",
+        "central/service.py",
+        "sim/gateway_client.py",
+        "dashboard/server.py",
+        "docs/observability/structured-logging.md"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-S11-OTEL",
         "M4-S11-ERROR-TAXONOMY",
-        "M4-FND-CLOCK-WATERMARK"
+        "M4-FND-CLOCK-WATERMARK",
+        "M4-S9-SETUP-WIZARD"
       ],
       "acceptance": [
         "test_gateway_central_simulator_and_api_logs_validate_against_schema",
@@ -76,7 +82,7 @@
       "research": false,
       "parallel_group": "Z",
       "issue": 1040,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Services emit structured JSON logs with stable event/error codes and correlation context that allows an operator to follow a device event through ingest, processing, alerting, API, and presentation without exposing secrets or direct personal identifiers.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -84,7 +90,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the common log schema, safe context propagation, redaction, and cross-service tests",
+      "next_action": "Implement structured logs after the completed M4-S9-SETUP-WIZARD dashboard boundary; exact-head T1 and Docs Check are queued.",
       "external_prerequisites": [],
       "parent_issue": 894
     },
@@ -1878,15 +1884,15 @@
       "research": false,
       "parallel_group": "A",
       "issue": 956,
-      "status": "planned",
+      "status": "verified",
       "description": "Implement the complete Stage 9 first-run wizard: select/create site, select a plain-language sensor profile, select Auto-detect/manual connection, then start simulation or present an honest not-yet-supported real-device state.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
-      "agent_executable": true,
-      "execution_readiness": "READY",
+      "agent_executable": false,
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the complete Stage 9 first-run wizard: select/create site, select a plain-language sensor profile, select Auto-detect/manual connection, then start simulation or present an honest not-yet-supported real-device state",
+      "next_action": "Software implementation and browser E2E artifacts are present; Issue #956 was closed completed by the repository owner. Focused evidence: tests/test_setup_wizard.py, tests/test_profile_simulation_wizard.py, tests/e2e/test_setup_wizard.py, and docs/product/first-run-setup.md. No physical-device acceptance is claimed.",
       "external_prerequisites": [],
       "parent_issue": 904
     },

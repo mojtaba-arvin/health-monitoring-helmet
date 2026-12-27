@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mojtaba-arvin.github.io/health-monitoring-helmet/schemas/structured-log.schema.json",
+  "title": "Helmet Structured Log Record",
+  "description": "Versioned, privacy-bounded application log record. Direct identities, credentials, raw health payloads, and sensor values are excluded.",
+  "type": "object",
+  "required": ["schema_version", "timestamp", "level", "service", "component", "event", "message", "error_code", "correlation_id", "trace_id", "source_class", "origin", "attributes"],
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "timestamp": {"type": "string", "format": "date-time"},
+    "level": {"type": "string", "enum": ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]},
+    "service": {"type": "string", "enum": ["gateway", "central", "simulator", "dashboard", "worker_app", "unknown"]},
+    "component": {"type": "string", "minLength": 1, "maxLength": 96, "pattern": "^[a-z][a-z0-9._-]*$"},
+    "event": {"type": "string", "minLength": 1, "maxLength": 96, "pattern": "^[a-z][a-z0-9._-]*$"},
+    "message": {"type": "string", "maxLength": 240},
+    "error_code": {"type": ["string", "null"], "maxLength": 96, "pattern": "^[a-z][a-z0-9_-]*(\\.[a-z][a-z0-9_-]*){1,4}$"},
+    "correlation_id": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"},
+    "trace_id": {"type": ["string", "null"], "pattern": "^[0-9a-f]{32}$"},
+    "source_class": {"type": "string", "enum": ["SIMULATED", "PHYSICAL", "UNKNOWN"]},
+    "origin": {"type": "string", "enum": ["simulator", "device", "gateway", "central", "dashboard", "worker_app", "unknown"]},
+    "attributes": {
+      "type": "object",
+      "properties": {
+        "operation": {"type": "string", "maxLength": 96, "pattern": "^[a-z][a-z0-9._-]*$"},
+        "outcome": {"type": "string", "maxLength": 96, "pattern": "^[a-z][a-z0-9._-]*$"},
+        "status_code": {"type": "integer", "minimum": 0, "maximum": 1000000},
+        "retry_attempt": {"type": "integer", "minimum": 0, "maximum": 1000000},
+        "event_count": {"type": "integer", "minimum": 0, "maximum": 1000000},
+        "duration_ms": {"type": "number", "minimum": 0, "maximum": 1000000000},
+        "transport": {"type": "string", "maxLength": 96, "pattern": "^[a-z][a-z0-9._-]*$"},
+        "queue": {"type": "string", "maxLength": 96, "pattern": "^[a-z][a-z0-9._-]*$"},
+        "error_class": {"type": "string", "maxLength": 96, "pattern": "^[a-z][a-z0-9._-]*$"},
+        "simulated": {"type": "boolean"}
+      },
+      "additionalProperties": false
+    },
+    "sequence": {"type": "integer", "minimum": 1},
+    "previous_record_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+    "record_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  },
+  "additionalProperties": false
+}
