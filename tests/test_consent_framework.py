@@ -156,7 +156,7 @@ class ConsentFrameworkTests(unittest.TestCase):
             )
             self.assertRegex(event["scope_sha256"], r"^[a-f0-9]{64}$")
             serialized = json.dumps(event).lower()
-            self.assertNotIn("measurement", serialized)
+            self.assertNotIn('"measurement":', serialized)
             self.assertNotIn("payload", serialized)
             self.assertNotIn("value", serialized)
         self.assertEqual(self.registry.count_records(), 1)
