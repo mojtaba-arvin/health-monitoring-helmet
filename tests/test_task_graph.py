@@ -1019,7 +1019,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S4-EXAMPLE-PPG",
             "M4-S5-DASHBOARD-MAP",
             "M4-S5-FUSION",
-            "M4-S5-SELECTOR",
             "M4-S7-FULL-E2E",
             "M4-S8-ADAPTIVE-RATE",
             "M4-S8-BENCH",
