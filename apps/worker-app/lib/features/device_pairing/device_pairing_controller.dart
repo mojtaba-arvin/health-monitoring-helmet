@@ -121,6 +121,7 @@ class WorkerApiGatewayPairingAdapter implements PairingTransportAdapter {
     final profile = await client.getJson('/v1/worker/me');
     final device = await client.getJson('/v1/worker/device');
     if (profile['role'] != 'worker' ||
+        profile['assigned_device_count'] != 1 ||
         profile['worker_id'] != context.workerId ||
         device['device_id'] != context.assignedDeviceId) {
       return const PairingTransportResult(
