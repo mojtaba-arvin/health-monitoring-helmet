@@ -7,12 +7,13 @@ import re
 import yaml
 
 from tools.release_signing.manifest import ReleaseManifestError, digest_file, sha256_file
-from tools.release_signing.policy import SigningPolicyError, load_policy
+from tools.release_signing.policy import SigningMode, SigningPolicyError, load_policy
 from tools.release_signing.workflow import (
     create_firmware_signing_inventory,
     create_product_signing_inventory,
     create_signing_inventory,
     verify_signing_inventory,
+    _production_signer,
 )
 
 
@@ -138,6 +139,24 @@ class ReleaseWorkflowSigningTests(unittest.TestCase):
         manifest_path = source / "build-manifest.json"
         manifest_path.write_text(json.dumps(build_manifest), encoding="utf-8")
         return manifest_path
+
+    def test_production_signer_resolves_keyword_only_policy_for_firmware_matrix(self):
+        env = {
+            "GITHUB_ACTIONS": "true",
+            "GITHUB_REF": self.policy.mainline_ref,
+            "GITHUB_WORKFLOW_REF": (
+                f"{REPOSITORY}/.github/workflows/firmware-matrix.yml@refs/heads/main"
+            ),
+            "RELEASE_SIGNING_MODE": "keyless",
+        }
+        client, config = _production_signer(env, self.policy)
+        self.assertIsNotNone(client)
+        self.assertEqual(config.mode, SigningMode.KEYLESS)
+        self.assertEqual(
+            config.identity,
+            f"https://github.com/{REPOSITORY}/.github/workflows/firmware-matrix.yml@refs/heads/main",
+        )
+        self.assertEqual(config.issuer, self.policy.oidc_issuer)
 
     def test_test_mode_creates_explicit_test_only_inventory(self):
         root = self.root / "generic"
