@@ -24,7 +24,7 @@ The generated virtual profile carries the versioned org.health-monitoring-helmet
 ## Security, accessibility, and evidence boundary
 
 - All routes are loopback-only and use the existing profile authorization, rate limiting, same-origin security headers, and no-store behavior.
-- English is the default locale. Persian uses the existing shared dictionary loader and RTL direction. Controls have explicit labels, fieldset/legend grouping, live status regions, visible keyboard focus, and a skip link.
+- English is the default locale. The shared locale selector sets Persian language metadata and RTL direction; wizard strings stay scoped to the wizard feature rather than claiming ownership of the shared cross-app dictionary. Controls have explicit labels, fieldset/legend grouping, live status regions, visible keyboard focus, and a skip link.
 - The real-device readiness action displays driver/catalog metadata and the outstanding physical-evidence boundary only. It never probes USB, BLE, SPI, or I2C, flashes firmware, or claims a physical connection.
 - Results explicitly report physical_support: NOT_ESTABLISHED, hardware_activation: NOT_PERFORMED, and a non-persistent local workspace.
 - Simulation is implementation verification only. It is not a measurement, hardware/HIL test, clinical result, usability study, or safety/regulatory certification.
