@@ -638,7 +638,7 @@
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "IN_PROGRESS",
+      "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
       "next_action": "Run focused distributed tracing tests and exact-head T1 CI; fix failures, merge, and verify trace metadata on main.",
