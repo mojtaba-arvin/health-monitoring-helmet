@@ -8,6 +8,7 @@ dependencies = ["cryptography==51.0.1"]
 
 [project.optional-dependencies]
 trace = ["pyarrow==26.0.1"]
+observability = ["opentelemetry-api==1.46.2", "opentelemetry-sdk==1.46.2"]
 
 [tool.ruff]
 line-length = 100

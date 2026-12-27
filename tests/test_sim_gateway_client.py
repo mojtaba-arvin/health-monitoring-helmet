@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import json
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,6 +11,8 @@ from urllib.parse import urlsplit
 from gateway.http import create_app
 from gateway.service import GatewayService, Principal
 from gateway.store import SQLiteStore
+from observability.tracing import extract_trace_context
+from tools.trace_inspect import inspect_database
 from sim.gateway_client import (
     GatewayClientError,
     HttpResponse,
@@ -91,6 +94,8 @@ def invoke_wsgi(app, method: str, url: str, headers: dict[str, str], body: bytes
             environ["HTTP_AUTHORIZATION"] = value
         elif normalized == "accept":
             environ["HTTP_ACCEPT"] = value
+        elif normalized == "traceparent":
+            environ["HTTP_TRACEPARENT"] = value
     response: dict = {}
 
     def start_response(status, response_headers):
@@ -144,7 +149,8 @@ class SimulatorGatewayClientTests(unittest.TestCase):
         self.temp.cleanup()
 
     def transport(self, url, headers, body, timeout):
-        return invoke_wsgi(self.app, "POST", url, dict(headers), body)
+        self.last_headers = dict(headers)
+        return invoke_wsgi(self.app, "POST", url, self.last_headers, body)
 
     def client(self, token=DEVICE_TOKEN, **kwargs):
         return SimulatorGatewayClient(
@@ -162,6 +168,37 @@ class SimulatorGatewayClientTests(unittest.TestCase):
         self.assertEqual(receipt.ack, "durable-commit")
         self.assertEqual(receipt.sequence, 1)
         self.assertEqual(receipt.event_id, "sim-window-1")
+        propagated = extract_trace_context(self.last_headers)
+        self.assertEqual(propagated.status, "valid")
+        replay = self.store.replay_sensor_windows(
+            TENANT, DEVICE, "boot-session-01",
+        )
+        correlations = inspect_database(self.path, "sim-window-1", source="gateway")
+        self.assertEqual(correlations[0]["trace_id"], propagated.context.trace_id)
+        with sqlite3.connect(self.path) as db:
+            stored_parent = db.execute(
+                "SELECT traceparent FROM sensor_windows WHERE event_id=?",
+                ("sim-window-1",),
+            ).fetchone()[0]
+        gateway_context = extract_trace_context({"traceparent": stored_parent})
+        self.assertEqual(gateway_context.status, "valid")
+        self.assertEqual(gateway_context.context.trace_id, propagated.context.trace_id)
+        self.assertNotEqual(gateway_context.context.span_id, propagated.context.span_id)
+
+    def test_missing_or_invalid_traceparent_does_not_block_gateway_ingestion(self):
+        for sequence, headers in (
+            (2, {"Authorization": f"Bearer {DEVICE_TOKEN}"}),
+            (3, {"Authorization": f"Bearer {DEVICE_TOKEN}", "traceparent": "invalid"}),
+        ):
+            response = invoke_wsgi(
+                self.app, "POST", "/api/v1/sensor-windows", headers,
+                json.dumps(window(sequence)).encode("utf-8"),
+            )
+            self.assertEqual(response.status, 201)
+        replay = self.store.replay_sensor_windows(TENANT, DEVICE, "boot-session-01")
+        self.assertEqual([item["sequence"] for item in replay], [2, 3])
+        self.assertTrue(inspect_database(self.path, "sim-window-2", source="gateway"))
+        self.assertTrue(inspect_database(self.path, "sim-window-3", source="gateway"))
 
     def test_simulated_source_and_profile_provenance_survive_ingest(self):
         submitted = window()
