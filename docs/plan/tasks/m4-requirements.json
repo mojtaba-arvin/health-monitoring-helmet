@@ -616,7 +616,8 @@
         "M4-S7-CENTRAL-OUTBOX",
         "M4-S8-LATENCY-OBS",
         "M3-GATEWAY",
-        "M4-UPSTREAM-DELIVERY-SOFTWARE"
+        "M4-UPSTREAM-DELIVERY-SOFTWARE",
+        "M4-FND-API-EVOLUTION"
       ],
       "acceptance": [
         "test_trace_context_is_extracted_and_validated_at_simulator_gateway_boundary",
