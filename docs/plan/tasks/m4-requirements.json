@@ -59,6 +59,7 @@
         "gateway/http.py",
         "central/service.py",
         "sim/gateway_client.py",
+        "dashboard/server.py",
         "docs/observability/structured-logging.md"
       ],
       "depends_on": [
