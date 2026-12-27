@@ -1058,16 +1058,14 @@ mod tests {
 
         let mut simulated_policy = policy();
         simulated_policy.allow_simulated = false;
-        simulated_policy.unknown_evidence_class = EvidenceClass::Unknown;
         let mut simulated = candidates[0];
         simulated.estimate.evidence_class = EvidenceClass::Simulated;
-        let rejected =
-            select_location(SiteType::Outdoor, &[simulated], NOW, simulated_policy).unwrap();
-        assert_eq!(
-            rejection(&rejected, LocationSource::Gnss),
-            Some(SourceRejectionReason::EvidenceClassDisallowed),
-        );
-        assert_eq!(rejected.selected_source, LocationSource::Unknown);
+        assert!(matches!(
+            select_location(SiteType::Outdoor, &[simulated], NOW, simulated_policy),
+            Err(SelectionError::InvalidPolicy(
+                PolicyValidationError::UnknownEvidenceClassDisallowed
+            ))
+        ));
     }
 
     #[test]
