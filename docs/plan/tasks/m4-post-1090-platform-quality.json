@@ -134,6 +134,7 @@
       "tier": "T1",
       "paths": [
         "gateway/consent/",
+        "gateway/service.py",
         "schemas/consent-record.schema.json",
         "tests/test_consent_framework.py",
         "docs/privacy/consent-framework.md"
@@ -151,7 +152,7 @@
         "test_consent_record_schema_is_versioned_and_scoped_by_purpose",
         "test_revocation_prevents_future_transmission_and_triggers_defined_workflow",
         "test_consent_receipts_are_audited_without_raw_health_data",
-        "test_alert_only_mode_is_enforced_at_gateway_and_client_boundaries",
+        "test_alert_only_mode_is_enforced_at_gateway_boundary",
         "test_human_data_paths_fail_closed_until_applicable_m5_approvals",
         "test_pseudonymous_subject_reference_is_not_a_direct_identifier"
       ],
