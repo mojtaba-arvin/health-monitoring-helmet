@@ -240,6 +240,13 @@ class FeatureFlagTests(unittest.TestCase):
         with self.assertRaises(FeatureFlagAuthorizationError):
             denied.replay(self.actor, "ui.missing", 1)
 
+    def test_authorization_is_required_for_missing_and_invalid_evaluation_contexts(self):
+        denied = FeatureFlagService(self.registry, authorizer=lambda _actor, _op, _scope: False)
+        for context in (None, {"site_id": "site-a"}, "invalid"):
+            with self.subTest(context=context):
+                with self.assertRaises(FeatureFlagAuthorizationError):
+                    denied.evaluate(self.actor, "ui.unknown", context)
+
 
 if __name__ == "__main__":
     unittest.main()
