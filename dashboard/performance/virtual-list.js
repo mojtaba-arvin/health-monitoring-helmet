@@ -73,9 +73,17 @@
       list.replaceChildren(fragment);
     }
 
+    function browserRoot() {
+      if (root) return root;
+      if (typeof window !== "undefined") return window;
+      return null;
+    }
+
     function scheduleRender() {
       if (destroyed || frame !== null) return;
-      frame = root.requestAnimationFrame(() => render(true));
+      const host = browserRoot();
+      if (!host || typeof host.requestAnimationFrame !== "function") return;
+      frame = host.requestAnimationFrame(() => render(true));
     }
 
     function setItems(nextItems) {
@@ -86,7 +94,10 @@
     }
 
     viewport.addEventListener("scroll", scheduleRender, { passive: true });
-    root.addEventListener("resize", scheduleRender);
+    const host = browserRoot();
+    if (host && typeof host.addEventListener === "function") {
+      host.addEventListener("resize", scheduleRender);
+    }
 
     return {
       setItems,
@@ -94,8 +105,13 @@
       destroy() {
         destroyed = true;
         viewport.removeEventListener("scroll", scheduleRender);
-        root.removeEventListener("resize", scheduleRender);
-        if (frame !== null) root.cancelAnimationFrame(frame);
+        const host = browserRoot();
+        if (host && typeof host.removeEventListener === "function") {
+          host.removeEventListener("resize", scheduleRender);
+        }
+        if (frame !== null && host && typeof host.cancelAnimationFrame === "function") {
+          host.cancelAnimationFrame(frame);
+        }
         frame = null;
         list.replaceChildren();
         items = [];
