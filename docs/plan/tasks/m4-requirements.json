@@ -608,7 +608,8 @@
         "pyproject.toml",
         "requirements-trace.txt",
         "tests/test_distributed_tracing.py",
-        "tests/test_gateway_https_transport.py"
+        "tests/test_gateway_https_transport.py",
+        "Dockerfile"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -635,7 +636,9 @@
         "M4-FND-PRIVACY-CONSENT",
         "M4-S3-FALL-PROTOCOL",
         "M4-S7-CENTRAL-OUTBOX-WIRING",
-        "M4-S10-BLE-PAIRING"
+        "M4-S10-BLE-PAIRING",
+        "M4-S6-WIZARD-SIM-ACTIVATION",
+        "M4-S11-SUPPLY-CHAIN"
       ],
       "acceptance": [
         "test_trace_context_is_extracted_and_validated_at_simulator_gateway_boundary",
