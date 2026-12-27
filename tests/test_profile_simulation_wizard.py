@@ -11,6 +11,7 @@ from unittest.mock import patch
 from dashboard.profile_simulation import (
     build_catalog_profile,
     catalog_profile_options,
+    catalog_transport_options,
     load_simulation_catalog,
     run_profile_simulation,
 )
@@ -38,6 +39,14 @@ class CatalogProfileSimulationTests(unittest.TestCase):
         self.assertFalse(options["mpu6050"]["selectable"])
         self.assertIn("icm42686", options["mpu6050"]["alternatives"])
         self.assertIn("plain_language", options["max86141"])
+
+    def test_catalog_exposes_only_available_nonphysical_transport_fixtures(self) -> None:
+        catalog, _digest = load_simulation_catalog()
+        options = catalog_transport_options(catalog)
+        self.assertEqual([item["id"] for item in options], ["ble", "wifi", "lte", "lora"])
+        self.assertTrue(all(item["physical_hil_eligible"] is False for item in options))
+        self.assertTrue(all(item["activation_mode"] == "SIMULATION_ONLY" for item in options))
+        self.assertTrue(all(item["preset_id"].startswith("sim-") for item in options))
 
     def test_catalog_profile_is_virtual_and_bound_to_exact_driver_metadata(self) -> None:
         catalog, _digest = load_simulation_catalog()
@@ -68,6 +77,117 @@ class CatalogProfileSimulationTests(unittest.TestCase):
         self.assertTrue(profiles["max86141"]["selectable"])
         self.assertFalse(profiles["max30102"]["selectable"])
         self.assertIn("max86141", profiles["max30102"]["alternatives"])
+
+    def test_catalog_api_includes_transport_fixtures_with_nonphysical_boundary(self) -> None:
+        with self._app() as app:
+            status, payload = self._request(app, "/v1/profile-simulation/catalog")
+        self.assertEqual(status, 200)
+        transports = {item["id"]: item for item in payload["transports"]}
+        self.assertEqual(set(transports), {"ble", "wifi", "lte", "lora"})
+        self.assertTrue(all(item["physical_hil_eligible"] is False for item in transports.values()))
+
+    def test_setup_preview_runs_native_transport_policy_without_persisting_workspace(self) -> None:
+        with self._app() as app:
+            status, catalog = self._request(app, "/v1/profile-simulation/catalog")
+            self.assertEqual(status, 200)
+
+            def fake_native(
+                _executable: str,
+                *,
+                profile: dict[str, Any],
+                profile_sha256: str,
+                requirements: dict[str, Any],
+                profile_revision: int = 1,
+            ) -> tuple[str, dict[str, Any]]:
+                self.assertEqual(profile["profile_id"], "catalog-max86141")
+                self.assertEqual(profile_revision, 1)
+                self.assertEqual(requirements["required_device_roles"], ["ppg"])
+                self.assertRegex(profile_sha256, r"^[a-f0-9]{64}$")
+                return "200 OK", {
+                    "mock_adapters": {
+                        "status": "resolved",
+                        "scenario": {"scenario_id": 101, "seed": 7, "frame_count": 64,
+                                     "timestamp_step_us": 10_000},
+                        "bindings": [{"adapter_id": "org.openhelmet.mock.ppg"}],
+                    }
+                }
+
+            def fake_transport(
+                _executable: str,
+                *,
+                profile: dict[str, Any],
+                profile_sha256: str,
+                profile_revision: int,
+                mode: str,
+                requested_transport: str | None,
+            ) -> tuple[str, dict[str, Any]]:
+                extension = profile["extensions"]["org.health-monitoring-helmet.transport.v1"]
+                self.assertEqual(extension["supported_transports"], ["ble", "wifi", "lte", "lora"])
+                self.assertEqual(extension["policy"]["version"], 1)
+                self.assertEqual(mode, "manual")
+                self.assertEqual(requested_transport, "ble")
+                return "200 OK", {
+                    "status": "selected",
+                    "selected": {"transport": "ble"},
+                    "physical_support": "NOT_ESTABLISHED",
+                    "hardware_activation": "NOT_PERFORMED",
+                    "native_selector_invoked": True,
+                }
+
+            def fake_simulation(
+                profile: dict[str, Any],
+                profile_sha256: str,
+                *,
+                profile_revision: int,
+                mock_adapters: dict[str, Any],
+                scenario: dict[str, Any],
+            ) -> dict[str, Any]:
+                self.assertEqual(profile_revision, 1)
+                self.assertEqual(mock_adapters["status"], "resolved")
+                return {"profile_id": profile["profile_id"], "frames": [{"timestamp_us": 0}]}
+
+            query = "&".join((
+                "component_id=max86141",
+                "catalog_sha256=" + catalog["catalog_sha256"],
+                "mode=manual",
+                "requested_transport=ble",
+            ))
+            with patch("dashboard.server._run_native_resolver", side_effect=fake_native), patch(
+                "dashboard.server._run_native_transport_selector", side_effect=fake_transport,
+            ), patch("dashboard.server.run_profile_simulation", side_effect=fake_simulation):
+                preview_status, preview = self._request(
+                    app, "/v1/profile-simulation/setup-preview", query=query,
+                )
+
+        self.assertEqual(preview_status, 200)
+        self.assertEqual(preview["workspace"]["kind"], "LOCAL_EPHEMERAL_SIMULATION")
+        self.assertFalse(preview["workspace"]["persisted"])
+        self.assertFalse(preview["workspace"]["tenant_created"])
+        self.assertFalse(preview["workspace"]["gateway_registered"])
+        self.assertEqual(preview["transport_selection"]["selected"]["transport"], "ble")
+        self.assertEqual(preview["simulation"]["profile_id"], "catalog-max86141")
+        self.assertEqual(preview["physical_support"], "NOT_ESTABLISHED")
+        self.assertEqual(preview["hardware_activation"], "NOT_PERFORMED")
+
+    def test_setup_preview_rejects_stale_catalog_and_undeclared_manual_transport(self) -> None:
+        with self._app() as app:
+            _status, catalog = self._request(app, "/v1/profile-simulation/catalog")
+            stale_status, stale = self._request(
+                app,
+                "/v1/profile-simulation/setup-preview",
+                query="component_id=max86141&catalog_sha256=" + ("0" * 64) + "&mode=auto",
+            )
+            unsupported_status, unsupported = self._request(
+                app,
+                "/v1/profile-simulation/setup-preview",
+                query="component_id=max86141&catalog_sha256=" + catalog["catalog_sha256"] +
+                      "&mode=manual&requested_transport=uwb",
+            )
+        self.assertEqual(stale_status, 409)
+        self.assertEqual(stale["code"], "CATALOG_REVISION_STALE")
+        self.assertEqual(unsupported_status, 422)
+        self.assertEqual(unsupported["code"], "UNSUPPORTED_SIMULATED_TRANSPORT")
+        self.assertNotIn("uwb", unsupported["available_transports"])
 
     def test_preview_rejects_stale_catalog_and_returns_alternatives_for_unsupported_profile(self) -> None:
         with self._app() as app:
