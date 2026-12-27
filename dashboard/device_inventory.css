@@ -117,7 +117,7 @@
 
 .device-inventory .device-list-viewport {
   max-height: min(70vh, 760px);
-  min-height: 16rem;
+  min-height: min(16rem, 45vh);
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
