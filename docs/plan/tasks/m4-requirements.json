@@ -66,7 +66,8 @@
         "M4-ENTRY",
         "M4-S11-OTEL",
         "M4-S11-ERROR-TAXONOMY",
-        "M4-FND-CLOCK-WATERMARK"
+        "M4-FND-CLOCK-WATERMARK",
+        "M4-S9-SETUP-WIZARD"
       ],
       "acceptance": [
         "test_gateway_central_simulator_and_api_logs_validate_against_schema",
@@ -89,7 +90,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implementation is complete on feat/issue-1040; exact-head T1 and Docs Check are queued with ci-slot-1. After success, merge and verify Main Guard.",
+      "next_action": "Implement structured logs after the completed M4-S9-SETUP-WIZARD dashboard boundary; exact-head T1 and Docs Check are queued.",
       "external_prerequisites": [],
       "parent_issue": 894
     },
