@@ -32,7 +32,9 @@ class BranchNameAdapterTests(unittest.TestCase):
     def test_canonical_and_reserved_execution_refs_are_accepted(self):
         self.assertTrue(is_valid_branch_name("feat/issue-973"))
         self.assertTrue(is_valid_branch_name("work/issue-973-execution"))
-        self.assertTrue(is_valid_branch_name("feat/issue-919-priority-preserving-transport-failover"))
+        self.assertTrue(
+            is_valid_branch_name("feat/issue-919-priority-preserving-transport-failover")
+        )
 
     def test_slugs_and_arbitrary_work_refs_remain_rejected(self):
         self.assertFalse(is_valid_branch_name("feat/issue-973-tracing"))
