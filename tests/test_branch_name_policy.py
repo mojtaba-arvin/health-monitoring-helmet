@@ -1,4 +1,4 @@
-"""Additional regression coverage for the consumer branch-name policy adapter."""
+"""Tests for the consumer branch-name policy adapter and resolver."""
 import json
 import sys
 import tempfile
@@ -16,29 +16,29 @@ from validate_branch_name import is_valid_branch_name
 
 class ConsumerBranchNamePolicyTests(unittest.TestCase):
     def test_adapter_returns_bool_for_canonical_and_reserved_names(self):
-        self.assertIs(is_valid_branch_name("fix/issue-1447"), True)
-        self.assertIs(is_valid_branch_name("feat/issue-1447"), True)
-        self.assertIs(is_valid_branch_name("work/issue-1447-execution"), True)
+        self.assertIs(is_valid_branch_name("fix/issue-1449"), True)
+        self.assertIs(is_valid_branch_name("feat/issue-1449"), True)
+        self.assertIs(is_valid_branch_name("work/issue-1449-execution"), True)
 
     def test_adapter_rejects_noncanonical_human_names(self):
         for name in (
             "main",
             "HEAD",
             "feat/issue-0",
-            "feature/issue-1447",
-            "feat/issue-1447-arbitrary-slug",
-            "agent/issue-1447",
+            "feature/issue-1449",
+            "feat/issue-1449-arbitrary-slug",
+            "agent/issue-1449",
         ):
             with self.subTest(name=name):
                 self.assertIs(is_valid_branch_name(name), False)
 
     def test_adapter_matches_the_existing_local_validator(self):
         samples = (
-            "fix/issue-1447",
-            "work/issue-1447-execution",
-            "feat/issue-1447-arbitrary-slug",
+            "fix/issue-1449",
+            "work/issue-1449-execution",
+            "feat/issue-1449-arbitrary-slug",
             "feat/issue-919-priority-preserving-transport-failover",
-            "agent/issue-1447",
+            "agent/issue-1449",
             "main",
         )
         for name in samples:
@@ -65,8 +65,8 @@ class ConsumerBranchNamePolicyTests(unittest.TestCase):
             policy.source,
             "consumer validator scripts/validate_branch_name.py",
         )
-        self.assertIs(policy.accepts("fix/issue-1447"), True)
-        self.assertIs(policy.accepts("fix/issue-1447-extra"), False)
+        self.assertIs(policy.accepts("fix/issue-1449"), True)
+        self.assertIs(policy.accepts("fix/issue-1449-extra"), False)
 
     def test_resolver_recognizes_top_level_policy_and_fails_closed_without_adapter(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -95,7 +95,7 @@ class ConsumerBranchNamePolicyTests(unittest.TestCase):
             )
             policy = load_branch_name_policy(root)
             with self.assertRaises(BranchPolicyError):
-                policy.accepts("fix/issue-1447")
+                policy.accepts("fix/issue-1449")
 
 
 if __name__ == "__main__":
