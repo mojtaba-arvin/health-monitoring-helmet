@@ -149,6 +149,7 @@ class ConsentRecord:
 class ConsentPolicy:
     """Deployment approvals are explicit; defaults never authorize human-data use."""
 
+    policy_version: str = CONSENT_POLICY_VERSION
     alert_only_mode: bool = True
     human_data_enabled: bool = False
     ethics_approval: bool = False
@@ -158,6 +159,8 @@ class ConsentPolicy:
     retention_policy_approved: bool = False
 
     def __post_init__(self) -> None:
+        if not isinstance(self.policy_version, str) or not SAFE_REFERENCE.fullmatch(self.policy_version):
+            raise ConsentValidationError("policy_version must be a bounded version identifier")
         for name in (
             "alert_only_mode", "human_data_enabled", "ethics_approval",
             "privacy_legal_approval", "data_rights_approval",
