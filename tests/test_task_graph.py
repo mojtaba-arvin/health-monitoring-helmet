@@ -972,7 +972,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-FND-METRICS-OPS",
             "M4-FND-MUTATION",
             "M4-FND-ONCALL-GOVERNANCE",
-            "M4-FND-PRIVACY-CONSENT",
             "M4-FND-SAST-DAST",
             "M4-FND-SECURE-BOOT",
             "M4-SIGNED-RELEASE-CI",
@@ -1435,7 +1434,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
-        expected = {890: 1115, 910: 1134, 911: 1132, 912: 1151, 917: 1193, 918: 1213, 937: 937, 943: 1211, 974: 1066, 975: 1102, 976: 1177, 1039: 1157, 1099: 1216, 1167: 1170, 1183: 1194, 1195: 1208, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204}
+        expected = {890: 1115, 910: 1134, 911: 1132, 912: 1151, 917: 1193, 918: 1213, 937: 937, 943: 1211, 974: 1066, 975: 1102, 976: 1177, 1011: 1430, 1039: 1157, 1099: 1216, 1167: 1170, 1183: 1194, 1195: 1208, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204}
         for issue_number, pr_number in expected.items():
             with self.subTest(issue=issue_number):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
