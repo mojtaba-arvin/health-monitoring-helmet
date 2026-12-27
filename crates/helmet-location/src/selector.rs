@@ -700,7 +700,12 @@ mod tests {
                 4,
             ),
             mixed_priority: SourcePriority::new(
-                [LocationSource::Gnss, LocationSource::Uwb, LocationSource::Ble, LocationSource::Wifi],
+                [
+                    LocationSource::Gnss,
+                    LocationSource::Uwb,
+                    LocationSource::Ble,
+                    LocationSource::Wifi,
+                ],
                 4,
             ),
             max_age_micros: 10,
