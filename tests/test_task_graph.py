@@ -1028,7 +1028,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S9-DEBUG-PANEL",
             "M4-S9-EMPTY-ONBOARDING",
             "M4-S9-ERROR-RECOVERY",
-            "M4-S9-SETUP-WIZARD",
             "M4-S9-SIMPLE-LIVE",
             "M4-UX-PROGRESSIVE-DISCLOSURE",
             "M4-UX-USABILITY-PREP",
