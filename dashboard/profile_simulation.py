@@ -126,7 +126,9 @@ def catalog_transport_options(catalog: Mapping[str, Any]) -> list[dict[str, Any]
         if not isinstance(preset, dict):
             continue
         preset_id = preset.get("id")
-        match = re.fullmatch(r"sim-(ble|wifi|lte|lora)-link", preset_id or "")
+        if not isinstance(preset_id, str):
+            continue
+        match = re.fullmatch(r"sim-(ble|wifi|lte|lora)-link", preset_id)
         if (
             match is None
             or preset.get("role") != "transport"
