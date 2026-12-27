@@ -203,7 +203,7 @@ class GatewayDeadLetterTests(unittest.TestCase):
             )
 
     def test_gateway_dlq_retention_is_bounded_and_quarantine_uses_queue_capacity(self):
-        self.assertEqual(self.store.delivery_metrics(TENANT)["quarantined"]["routine"]["events"], 1)
+        self.assertEqual(self.store.delivery_metrics(TENANT)["quarantined"]["priority"]["events"], 1)
         self.store.append(TENANT, gateway_event(2), actor_role="device")
         with self.assertRaises(QueueFullError):
             self.store.append(TENANT, gateway_event(3), actor_role="device")
@@ -227,6 +227,7 @@ class CentralDeadLetterTests(unittest.TestCase):
         ))
         self.repo.initialize(self.db)
         self.db.execute("INSERT INTO incidents VALUES (?, ?, ?)", ("incident-1", TENANT, "site-a"))
+        self.db.commit()
         self.db.execute("BEGIN IMMEDIATE")
         self.notification_id = self.repo.enqueue(
             self.db, incident_id="incident-1", tenant_id=TENANT, site_id="site-a",
@@ -280,6 +281,7 @@ class CentralDeadLetterTests(unittest.TestCase):
 
     def test_central_dlq_capacity_and_retention_are_bounded(self):
         self.db.execute("INSERT INTO incidents VALUES (?, ?, ?)", ("incident-2", TENANT, "site-a"))
+        self.db.commit()
         self.db.execute("BEGIN IMMEDIATE")
         with self.assertRaises(OutboxError):
             self.repo.enqueue(
