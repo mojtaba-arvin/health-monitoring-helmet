@@ -7,6 +7,8 @@
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/accessibility.css">
   <link rel="stylesheet" href="/device_inventory.css">
+  <script src="/performance/virtual-list.js" defer></script>
+  <script src="/device_inventory_worker.js" defer></script>
   <script src="/device_inventory.js" defer></script>
   <script src="/accessibility.js" defer></script>
 </head>
@@ -122,9 +124,11 @@
         <h2 id="inventory-title" data-i18n="section.registered">Registered devices</h2>
         <button type="button" class="secondary" id="refresh-button" data-i18n="button.refresh">Refresh</button>
       </div>
-      <ul id="device-list" class="device-list" aria-live="polite">
-        <li class="empty-state">Connect to load the tenant-scoped inventory.</li>
-      </ul>
+      <div id="device-list-viewport" class="device-list-viewport" role="region" aria-label="Registered device inventory" tabindex="0">
+        <ul id="device-list" class="device-list" aria-live="polite">
+          <li class="empty-state">Connect to load the tenant-scoped inventory.</li>
+        </ul>
+      </div>
     </section>
   </main>
   <footer class="page-footer">
