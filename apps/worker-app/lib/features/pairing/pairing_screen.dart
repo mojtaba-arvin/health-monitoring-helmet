@@ -66,7 +66,7 @@ class _PairingScreenState extends State<PairingScreen> {
           const SizedBox(height: 8),
           const Text(
             'Only the helmet assigned to the signed-in worker can be paired. '
-            'Demo mode is software-only and never requests Bluetooth permission '
+            'Demo mode is software-only and does not request Bluetooth permission '
             'or connects to a physical device.',
           ),
           const SizedBox(height: 20),
