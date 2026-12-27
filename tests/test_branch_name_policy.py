@@ -4,10 +4,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
 from scripts.branch_name_policy import BranchPolicyError, load_branch_name_policy
 from scripts.check_branch_name import validate
 from scripts.validate_branch_name import is_valid_branch_name
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class ConsumerBranchNamePolicyTests(unittest.TestCase):
