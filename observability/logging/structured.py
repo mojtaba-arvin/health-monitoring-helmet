@@ -27,7 +27,8 @@ _SENSITIVE_VALUE = re.compile(
     r"(?i)\b(bearer\s+\S+|(?:password|token|secret|authorization|api[_-]?key)"
     r"\s*[:=]\s*(?:bearer\s+)?[^,;\s]+|(?:heart[_-]?rate|spo2|"
     r"oxygen[_-]?saturation|bpm|temperature|device[_-]?id|tenant[_-]?id|"
-    r"user[_-]?id|site[_-]?id)\s*[:=]\s*[^,;\s]+)"
+    r"user[_-]?id|site[_-]?id|email|phone|address|birth[_-]?date|"
+    r"person[_-]?id)\s*[:=]\s*[^,;\s]+)"
 )
 _PAYLOAD_ASSIGNMENT = re.compile(
     r"(?i)\b(?:raw[_-]?payload|payload|sample)\s*[:=]\s*(?:\{.*?\}|\[.*?\]|[^,;\s]+)"
