@@ -1504,14 +1504,14 @@
         "operationId": "ingestGatewayEvent",
         "parameters": [
           {
-            "name": "traceparent",
-            "in": "header",
-            "required": false,
             "description": "Optional W3C Trace Context 1.1 parent. Invalid or absent values do not block ingestion.",
+            "in": "header",
+            "name": "traceparent",
+            "required": false,
             "schema": {
-              "type": "string",
+              "maxLength": 55,
               "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$",
-              "maxLength": 55
+              "type": "string"
             }
           }
         ],
@@ -1657,14 +1657,14 @@
         "operationId": "ingestSensorWindow",
         "parameters": [
           {
-            "name": "traceparent",
-            "in": "header",
-            "required": false,
             "description": "Optional W3C Trace Context 1.1 parent. Invalid or absent values do not block ingestion.",
+            "in": "header",
+            "name": "traceparent",
+            "required": false,
             "schema": {
-              "type": "string",
+              "maxLength": 55,
               "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$",
-              "maxLength": 55
+              "type": "string"
             }
           }
         ],
