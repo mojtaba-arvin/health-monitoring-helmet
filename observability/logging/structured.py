@@ -153,12 +153,12 @@ def _safe_attributes(attributes: Mapping[str, Any] | None) -> dict[str, str | in
 def _safe_message(value: Any) -> str:
     if not isinstance(value, str):
         return "Structured application event"
+    if value.lstrip().startswith(("{", "[")):
+        return "Structured application event (payload omitted)"
     message = _PAYLOAD_ASSIGNMENT.sub("[REDACTED]", value)
     message = _SENSITIVE_VALUE.sub("[REDACTED]", message)
     message = "".join(character if character >= " " else " " for character in message)
     message = " ".join(message.split())
-    if message.lstrip().startswith(("{", "[")):
-        return "Structured application event (payload omitted)"
     return message[:240] or "Structured application event"
 
 
