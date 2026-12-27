@@ -291,28 +291,25 @@ void main() {
     },
   );
 
-  testWidgets(
-    'test_connected_disconnected_and_waiting_states_are_accessible',
-    (tester) async {
-      final semantics = tester.ensureSemantics();
-      addTearDown(semantics.dispose);
-      for (final status in [
-        'Not connected',
-        'Pairing in progress',
-        'Connected over BLE',
-        'Connected via Gateway',
-      ]) {
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: PairingConnectionStatus(label: status),
-            ),
-          ),
-        );
-        final statusFinder = find.byType(PairingConnectionStatus);
-        expect(statusFinder, findsOneWidget);
-        expect(tester.getSemantics(statusFinder).label, status);
-      }
-    },
-  );
+  testWidgets('test_connected_disconnected_and_waiting_states_are_accessible', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    addTearDown(semantics.dispose);
+    for (final status in [
+      'Not connected',
+      'Pairing in progress',
+      'Connected over BLE',
+      'Connected via Gateway',
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: PairingConnectionStatus(label: status)),
+        ),
+      );
+      final statusFinder = find.byType(PairingConnectionStatus);
+      expect(statusFinder, findsOneWidget);
+      expect(tester.getSemantics(statusFinder).label, status);
+    }
+  });
 }
