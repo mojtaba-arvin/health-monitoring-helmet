@@ -6,6 +6,7 @@
   const enrollForm = document.querySelector("#enroll-form");
   const bindingForm = document.querySelector("#profile-binding-form");
   const list = document.querySelector("#device-list");
+  const listViewport = document.querySelector("#device-list-viewport");
   const status = document.querySelector("#connection-status");
 
   function setStatus(message, isError = false) {
@@ -149,14 +150,27 @@
   }
 
   const virtualList = window.HelmetVirtualList.createVirtualList({
-    viewport: document.querySelector("#device-list-viewport"),
+    viewport: listViewport,
     list,
     rowHeight: 260,
     overscan: 4,
     renderRow: renderDeviceRow,
   });
 
+  function renderLoadingSkeleton() {
+    virtualList.setItems([]);
+    listViewport.setAttribute("aria-busy", "true");
+    for (let index = 0; index < 3; index += 1) {
+      const item = document.createElement("li");
+      item.className = "device-skeleton";
+      item.setAttribute("aria-hidden", "true");
+      item.append(document.createElement("span"), document.createElement("span"), document.createElement("span"));
+      list.append(item);
+    }
+  }
+
   function renderDevices() {
+    listViewport.setAttribute("aria-busy", "false");
     if (!state.devices.length) {
       virtualList.setItems([]);
       addText(list, "li", "No devices are registered in the authorized scope.", "empty-state");
@@ -164,16 +178,29 @@
     }
     virtualList.setItems(state.viewModels);
   }
+
   async function loadDevices() {
     const generation = ++state.loadGeneration;
-    const payload = await request("/v1/devices");
-    const devices = Array.isArray(payload.devices) ? payload.devices : [];
-    const viewModels = await prepareViewModels(devices);
-    if (generation !== state.loadGeneration) return;
-    state.devices = devices;
-    state.viewModels = viewModels;
-    renderDevices();
-    setStatus("Loaded " + state.devices.length + " device record(s) in the authorized scope.");
+    renderLoadingSkeleton();
+    try {
+      const payload = await request("/v1/devices");
+      const devices = Array.isArray(payload.devices) ? payload.devices : [];
+      const viewModels = await prepareViewModels(devices);
+      if (generation !== state.loadGeneration) return;
+      state.devices = devices;
+      state.viewModels = viewModels;
+      renderDevices();
+      setStatus("Loaded " + state.devices.length + " device record(s) in the authorized scope.");
+    } catch (error) {
+      if (generation === state.loadGeneration) {
+        state.devices = [];
+        state.viewModels = [];
+        listViewport.setAttribute("aria-busy", "false");
+        virtualList.setItems([]);
+        addText(list, "li", "Unable to load the authorized device inventory.", "empty-state");
+      }
+      throw error;
+    }
   }
 
   connectionForm.addEventListener("submit", async event => {
