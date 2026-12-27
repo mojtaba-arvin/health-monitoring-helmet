@@ -471,6 +471,7 @@ class WorkerApiAuthTests(unittest.TestCase):
         device = self._request("GET", "/v1/worker/device", token=self.worker_token)
         self.assertEqual("200 OK", device["status"])
         self.assertEqual("unavailable", device["payload"]["state"])
+        self.assertEqual("device-a", device["payload"]["device_id"])
         self.assertNotIn("tenant_id", device["payload"])
         self.assertNotIn("site_id", device["payload"])
 
@@ -508,6 +509,21 @@ class WorkerApiAuthTests(unittest.TestCase):
         )
         self.assertEqual("200 OK", preferences["status"])
         self.assertTrue(preferences["payload"]["share_optional_diagnostics"])
+
+    def test_worker_device_projection_exposes_only_authenticated_assigned_device_id(self):
+        self._provision_worker(
+            "worker-b", "device-b", site_id="site-b", tenant_id="tenant-b"
+        )
+        token_b = self.identity.issue_session(
+            "worker-b", "worker-b-password-123!"
+        ).access_token
+        device_a = self._request("GET", "/v1/worker/device", token=self.worker_token)
+        device_b = self._request("GET", "/v1/worker/device", token=token_b)
+        self.assertEqual("device-a", device_a["payload"]["device_id"])
+        self.assertEqual("device-b", device_b["payload"]["device_id"])
+        for response in (device_a, device_b):
+            self.assertNotIn("tenant_id", response["payload"])
+            self.assertNotIn("site_id", response["payload"])
 
     def test_worker_api_fails_closed_for_invalid_token_and_unavailable_identity(self):
         invalid = self._request("GET", "/v1/worker/me", token="invalid-token")
