@@ -124,7 +124,7 @@
       "research": false,
       "parallel_group": "D",
       "issue": 940,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Select GNSS/UWB/BLE/Wi-Fi based on site type, provider availability, explicit fix/range/beacon evidence, and a versioned policy, exposing the chosen source and rejection reasons.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -132,7 +132,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the declared typed provider, simulator, selector, fusion, or Dashboard slice with reproducible tests",
+      "next_action": "Implementation is on work/issue-940-execution with PR #1446. The branch was refreshed against main via GH-020; run exact-head T1, verify all applicable checks, then merge through the authorized gate.",
       "external_prerequisites": [],
       "parent_issue": 900
     },
