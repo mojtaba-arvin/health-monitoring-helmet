@@ -1,0 +1,108 @@
+(function (root) {
+  "use strict";
+
+  function createVirtualList(options) {
+    const viewport = options && options.viewport;
+    const list = options && options.list;
+    const renderRow = options && options.renderRow;
+    const rowHeight = options && options.rowHeight;
+    const overscan = options && options.overscan;
+    if (!viewport || !list || typeof renderRow !== "function" ||
+        !Number.isInteger(rowHeight) || rowHeight < 1 ||
+        !Number.isInteger(overscan) || overscan < 0) {
+      throw new TypeError("Virtual list requires a viewport, list, renderer, row height and overscan.");
+    }
+
+    let items = [];
+    let frame = null;
+    let destroyed = false;
+
+    function spacer(height) {
+      const item = list.ownerDocument.createElement("li");
+      item.className = "virtual-list-spacer";
+      item.setAttribute("aria-hidden", "true");
+      item.style.height = Math.max(0, height) + "px";
+      item.style.minHeight = "0";
+      item.style.padding = "0";
+      item.style.border = "0";
+      return item;
+    }
+
+    function visibleRange() {
+      const height = viewport.clientHeight || rowHeight * 2;
+      const start = Math.max(0, Math.floor(viewport.scrollTop / rowHeight) - overscan);
+      const end = Math.min(items.length, Math.ceil((viewport.scrollTop + height) / rowHeight) + overscan);
+      return { start, end };
+    }
+
+    function render() {
+      if (destroyed) return;
+      frame = null;
+      const range = visibleRange();
+      const indexes = [];
+      for (let index = range.start; index < range.end; index += 1) indexes.push(index);
+
+      const active = list.ownerDocument.activeElement;
+      const focusedRow = active && typeof active.closest === "function"
+        ? active.closest("[data-virtual-index]") : null;
+      if (focusedRow && list.contains(focusedRow)) {
+        const focusedIndex = Number(focusedRow.dataset.virtualIndex);
+        if (Number.isInteger(focusedIndex) && focusedIndex >= 0 &&
+            focusedIndex < items.length && !indexes.includes(focusedIndex)) {
+          indexes.push(focusedIndex);
+          indexes.sort((left, right) => left - right);
+        }
+      }
+
+      const fragment = list.ownerDocument.createDocumentFragment();
+      if (indexes.length && indexes[0] > 0) fragment.append(spacer(indexes[0] * rowHeight));
+      for (const index of indexes) {
+        const row = renderRow(items[index], index);
+        if (!row || row.tagName !== "LI") {
+          throw new TypeError("Virtual list renderer must return an LI element.");
+        }
+        row.dataset.virtualIndex = String(index);
+        row.setAttribute("aria-posinset", String(index + 1));
+        row.setAttribute("aria-setsize", String(items.length));
+        fragment.append(row);
+      }
+      const last = indexes.length ? indexes[indexes.length - 1] + 1 : 0;
+      if (last < items.length) fragment.append(spacer((items.length - last) * rowHeight));
+      list.replaceChildren(fragment);
+    }
+
+    function scheduleRender() {
+      if (destroyed || frame !== null) return;
+      frame = root.requestAnimationFrame(render);
+    }
+
+    function setItems(nextItems) {
+      if (!Array.isArray(nextItems)) throw new TypeError("Virtual list items must be an array.");
+      items = nextItems;
+      viewport.scrollTop = 0;
+      render();
+    }
+
+    viewport.addEventListener("scroll", scheduleRender, { passive: true });
+    root.addEventListener("resize", scheduleRender);
+
+    return {
+      setItems,
+      refresh: scheduleRender,
+      destroy() {
+        destroyed = true;
+        viewport.removeEventListener("scroll", scheduleRender);
+        root.removeEventListener("resize", scheduleRender);
+        if (frame !== null) root.cancelAnimationFrame(frame);
+        frame = null;
+        list.replaceChildren();
+        items = [];
+      },
+      getRenderedCount() {
+        return list.querySelectorAll("[data-virtual-index]").length;
+      },
+    };
+  }
+
+  if (root) root.HelmetVirtualList = { createVirtualList };
+})(typeof window !== "undefined" ? window : null);
