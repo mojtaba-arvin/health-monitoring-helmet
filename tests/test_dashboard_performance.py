@@ -43,6 +43,19 @@ class DashboardPerformanceTests(unittest.TestCase):
         self.assertIn("overflow: auto", css)
         self.assertIn("overscroll-behavior: contain", css)
 
+    def test_skeleton_transition_keeps_critical_controls_outside_viewport(self):
+        template = (ROOT / "dashboard" / "templates" / "device_inventory.html").read_text(encoding="utf-8")
+        runtime = (ROOT / "dashboard" / "device_inventory.js").read_text(encoding="utf-8")
+        css = (ROOT / "dashboard" / "device_inventory.css").read_text(encoding="utf-8")
+        self.assertLess(template.index('id="connection-form"'), template.index('id="device-list-viewport"'))
+        self.assertIn('aria-busy="false"', template)
+        self.assertIn('listViewport.setAttribute("aria-busy", "true")', runtime)
+        self.assertIn('item.className = "device-skeleton"', runtime)
+        self.assertIn("min-height: min(16rem, 45vh)", css)
+        self.assertIn("height: 248px", css)
+        self.assertIn(".device-skeleton", css)
+        self.assertIn("@media (prefers-reduced-motion: reduce)", css)
+
     def test_chart_throttle_coalesces_bursts_and_renders_the_latest_value(self):
         node = shutil.which("node")
         if node is None:
