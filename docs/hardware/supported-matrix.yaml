@@ -69,7 +69,7 @@
       "buildable": true,
       "build_profile_id": "esp32s3-devkitc1-v1_1-n8r8-compile-only",
       "emulator_status": "UNSUPPORTED",
-      "emulator_reason": "No maintained ESP32-S3 emulator is wired into repository CI; compile/link only.",
+      "emulator_reason": "No maintained ESP32-S3 emulator is wired into repository CI; this profile proves compile/link only.",
       "maturity": {
         "candidate": true,
         "descriptor_valid": false,
@@ -164,7 +164,7 @@
       "buildable": true,
       "build_profile_id": "nucleo-h753zi-mb1364-compile-only",
       "emulator_status": "UNSUPPORTED",
-      "emulator_reason": "No verified STM32H753 emulator is wired into repository CI; compile/link only.",
+      "emulator_reason": "No verified STM32H753 emulator is wired into repository CI; this profile proves compile/link only.",
       "maturity": {
         "candidate": true,
         "descriptor_valid": false,
@@ -241,7 +241,7 @@
       ],
       "buildable": true,
       "emulator_status": "SUPPORTED",
-      "emulator_reason": "Renode harness exists at firmware/renode/run.sh; the firmware matrix compiles/signs but does not execute the simulator.",
+      "emulator_reason": "A Renode harness exists at firmware/renode/run.sh; this matrix compiles and signs the target but does not execute the simulator, so runtime evidence remains UNVERIFIED.",
       "build_profile_id": "renode-nrf52840-dk-simulator"
     },
     {
@@ -259,7 +259,7 @@
       "buildable": true,
       "build_profile_id": "rp2040-pico-compile-only",
       "emulator_status": "UNSUPPORTED",
-      "emulator_reason": "No verified RP2040 emulator is wired into repository CI; compile/link only.",
+      "emulator_reason": "No verified RP2040 emulator is wired into repository CI; this profile proves compile/link only.",
       "maturity": {
         "candidate": true,
         "descriptor_valid": false,
@@ -354,7 +354,7 @@
       "buildable": true,
       "build_profile_id": "stm32wl55jc-compile-only",
       "emulator_status": "UNSUPPORTED",
-      "emulator_reason": "No verified STM32WL55 emulator is wired into repository CI; compile/link only.",
+      "emulator_reason": "No verified STM32WL55 emulator is wired into repository CI; this profile proves compile/link only for the MCU core target.",
       "maturity": {
         "candidate": true,
         "descriptor_valid": false,
