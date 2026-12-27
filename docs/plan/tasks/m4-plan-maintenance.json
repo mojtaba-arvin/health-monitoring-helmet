@@ -435,7 +435,7 @@
       "research": false,
       "parallel_group": "D",
       "issue": 1449,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Repair the branch-name enforcement resolver contract without changing the target's existing no-slug naming policy.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -443,7 +443,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Add the consumer adapter, recognize the top-level local policy document, and prove canonical/negative cases through focused tests and exact-head CI.",
+      "next_action": "Implementation is on fix/issue-1449; open the PR, run exact-head T1/Docs, and verify branch-name enforcement after the adapter is on main.",
       "external_prerequisites": [],
       "parent_issue": 896
     }
