@@ -228,7 +228,11 @@
       "tier": "T1",
       "paths": [
         "crates/helmet-telemetry-policy/",
-        "tests/test_adaptive_telemetry_policy.py"
+        "tests/test_adaptive_telemetry_policy.py",
+        "benchmarks/adaptive-telemetry-policy/workload.json",
+        "tools/bench_adaptive_telemetry_policy.py",
+        "tests/test_adaptive_telemetry_load_profile.py",
+        "docs/performance/adaptive-telemetry-policy.md"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -241,14 +245,17 @@
         "test_alert_state_changes_configured_reporting_policy_deterministically",
         "test_noncritical_rate_reduction_never_suppresses_p0_delivery",
         "test_raw_ppg_is_on_demand_and_access_scoped",
-        "test_policy_unknowns_are_rejected_or_left_unset"
+        "test_policy_unknowns_are_rejected_or_left_unset",
+        "test_adaptive_telemetry_load_profile_emits_pinned_workload_and_latency_provenance",
+        "The report records workload SHA-256, source SHA, Rust/Cargo versions, OS/architecture, throughput, P50/P95/P99, and sampled RSS where available.",
+        "The benchmark is synthetic-only and does not establish product or clinical sample rates; full gateway load remains M4-S8-BENCH #955."
       ],
       "evidence_required": false,
       "human_gate": false,
       "research": false,
       "parallel_group": "G",
       "issue": 952,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Implement configurable profile-driven rates for HR, SpO2, IMU, GNSS, battery, and on-demand raw samples, with alert/event escalation and clear queue/backpressure semantics.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -256,7 +263,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement configurable profile-driven rates for HR, SpO2, IMU, GNSS, battery, and on-demand raw samples, with alert/event escalation and clear queue/backpressure semantics",
+      "next_action": "Run the five named policy tests and the pinned 1000-device local policy load profile; retain exact-head T1 and post-merge Main Guard evidence. The full gateway benchmark remains tracked by #955.",
       "external_prerequisites": [],
       "parent_issue": 903
     },
