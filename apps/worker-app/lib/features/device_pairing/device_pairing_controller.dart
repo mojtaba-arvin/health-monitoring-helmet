@@ -42,6 +42,39 @@ abstract interface class WorkerPairingAuthorizationProvider {
   Future<WorkerPairingAuthorizationContext?> load();
 }
 
+class DemoWorkerPairingAuthorizationProvider
+    implements WorkerPairingAuthorizationProvider {
+  const DemoWorkerPairingAuthorizationProvider();
+
+  @override
+  Future<WorkerPairingAuthorizationContext?> load() async =>
+      const WorkerPairingAuthorizationContext(
+        workerId: 'demo-worker',
+        assignedDeviceId: 'demo-helmet-01',
+      );
+}
+
+class UnavailablePairingTransportAdapter implements PairingTransportAdapter {
+  const UnavailablePairingTransportAdapter({
+    this.message = 'This transport is unavailable in demo mode.',
+  });
+
+  final String message;
+
+  @override
+  Future<PairingTransportResult> connect(
+    WorkerPairingAuthorizationContext context,
+  ) async {
+    return PairingTransportResult(
+      status: PairingTransportStatus.unavailable,
+      message: message,
+    );
+  }
+
+  @override
+  Future<void> disconnect(String deviceId) async {}
+}
+
 abstract interface class PairingTransportAdapter {
   Future<PairingTransportResult> connect(
     WorkerPairingAuthorizationContext context,
