@@ -230,6 +230,16 @@ class FeatureFlagTests(unittest.TestCase):
         with self.assertRaises(FeatureFlagAuthorizationError):
             denied.create_flag(self.actor, "ui.denied", "OPTIONAL_UI", "Denied", reason="must not create")
 
+    def test_authorization_precedes_flag_lookup_for_mutation_and_history(self):
+        denied = FeatureFlagService(self.registry, authorizer=lambda _actor, _op, _scope: False)
+        scope = FeatureFlagScope("tenant-a", "site-a", "device-a", "profile-a")
+        with self.assertRaises(FeatureFlagAuthorizationError):
+            denied.set_rule(self.actor, "ui.missing", scope, True, reason="must not reveal existence")
+        with self.assertRaises(FeatureFlagAuthorizationError):
+            denied.history(self.actor, "ui.missing")
+        with self.assertRaises(FeatureFlagAuthorizationError):
+            denied.replay(self.actor, "ui.missing", 1)
+
 
 if __name__ == "__main__":
     unittest.main()
