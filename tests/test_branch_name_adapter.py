@@ -2,9 +2,7 @@
 from __future__ import annotations
 
 import unittest
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
 from scripts.check_branch_name import validate
 from scripts.validate_branch_name import is_valid_branch_name
 
