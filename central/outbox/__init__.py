@@ -110,7 +110,7 @@ class OutboxRepository:
                 notification_type TEXT NOT NULL,
                 recipient_role TEXT NOT NULL CHECK (recipient_role IN ('operator','responder')),
                 recipient_subject_id TEXT,
-                status TEXT NOT NULL CHECK (status IN ('pending','processing','accepted','sent','delivered','failed','unknown','acknowledged','dead_letter')),
+                status TEXT NOT NULL CHECK (status IN ('pending','processing','accepted','sent','delivered','failed','unknown','acknowledged','dead_letter','expired')),
                 attempts INTEGER NOT NULL DEFAULT 0,
                 next_attempt_at REAL NOT NULL,
                 created_at REAL NOT NULL,
@@ -193,13 +193,15 @@ class OutboxRepository:
             return 0
         ids = [int(row["id"]) for row in rows]
         placeholders = ",".join("?" for _ in ids)
+        # Keep a minimal tombstone so append-only audit rows retain their FK target.
+        # Expired notifications are hidden from normal history and cannot be replayed.
         db.execute(
-            f"DELETE FROM notification_delivery_audit WHERE notification_id IN ({placeholders})",
-            tuple(ids),
-        )
-        db.execute(
-            f"DELETE FROM notification_outbox WHERE id IN ({placeholders})",
-            tuple(ids),
+            f"UPDATE notification_outbox SET status='expired', notification_type='expired', "
+            f"recipient_role='operator', recipient_subject_id=NULL, attempts=0, next_attempt_at=?, "
+            f"updated_at=?, dedupe_key='expired:' || id, provider_idempotency_key='expired:' || id, "
+            f"claim_token=NULL, claimed_until=NULL, replay_count=0, last_outcome=NULL, last_error_code=NULL "
+            f"WHERE id IN ({placeholders})",
+            (now, now, *ids),
         )
         return len(ids)
 
@@ -247,7 +249,7 @@ class OutboxRepository:
                 raise OutboxConflictError("dedupe key was reused for a different notification")
             return int(existing["id"])
         count = int(db.execute(
-            "SELECT COUNT(*) FROM notification_outbox WHERE tenant_id=?", (tenant_id,)
+            "SELECT COUNT(*) FROM notification_outbox WHERE tenant_id=? AND status!='expired'", (tenant_id,)
         ).fetchone()[0])
         if count >= self.policy.max_entries:
             raise OutboxError("notification outbox capacity is exhausted for this tenant")
@@ -400,7 +402,7 @@ class OutboxRepository:
         rows = db.execute(
             "SELECT id, incident_id, tenant_id, site_id, notification_type, recipient_role, "
             "recipient_subject_id, status, attempts, replay_count, last_outcome, created_at, updated_at "
-            "FROM notification_outbox WHERE incident_id=? ORDER BY id",
+            "FROM notification_outbox WHERE incident_id=? AND status!='expired' ORDER BY id",
             (incident_id,),
         ).fetchall()
         if not rows:
@@ -417,15 +419,29 @@ class OutboxRepository:
     def audit_history(
         self, db: sqlite3.Connection, incident_id: str, principal: OutboxPrincipal,
     ) -> list[dict[str, Any]]:
-        visible = self.history(db, incident_id, principal)
-        if not visible:
+        outbox_rows = db.execute(
+            "SELECT id, incident_id, tenant_id, site_id, recipient_role, recipient_subject_id, status "
+            "FROM notification_outbox WHERE incident_id=? ORDER BY id",
+            (incident_id,),
+        ).fetchall()
+        visible_ids: list[int] = []
+        for row in outbox_rows:
+            if row["status"] == "expired":
+                self._authorize(principal, row, operator_only=True)
+                visible_ids.append(int(row["id"]))
+                continue
+            self._authorize(principal, row)
+            if "operator" in principal.roles or (
+                row["recipient_role"] == "responder" and row["recipient_subject_id"] == principal.subject_id
+            ):
+                visible_ids.append(int(row["id"]))
+        if not visible_ids:
             return []
-        ids = [int(row["id"]) for row in visible]
-        placeholders = ",".join("?" for _ in ids)
+        placeholders = ",".join("?" for _ in visible_ids)
         rows = db.execute(
             f"SELECT id, notification_id, action, actor_subject_id, outcome, attempt, replay_count, reason_code, occurred_at "
             f"FROM notification_delivery_audit WHERE notification_id IN ({placeholders}) ORDER BY id",
-            tuple(ids),
+            tuple(visible_ids),
         ).fetchall()
         return [dict(row) for row in rows]
 
