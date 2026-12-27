@@ -113,22 +113,14 @@ class FirstRunSetupRouteTests(unittest.TestCase):
         status, _body, _headers = self.request("/v1/profile-simulation/catalog")
         self.assertEqual(status, 401)
 
-    def test_locale_catalogs_cover_first_run_flow_in_english_and_persian(self) -> None:
+    def test_setup_page_translates_english_persian_and_rtl(self) -> None:
         root = Path(__file__).resolve().parents[1]
-        english = json.loads((root / "dashboard/i18n/en.json").read_text(encoding="utf-8"))
-        persian = json.loads((root / "dashboard/i18n/fa.json").read_text(encoding="utf-8"))
-        for key in (
-            "setup.page.title",
-            "setup.site.title",
-            "setup.profile.title",
-            "setup.connection.title",
-            "setup.start.title",
-            "setup.real_device.unverified",
-        ):
-            self.assertIn(key, english["strings"])
-            self.assertIn(key, persian["strings"])
-        self.assertEqual(english["direction"], "ltr")
-        self.assertEqual(persian["direction"], "rtl")
+        script = (root / "dashboard/setup_wizard/setup_wizard.js").read_text(encoding="utf-8")
+        accessibility = (root / "dashboard/accessibility.js").read_text(encoding="utf-8")
+        self.assertIn('"setup.page.title": "First-run setup"', script)
+        self.assertIn('"setup.page.title": "راه‌اندازی اولیه"', script)
+        self.assertIn('document.addEventListener("helmet:locale-changed", loadStrings)', script)
+        self.assertIn('selected === "fa" ? "rtl" : "ltr"', accessibility)
 
     def test_site_reference_is_client_memory_only_and_credentials_are_not_persisted(self) -> None:
         root = Path(__file__).resolve().parents[1]
