@@ -1888,7 +1888,7 @@
       "description": "Implement the complete Stage 9 first-run wizard: select/create site, select a plain-language sensor profile, select Auto-detect/manual connection, then start simulation or present an honest not-yet-supported real-device state.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
-      "agent_executable": true,
+      "agent_executable": false,
       "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
