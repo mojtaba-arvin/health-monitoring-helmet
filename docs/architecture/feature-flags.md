@@ -38,11 +38,11 @@ Creating a flag and replacing its rules are revisioned transactions. Each mutati
 
 Change rows contain only bounded identity, scope/revision, reason, and before/after definition metadata; they do not contain telemetry or participant payloads. SQLite triggers reject update/delete operations on history rows. A SHA-256 hash chain detects row modification when verified. This is tamper-evident application history, not a digital signature or protection against an administrator who can replace the entire database and chain.
 
-Historical state can be replayed at an exact flag revision. Revision conflicts require a reload and retry; changes are not silently overwritten.
+Historical state can be replayed only at an exact, existing flag revision; a missing revision is never substituted with an earlier state. Revision conflicts require a reload and retry; changes are not silently overwritten.
 
 ## Firmware snapshot export
 
-A firmware snapshot requires exact tenant, site, device, and profile scope. It includes only \`FIRMWARE_CAPABILITY\` flags, each with an explicit enabled value, source flag revision, and decision reason. The canonical JSON payload is bound to the exact target and has a SHA-256 digest.
+A firmware snapshot requires exact tenant, site, device, and profile scope. It includes only \`FIRMWARE_CAPABILITY\` flags, each with an explicit enabled value, source flag revision, and decision reason. The canonical JSON payload is bound to the exact target and has a SHA-256 digest. `registry_revision` is the latest global append-only audit sequence across all flag changes; each included flag also carries its own exact revision. Snapshot verification checks digest syntax, revision bounds, and enabled/reason consistency.
 
 Snapshots are deliberately marked \`signature_status=UNSIGNED\` and \`delivery_status=NOT_ATTEMPTED\`. The digest detects payload changes; it does not authenticate the producer. The package does not write to devices, flash firmware, or activate flags. A consumer must pass the snapshot through the existing authenticated configuration-rollout and release-signing controls before device delivery or application. Firmware must retain its compiled safety/security defaults when no trusted snapshot is available.
 
