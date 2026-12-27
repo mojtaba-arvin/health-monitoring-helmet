@@ -394,8 +394,9 @@ class OutboxRepository:
     def history(
         self, db: sqlite3.Connection, incident_id: str, principal: OutboxPrincipal, *, now: float | None = None
     ) -> list[dict[str, Any]]:
-        with _write_transaction(db):
-            self._purge_expired(db, time.time() if now is None else now)
+        if now is not None:
+            with _write_transaction(db):
+                self._purge_expired(db, now)
         rows = db.execute(
             "SELECT id, incident_id, tenant_id, site_id, notification_type, recipient_role, "
             "recipient_subject_id, status, attempts, replay_count, last_outcome, created_at, updated_at "
