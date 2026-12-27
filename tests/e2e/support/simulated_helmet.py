@@ -222,8 +222,8 @@ class SimulatedHelmetScenario:
             reserved_priority_events=10,
             reserved_priority_bytes=4096,
             batch_max_events=10,
-            retry_base_seconds=0.01,
-            retry_max_seconds=0.05,
+            retry_base_seconds=0.1,
+            retry_max_seconds=1.0,
             jitter_ratio=0.0,
         )
         self.gateway_store = SQLiteStore(
