@@ -22,7 +22,7 @@ Central's notification outbox remains the authoritative store for notification d
 - `GET /api/v1/incidents/{incident_id}/notifications` includes the `dead_letter` state for authorized operators; the `CentralDeadLetterQueue.inspect` facade returns only those records.
 - `POST /api/v1/incidents/{incident_id}/notifications/{notification_id}/replay` remains the replay endpoint and requires an idempotency key.
 - Per-tenant notification outbox capacity defaults to 10,000 entries and is configurable with `max_notification_outbox_entries` (bounded to 1–100,000). Capacity exhaustion fails the incident/outbox transaction rather than acknowledging an unpersisted notification.
-- Terminal notification records and their audit rows expire after the configured `retention_seconds`; active pending/processing records are not expired by this cleanup.
+- Terminal notification outbox records older than the configured `retention_seconds` are transitioned to a scrubbed `expired` tombstone and excluded from normal history and capacity counts; active pending/processing records are not expired. The append-only `notification_delivery_audit` rows are never deleted, and expired audit history remains available to operators only.
 
 ## Operational invariants
 
