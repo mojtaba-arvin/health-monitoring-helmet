@@ -191,7 +191,7 @@ class TaskGraphTests(unittest.TestCase):
             "M2-PROTO": 69, "M2-FIRMWARE": 70, "M2-GATE": 71, "M2-GATE-AUTOMATION": 314,
             "M3-ENTRY": 72, "M3-PRIVACY": 73, "M3-GATEWAY": 74,
             "M3-DASHBOARD": 75, "M3-E2E": 76, "M3-GATE": 77,
-            "M4-ENTRY": 78, "M4-HARDWARE": 79, "M4-HIL": 80, "M4-GATE": 81, "M4-S13-KICAD-CI": 1405,
+            "M4-ENTRY": 78, "M4-HARDWARE": 79, "M4-HIL": 80, "M4-GATE": 81, "M4-S13-KICAD-CI": 1405, "M4-CI-BRANCH-NAME-RESOLVER": 1447,
             "M5-ENTRY": 82, "M5-ETHICS": 83, "M5-PREREG": 84,
             "M5-DATA-FLOW-PREP": 569, "M5-PRIVACY-MATRIX-PREP": 570,
             "M5-PROTOCOL-DRAFT-PREP": 571, "M5-PROTOCOL-INTEGRITY-PREP": 572,
@@ -954,6 +954,7 @@ class TaskGraphTests(unittest.TestCase):
             "M5-PREREG",
         }
         expected_agent = {
+            "M4-CI-BRANCH-NAME-RESOLVER",
             "M4-FND-A11Y-APPS",
             "M4-FND-CAPACITY",
             "M4-FND-CONTRACT-TESTS",
@@ -1297,13 +1298,13 @@ class TaskGraphTests(unittest.TestCase):
             1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029,
             1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1039, 1040,
             1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1055, 1067, 1099, 1263,
-            1167, 1195, 1197, 1198, 1199, 1200, 1274, 1275, 1277, 1296, 1301, 1352,
+            1167, 1195, 1197, 1198, 1199, 1200, 1274, 1275, 1277, 1296, 1301, 1352, 1447,
         }
         mapped = [task.get("issue") for task in plan["tasks"]]
         for issue_number in expected:
             with self.subTest(issue=issue_number):
                 self.assertEqual(mapped.count(issue_number), 1)
-        self.assertEqual(len(plan["tasks"]), 311)
+        self.assertEqual(len(plan["tasks"]), 312)
 
     def test_task_issue_ids_and_stable_task_ids_are_unique(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
@@ -1585,7 +1586,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         # Expand the canonical manifest and its bounded fragments before graph validation.
         plan = load_plan(plan_path)
-        self.assertEqual(len(plan["tasks"]), 311)
+        self.assertEqual(len(plan["tasks"]), 312)
         self.assertEqual(plan["task_fragments"], [
             "tasks/core-tasks-01.json",
             "tasks/core-tasks-02.json",
@@ -1600,7 +1601,7 @@ class TaskGraphTests(unittest.TestCase):
             "tasks/m4-followups-dec23.json",
             "tasks/m4-plan-maintenance.json",
         ])
-        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 311)
+        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 312)
 
     def test_plan_fragment_paths_reject_traversal(self):
         with tempfile.TemporaryDirectory() as directory:
