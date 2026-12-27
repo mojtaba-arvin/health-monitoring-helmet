@@ -980,7 +980,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-FND-STAGING-CD",
             "M4-FND-STRUCTURED-LOGGING",
             "M4-FND-SYNTHETIC-MONITOR",
-            "M4-S10-BLE-PAIRING",
             "M4-S10-HEALTH-STATUS",
             "M4-S10-LOCAL-ALERTS",
             "M4-S10-MOBILE-E2E",
@@ -1046,6 +1045,7 @@ class TaskGraphTests(unittest.TestCase):
         completed_tasks = {
             "M4-FND-MAINTAINABILITY": 1344,
             "M4-S10-WORKER-APP": 1251,
+            "M4-S10-BLE-PAIRING": 1428,
             "M4-S7-SIM-GATEWAY-CLIENT": 946,
             "M4-S4-BSP-RP2040": 1362,
             "M4-S4-BSP-STM32H753": 1364,

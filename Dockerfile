@@ -48,6 +48,7 @@ COPY --chown=10001:10001 sim ./sim
 COPY --chown=10001:10001 profiles ./profiles
 COPY --chown=10001:10001 central ./central
 COPY --chown=10001:10001 gateway ./gateway
+COPY --chown=10001:10001 observability ./observability
 COPY --chown=10001:10001 tools ./tools
 COPY --chown=10001:10001 schemas ./schemas
 COPY --chown=10001:10001 docs/hardware/supported-matrix.yaml ./docs/hardware/supported-matrix.yaml

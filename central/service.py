@@ -8,6 +8,7 @@ from typing import Any, Mapping
 
 from .auth import validate_fingerprint
 from api.cursors import decode_cursor, encode_cursor
+from observability.tracing import validate_event_trace_contexts
 from .store import (CentralAuthorizationError, CentralError, CentralStore,
                     SiteGateway)
 
@@ -80,9 +81,15 @@ class CentralService:
             raise CentralError("only bounded synthetic/non-human events with explicit fault semantics are accepted")
         return dict(event)
 
-    def ingest_envelope(self, certificate_sha256: str, envelope: Any,
-                        *, raw_size: int | None = None) -> dict[str, Any]:
-        if not isinstance(envelope, dict) or set(envelope) != {"protocol_version", "tenant_id", "events"}:
+    def ingest_envelope(
+        self, certificate_sha256: str, envelope: Any, *,
+        raw_size: int | None = None, request_trace_id: str | None = None,
+    ) -> dict[str, Any]:
+        if not isinstance(envelope, dict):
+            raise CentralError("batch envelope contains missing or unknown fields")
+        envelope_keys = set(envelope)
+        required_keys = {"protocol_version", "tenant_id", "events"}
+        if envelope_keys not in (required_keys, required_keys | {"trace_contexts"}):
             raise CentralError("batch envelope contains missing or unknown fields")
         if type(envelope.get("protocol_version")) is not int or envelope["protocol_version"] != 1:
             raise CentralError("unsupported batch protocol version")
@@ -105,7 +112,16 @@ class CentralService:
         event_ids = [event["event_id"] for event in normalized]
         if len(event_ids) != len(set(event_ids)):
             raise CentralError("batch contains duplicate event IDs")
-        accepted = self.store.ingest_batch(site, normalized)
+        try:
+            trace_ids = validate_event_trace_contexts(event_ids, envelope.get("trace_contexts"))
+            if request_trace_id is not None:
+                if not isinstance(request_trace_id, str) or not re.fullmatch(r"[0-9a-f]{32}", request_trace_id) or request_trace_id == "0" * 32:
+                    raise ValueError("request trace identifier is invalid")
+                if not trace_ids and len(event_ids) == 1:
+                    trace_ids[event_ids[0]] = request_trace_id
+        except ValueError as exc:
+            raise CentralError("batch trace metadata is invalid") from exc
+        accepted = self.store.ingest_batch(site, normalized, trace_ids=trace_ids)
         return {
             "protocol_version": 1,
             "acknowledgement": "durable-commit",
@@ -247,10 +263,15 @@ class CentralService:
         )
         has_more = len(rows) > limit
         events = rows[:limit]
+        trace_contexts = {
+            event["event_id"]: event.pop("trace_id")
+            for event in events if event.get("trace_id") is not None
+        }
         return {
             "tenant_id": site.tenant_id,
             "site_id": site.site_id,
             "events": events,
+            "trace_contexts": trace_contexts,
             "next_cursor": events[-1]["id"] if events else after_id,
             "snapshot_id": snapshot_id,
             "has_more": has_more,

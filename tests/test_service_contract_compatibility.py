@@ -159,7 +159,16 @@ class ServiceContractCompatibilityTests(unittest.TestCase):
         self.assertEqual(gateway["openapi"], "3.1.0")
         self.assertEqual(central["openapi"], "3.1.0")
         self.assertEqual(gateway["info"]["version"], central["info"]["version"])
-        self.assertEqual(gateway["components"]["schemas"], central["components"]["schemas"])
+        central_shared_schemas = deepcopy(central["components"]["schemas"])
+        trace_reference = central_shared_schemas.pop("TraceContextReference")
+        self.assertEqual(trace_reference["required"], ["event_id", "trace_id"])
+        self.assertEqual(trace_reference["additionalProperties"], False)
+        central_shared_schemas["EventIngest"]["properties"].pop("trace_contexts")
+        central_shared_schemas["ReplayPage"]["properties"].pop("trace_contexts")
+        central_shared_schemas["EventStream"]["description"] = gateway["components"]["schemas"]["EventStream"]["description"]
+        self.assertEqual(gateway["components"]["schemas"], central_shared_schemas)
+        self.assertNotIn("trace_contexts", gateway["components"]["schemas"]["EventIngest"]["properties"])
+        self.assertIn("trace_contexts", central["components"]["schemas"]["EventIngest"]["properties"])
         for service in ("gateway", "central"):
             artifact = ROOT / "schemas" / "api" / f"{service}-openapi-3.1.json"
             self.assertEqual(artifact.read_text(encoding="utf-8"), render_spec(service))
