@@ -31,7 +31,8 @@ class DashboardPerformanceTests(unittest.TestCase):
         worker = (ROOT / "dashboard" / "device_inventory_worker.js").read_text(encoding="utf-8")
         server = (ROOT / "dashboard" / "server.py").read_text(encoding="utf-8")
         runtime = (ROOT / "dashboard" / "device_inventory.js").read_text(encoding="utf-8")
-        template = (ROOT / "dashboard" / "templates" / "device_inventory.html").read_text(encoding="utf-8")
+        template_path = ROOT / "dashboard" / "templates" / "device_inventory.html"
+        template = template_path.read_text(encoding="utf-8")
         self.assertIn("message.devices.length > 10000", worker)
         self.assertIn("message.devices.map", worker)
         self.assertIn("self.postMessage", worker)
@@ -210,6 +211,7 @@ virtualList.destroy();
             capture_output=True, text=True, check=False,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
