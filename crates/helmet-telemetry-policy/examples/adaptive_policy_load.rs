@@ -1,8 +1,8 @@
 //! Reproducible synthetic load profile for the adaptive telemetry policy crate.
 use helmet_telemetry_policy::{
-    evaluate, AlertLevel, ChannelRate, NonCriticalOverflowPolicy, P0DeliveryPolicy,
-    P0OverflowPolicy, PolicyInput, ProfileBinding, RawPpgPolicy, RawPpgRequest,
-    TelemetryChannel, TelemetryPolicy, POLICY_VERSION,
+    AlertLevel, ChannelRate, NonCriticalOverflowPolicy, P0DeliveryPolicy, P0OverflowPolicy,
+    POLICY_VERSION, PolicyInput, ProfileBinding, RawPpgPolicy, RawPpgRequest, TelemetryChannel,
+    TelemetryPolicy, evaluate,
 };
 use std::env;
 use std::hint::black_box;
@@ -70,14 +70,19 @@ fn main() {
     let backpressure_every = env_u64("BACKPRESSURE_EVERY");
 
     assert!(device_count > 0, "device count must be nonzero");
-    assert!(iterations_per_device > 0, "iterations per device must be nonzero");
+    assert!(
+        iterations_per_device > 0,
+        "iterations per device must be nonzero"
+    );
     assert!(critical_every > 0, "critical cadence must be nonzero");
     assert!(elevated_every > 0, "elevated cadence must be nonzero");
-    assert!(backpressure_every > 0, "backpressure cadence must be nonzero");
+    assert!(
+        backpressure_every > 0,
+        "backpressure cadence must be nonzero"
+    );
     assert_eq!(source_sha.len(), 40, "source SHA must be a Git commit SHA");
     assert!(
-        profile_sha256.len() == 64
-            && profile_sha256.bytes().all(|byte| byte.is_ascii_hexdigit()),
+        profile_sha256.len() == 64 && profile_sha256.bytes().all(|byte| byte.is_ascii_hexdigit()),
         "profile SHA must be hexadecimal SHA-256"
     );
     assert!(
