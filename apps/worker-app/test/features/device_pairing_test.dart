@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workerapp/core/api/worker_api_client.dart';
-import 'package:workerapp/core/models/worker_models.dart';
 import 'package:workerapp/features/device_pairing/device_identity_store.dart';
 import 'package:workerapp/features/device_pairing/device_pairing_controller.dart';
 import 'package:workerapp/features/device_pairing/pairing_connection_status.dart';
