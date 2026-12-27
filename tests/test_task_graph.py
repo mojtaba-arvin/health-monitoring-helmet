@@ -1026,7 +1026,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S8-ADAPTIVE-RATE",
             "M4-S8-BENCH",
             "M4-S8-CLIENT-OPT",
-            "M4-S8-SERVER-OPT",
             "M4-S9-DEBUG-PANEL",
             "M4-S9-EMPTY-ONBOARDING",
             "M4-S9-ERROR-RECOVERY",
