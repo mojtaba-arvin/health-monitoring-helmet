@@ -340,8 +340,8 @@ class ReleaseWorkflowSigningTests(unittest.TestCase):
         self.assertIn("firmware-build-", build_upload["with"]["name"])
         self.assertIn("firmware-signed-", signed_upload["with"]["name"])
         self.assertIn("workflow verify", readback["run"])
-        self.assertNotIn("${{", readback["env"]["READBACK_DIR"])
-        self.assertNotIn("${{", readback["env"]["SOURCE_SHA"])
+        self.assertEqual(readback["env"]["READBACK_DIR"], "dist/${{ matrix.profile_id }}/readback")
+        self.assertEqual(readback["env"]["SOURCE_SHA"], "${{ inputs.source_sha || github.sha }}")
 
     def test_release_signing_actions_are_pinned_to_full_commit_shas(self):
         root = Path(__file__).resolve().parents[1]
