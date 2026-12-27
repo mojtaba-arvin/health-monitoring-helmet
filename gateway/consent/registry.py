@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import sqlite3
 import threading
 import time
@@ -98,6 +99,8 @@ class ConsentRegistry:
             normalized.as_dict(), sort_keys=True, separators=(",", ":"), ensure_ascii=True,
         )
         now = float(self.clock())
+        if not math.isfinite(now) or normalized.effective_at < now:
+            raise ConsentValidationError("effective_at cannot precede the consent receipt time")
         with self._lock, closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
             db.execute(
@@ -140,8 +143,9 @@ class ConsentRegistry:
         revoked_at: float | None = None,
     ) -> ConsentRecord:
         timestamp = float(self.clock() if revoked_at is None else revoked_at)
-        if timestamp < 0:
-            raise ConsentValidationError("revocation time must be a non-negative timestamp")
+        now = float(self.clock())
+        if not math.isfinite(timestamp) or timestamp < 0 or timestamp > now:
+            raise ConsentValidationError("revocation time must be finite, non-negative, and not in the future")
         callback_record: ConsentRecord | None = None
         with self._lock, closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
@@ -247,7 +251,7 @@ class ConsentEnforcer:
             return ConsentDecision(False, "CONSENT_SUBJECT_MISMATCH", consent_id)
         if record.purpose != purpose or scope not in record.scope or recipient not in record.recipients:
             return ConsentDecision(False, "CONSENT_SCOPE_MISMATCH", consent_id)
-        if record.revoked_at is not None:
+        if record.revoked_at is not None and timestamp >= record.revoked_at:
             return ConsentDecision(False, "CONSENT_REVOKED", consent_id)
         if timestamp < record.effective_at or timestamp >= record.expires_at:
             return ConsentDecision(False, "CONSENT_NOT_EFFECTIVE", consent_id)
