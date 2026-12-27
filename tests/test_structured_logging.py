@@ -3,23 +3,21 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import io
-import sqlite3
 import json
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import re
 import tempfile
-from concurrent.futures import ThreadPoolExecutor
 import unittest
 
 import jsonschema
 
+from central.service import CentralService
+from central.store import CentralStore
 from gateway.http import create_app
 from gateway.service import GatewayService, Principal
 from gateway.store import SQLiteStore
-from central.service import CentralService
-from central.store import CentralStore
-from sim.gateway_client import HttpResponse, SimulatorGatewayClient
 from observability.logging import (
     BoundedJsonlHandler,
     bind_log_context,
@@ -28,7 +26,7 @@ from observability.logging import (
     log_event,
     run_with_log_context,
 )
-
+from sim.gateway_client import HttpResponse, SimulatorGatewayClient
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_PATH = ROOT / "schemas" / "structured-log.schema.json"
 ERROR_TAXONOMY = ROOT / "crates" / "helmet-core" / "src" / "error_taxonomy.rs"
@@ -137,6 +135,7 @@ class StructuredLoggingTests(unittest.TestCase):
             event="telemetry.ingest.rejected",
             level=logging.WARNING,
             message="Authorization: Bearer abc123 password=hunter2 spo2=98",
+            correlation_id="safe-request-1",
             attributes={
                 "token": "secret-token",
                 "authorization": "Bearer private",
