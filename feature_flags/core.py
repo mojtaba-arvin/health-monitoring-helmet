@@ -415,11 +415,16 @@ class FeatureFlagRegistry:
             raise FeatureFlagIntegrityError("feature flag audit hash chain verification failed")
         with self._lock:
             row = self._db.execute(
-                """SELECT after_json FROM feature_flag_changes
-                   WHERE flag_id=? AND revision<=? ORDER BY revision DESC LIMIT 1""",
+                "SELECT after_json FROM feature_flag_changes WHERE flag_id=? AND revision=?",
                 (flag_id, revision),
             ).fetchone()
         return FeatureFlagDefinition.from_dict(json.loads(row["after_json"])) if row else None
+
+    def latest_sequence(self) -> int:
+        """Return the global append-only audit sequence used by exported snapshots."""
+        with self._lock:
+            row = self._db.execute("SELECT COALESCE(MAX(sequence), 0) AS latest FROM feature_flag_changes").fetchone()
+        return int(row["latest"])
 
     def integrity_check(self) -> str:
         with self._lock:
@@ -468,12 +473,12 @@ class FeatureFlagService:
             raise FeatureFlagAuthorizationError("an authenticated actor and validated target scope are required")
         if type(enabled) is not bool:
             raise FeatureFlagValidationError("enabled must be a boolean")
-        current = self.registry.get_flag(flag_id)
-        if current is None:
-            raise FeatureFlagNotFoundError(flag_id)
-        if current.owner_tenant_id != actor.tenant_id or scope.tenant_id != actor.tenant_id:
+        if scope.tenant_id != actor.tenant_id:
             raise FeatureFlagAuthorizationError("cross-tenant mutation is denied")
         self._authorize(actor, "set_rule", scope)
+        current = self.registry.get_flag(flag_id)
+        if current is None or current.owner_tenant_id != actor.tenant_id:
+            raise FeatureFlagNotFoundError(flag_id)
         rules = list(current.rules)
         replacement = FeatureFlagRule(scope, enabled)
         for index, rule in enumerate(rules):
@@ -532,25 +537,21 @@ class FeatureFlagService:
     def history(self, actor, flag_id):
         if not isinstance(actor, FeatureFlagActor):
             raise FeatureFlagAuthorizationError("an authenticated feature-flag actor is required")
-        definition = self.registry.get_flag(flag_id)
-        if definition is None:
-            raise FeatureFlagNotFoundError(flag_id)
-        if definition.owner_tenant_id != actor.tenant_id:
-            raise FeatureFlagAuthorizationError("cross-tenant history access is denied")
         self._authorize(actor, "read_history", FeatureFlagScope(actor.tenant_id))
+        definition = self.registry.get_flag(flag_id)
+        if definition is None or definition.owner_tenant_id != actor.tenant_id:
+            raise FeatureFlagNotFoundError(flag_id)
         return self.registry.history(flag_id)
 
     def replay(self, actor, flag_id, revision):
         if not isinstance(actor, FeatureFlagActor):
             raise FeatureFlagAuthorizationError("an authenticated feature-flag actor is required")
+        self._authorize(actor, "replay_history", FeatureFlagScope(actor.tenant_id))
         definition = self.registry.get_flag(flag_id)
-        if definition is None:
+        if definition is None or definition.owner_tenant_id != actor.tenant_id:
             raise FeatureFlagNotFoundError(flag_id)
-        if definition.owner_tenant_id != actor.tenant_id:
-            raise FeatureFlagAuthorizationError("cross-tenant replay is denied")
         if type(revision) is not int or revision > definition.revision:
             raise FeatureFlagValidationError("replay revision is outside the known history")
-        self._authorize(actor, "replay_history", FeatureFlagScope(actor.tenant_id))
         return self.registry.replay(flag_id, revision)
 
     def firmware_snapshot(self, actor, target):
@@ -569,9 +570,9 @@ class FeatureFlagService:
             })
         payload = {
             "schema_version": 1, "snapshot_type": "FIRMWARE_DEVICE", "target": target.to_dict(),
-            "registry_revision": max((item.revision for item in definitions), default=0),
+            "registry_revision": self.registry.latest_sequence(),
             "flags": flags, "signature_status": "UNSIGNED", "delivery_status": "NOT_ATTEMPTED",
-            "created_at": float(self.registry.clock()),
+            "created_at": self.registry._now(),
         }
         digest = hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
         return {**payload, "sha256": digest}
@@ -612,7 +613,11 @@ def verify_firmware_snapshot(snapshot: Any) -> bool:
         FeatureFlagScope.from_dict(target)
     except FeatureFlagValidationError:
         return False
-    if not isinstance(snapshot["flags"], list) or len(snapshot["flags"]) > 1024 or not isinstance(snapshot["sha256"], str):
+    if (
+        not isinstance(snapshot["flags"], list) or len(snapshot["flags"]) > 1024
+        or not isinstance(snapshot["sha256"], str)
+        or not re.fullmatch(r"[0-9a-f]{64}", snapshot["sha256"])
+    ):
         return False
     if type(snapshot["created_at"]) not in (int, float) or not math.isfinite(snapshot["created_at"]) or snapshot["created_at"] < 0:
         return False
@@ -626,7 +631,12 @@ def verify_firmware_snapshot(snapshot: Any) -> bool:
             return False
         if type(item["enabled"]) is not bool or item["reason"] not in {"MATCHED_ENABLED", "MATCHED_DISABLED", "NO_MATCHING_RULE"}:
             return False
-        if type(item["flag_revision"]) is not int or item["flag_revision"] < 1:
+        if (
+            type(item["flag_revision"]) is not int or item["flag_revision"] < 1
+            or item["flag_revision"] > snapshot["registry_revision"]
+            or (item["reason"] == "MATCHED_ENABLED" and item["enabled"] is not True)
+            or (item["reason"] != "MATCHED_ENABLED" and item["enabled"] is not False)
+        ):
             return False
         if item["flag_id"] in seen_flag_ids:
             return False
