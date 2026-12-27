@@ -29,6 +29,11 @@ class BranchNameAdapterTests(unittest.TestCase):
                 self.assertIs(type(is_valid_branch_name(name)), bool)
                 self.assertEqual(is_valid_branch_name(name), not validate(name))
 
+    def test_non_string_inputs_are_rejected_without_raising(self):
+        for name in (None, 42, [], {}):
+            with self.subTest(name=name):
+                self.assertIs(is_valid_branch_name(name), False)
+
     def test_canonical_and_reserved_execution_refs_are_accepted(self):
         self.assertTrue(is_valid_branch_name("feat/issue-973"))
         self.assertTrue(is_valid_branch_name("work/issue-973-execution"))
