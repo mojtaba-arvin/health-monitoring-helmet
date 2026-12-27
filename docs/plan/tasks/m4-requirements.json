@@ -634,7 +634,8 @@
         "M4-S8-SERVER-OPT",
         "M4-FND-PRIVACY-CONSENT",
         "M4-S3-FALL-PROTOCOL",
-        "M4-S7-CENTRAL-OUTBOX-WIRING"
+        "M4-S7-CENTRAL-OUTBOX-WIRING",
+        "M4-S10-BLE-PAIRING"
       ],
       "acceptance": [
         "test_trace_context_is_extracted_and_validated_at_simulator_gateway_boundary",
