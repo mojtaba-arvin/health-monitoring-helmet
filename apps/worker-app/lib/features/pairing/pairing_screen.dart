@@ -59,40 +59,40 @@ class _PairingScreenState extends State<PairingScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-        Text(
-          'Pair your assigned helmet',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: 8),
-        const Text(
-          'Only the helmet assigned to the signed-in worker can be paired. '
-          'Demo mode is software-only and never requests Bluetooth permission '
-          'or connects to a physical device.',
-        ),
-        const SizedBox(height: 20),
-        FilledButton.icon(
-          onPressed: _busy ? null : _pairAssignedDevice,
-          icon: const Icon(Icons.bluetooth_searching),
-          label: Text(_busy ? 'Pairing…' : 'Pair assigned helmet'),
-        ),
-        if (_busy) ...[
+          Text(
+            'Pair your assigned helmet',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Only the helmet assigned to the signed-in worker can be paired. '
+            'Demo mode is software-only and never requests Bluetooth permission '
+            'or connects to a physical device.',
+          ),
+          const SizedBox(height: 20),
+          FilledButton.icon(
+            onPressed: _busy ? null : _pairAssignedDevice,
+            icon: const Icon(Icons.bluetooth_searching),
+            label: Text(_busy ? 'Pairing…' : 'Pair assigned helmet'),
+          ),
+          if (_busy) ...[
+            const SizedBox(height: 16),
+            const LinearProgressIndicator(),
+          ],
           const SizedBox(height: 16),
-          const LinearProgressIndicator(),
-        ],
-        const SizedBox(height: 16),
-        PairingConnectionStatus(label: _statusLabel),
-        if (_result != null) ...[
-          const SizedBox(height: 12),
-          Semantics(
-            liveRegion: true,
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(_result!.message),
+          PairingConnectionStatus(label: _statusLabel),
+          if (_result != null) ...[
+            const SizedBox(height: 12),
+            Semantics(
+              liveRegion: true,
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(_result!.message),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
         ],
       ),
     );
