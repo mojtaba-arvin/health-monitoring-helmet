@@ -17,7 +17,7 @@ class BranchNamePolicyResolverTests(unittest.TestCase):
         (root / "docs").mkdir()
         (root / "scripts").mkdir()
         (root / "docs" / "branch-naming-policy.md").write_text(
-            "# Branch naming policy\\n", encoding="utf-8"
+            "# Branch naming policy\n", encoding="utf-8"
         )
 
     def test_root_level_policy_document_prevents_bootstrap_fallback(self):
@@ -25,7 +25,7 @@ class BranchNamePolicyResolverTests(unittest.TestCase):
             root = Path(directory)
             self.make_repository(root)
             with self.assertRaisesRegex(
-                BranchPolicyError, r"docs/branch-naming-policy\\.md"
+                BranchPolicyError, r"docs/branch-naming-policy\.md"
             ):
                 load_branch_name_policy(root)
 
@@ -34,7 +34,7 @@ class BranchNamePolicyResolverTests(unittest.TestCase):
             root = Path(directory)
             self.make_repository(root)
             (root / "scripts" / "validate_branch_name.py").write_text(
-                "def is_valid_branch_name(name):\\n    return name == 'feat/issue-12'\\n",
+                "def is_valid_branch_name(name):\n    return name == 'feat/issue-12'\n",
                 encoding="utf-8",
             )
             policy = load_branch_name_policy(root)
@@ -49,7 +49,7 @@ class BranchNamePolicyResolverTests(unittest.TestCase):
             root = Path(directory)
             self.make_repository(root)
             (root / "scripts" / "validate_branch_name.py").write_text(
-                "def is_valid_branch_name(name):\\n    return 1\\n",
+                "def is_valid_branch_name(name):\n    return 1\n",
                 encoding="utf-8",
             )
             policy = load_branch_name_policy(root)
