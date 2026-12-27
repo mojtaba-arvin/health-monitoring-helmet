@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 import time
 from typing import Any, Mapping
 
 from .auth import validate_fingerprint
 from api.cursors import decode_cursor, encode_cursor
+from observability.logging import bind_log_context, log_event
 from observability.tracing import validate_event_trace_contexts
 from .store import (CentralAuthorizationError, CentralError, CentralStore,
                     SiteGateway)
@@ -122,6 +124,25 @@ class CentralService:
         except ValueError as exc:
             raise CentralError("batch trace metadata is invalid") from exc
         accepted = self.store.ingest_batch(site, normalized, trace_ids=trace_ids)
+        correlation_trace = request_trace_id or next(iter(trace_ids.values()), None)
+        with bind_log_context(
+            correlation_id=correlation_trace,
+            trace_id=correlation_trace,
+            source_class="synthetic",
+            origin="central",
+        ):
+            log_event(
+                logging.getLogger(__name__), logging.INFO,
+                service="central", component="central.service",
+                event="telemetry.batch.committed",
+                message="Central durably committed telemetry batch",
+                attributes={
+                    "operation": "batch_ingest",
+                    "outcome": "accepted",
+                    "event_count": len(accepted),
+                },
+                source_class="synthetic", origin="central",
+            )
         return {
             "protocol_version": 1,
             "acknowledgement": "durable-commit",
