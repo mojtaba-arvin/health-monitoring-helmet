@@ -790,7 +790,8 @@
         "M4-S6-MOCK-BINDINGS",
         "M4-WORKER-API-AUTH",
         "M4-FND-API-EVOLUTION",
-        "M4-S8-SERVER-OPT"
+        "M4-S8-SERVER-OPT",
+        "M4-S11-OTEL"
       ],
       "acceptance": [
         "test_worker_app_pairs_with_simulated_ble_helmet",
