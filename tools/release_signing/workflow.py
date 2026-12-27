@@ -128,7 +128,8 @@ def _validate_profile_dispositions(
 
 
 def _production_signer(env: Mapping[str, str], policy: Any) -> tuple[CosignClient, Any]:
-    config = resolve_signing_config(env, policy)
+# `policy` is keyword-only; keep the production signer bound to the reviewed policy.
+    config = resolve_signing_config(env, policy=policy)
     if config.mode is not SigningMode.KEYLESS:
         raise SigningPolicyError("release workflows support GitHub OIDC keyless signing only")
     if env.get("GITHUB_ACTIONS") != "true" or env.get("GITHUB_REF") != policy.mainline_ref:

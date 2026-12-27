@@ -82,7 +82,7 @@
       "research": false,
       "parallel_group": "Z",
       "issue": 1040,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Services emit structured JSON logs with stable event/error codes and correlation context that allows an operator to follow a device event through ingest, processing, alerting, API, and presentation without exposing secrets or direct personal identifiers.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -90,7 +90,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement structured logs after the completed M4-S9-SETUP-WIZARD dashboard boundary; exact-head T1 and Docs Check are queued.",
+      "next_action": "Completed by PR #1462; exact-head T1 and Docs Check passed, and Main Guard run 52147183219 succeeded on merge commit 6107dd8db61f69c3060dd5bd60c8dc0d1f1e0a40. CI path classification is covered by merged PR #1466.",
       "external_prerequisites": [],
       "parent_issue": 894
     },
