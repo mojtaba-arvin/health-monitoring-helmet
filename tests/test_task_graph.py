@@ -972,7 +972,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-FND-METRICS-OPS",
             "M4-FND-MUTATION",
             "M4-FND-ONCALL-GOVERNANCE",
-            "M4-FND-PRIVACY-CONSENT",
             "M4-FND-SAST-DAST",
             "M4-FND-SECURE-BOOT",
             "M4-SIGNED-RELEASE-CI",
@@ -1426,7 +1425,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
-        for issue_number in (890, 910, 911, 913, 917, 918, 937, 943, 961, 962, 963, 974, 975, 976, 1039, 1055, 1099, 1167, 1183, 1195, 1197, 1198, 1199, 1200):
+        for issue_number in (890, 910, 911, 913, 917, 918, 937, 943, 961, 962, 963, 974, 975, 976, 1011, 1039, 1055, 1099, 1167, 1183, 1195, 1197, 1198, 1199, 1200):
             with self.subTest(issue=issue_number):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
 
@@ -1434,7 +1433,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
-        expected = {890: 1115, 910: 1134, 911: 1132, 912: 1151, 917: 1193, 918: 1213, 937: 937, 943: 1211, 974: 1066, 975: 1102, 976: 1177, 1039: 1157, 1099: 1216, 1167: 1170, 1183: 1194, 1195: 1208, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204}
+        expected = {890: 1115, 910: 1134, 911: 1132, 912: 1151, 917: 1193, 918: 1213, 937: 937, 943: 1211, 974: 1066, 975: 1102, 976: 1177, 1011: 1430, 1039: 1157, 1099: 1216, 1167: 1170, 1183: 1194, 1195: 1208, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204}
         for issue_number, pr_number in expected.items():
             with self.subTest(issue=issue_number):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
@@ -1510,6 +1509,7 @@ class TaskGraphTests(unittest.TestCase):
             946: (946, "266a5e5a9d283486ce48a56ac52bc5dbd05e0bcf"),
             965: (1251, "60dbfd547fb8981b6c2945452974d2d87270ba57"),
             1023: (1344, "9aecf710b858d78d89981d3665b64a3a61883e37"),
+            1011: (1430, "81bead94c1ff8786f2b2a652bc9b1c26f79f64c1"),
             1405: (1409, "ff66cd65496eec166d0b17cb8689776820eb9497"),
         }
         for issue_number, (pr_number, merge_sha) in expected.items():

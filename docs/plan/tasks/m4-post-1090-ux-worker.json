@@ -960,7 +960,8 @@
         "M4-ENTRY",
         "M4-S10-WORKER-APP",
         "M4-DATA-LIFECYCLE",
-        "M4-IDENTITY-AUDIT"
+        "M4-IDENTITY-AUDIT",
+        "M4-FND-PRIVACY-CONSENT"
       ],
       "acceptance": [
         "test_worker_consent_is_versioned_scoped_and_revocable",
@@ -978,11 +979,11 @@
       "description": "Implement an understandable consent/data-sharing screen, alert-only mode, visible data-recipient explanation, and erasure request path integrated with the existing data lifecycle/access controls.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
-      "agent_executable": true,
-      "execution_readiness": "READY",
+      "agent_executable": false,
+      "execution_readiness": "WAITING_DEPENDENCY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement an understandable consent/data-sharing screen, alert-only mode, visible data-recipient explanation, and erasure request path integrated with the existing data lifecycle/access controls",
+      "next_action": "Complete #1011 consent foundation and the authorized Worker privacy API integration before implementing Worker App consent controls and erasure request UX.",
       "external_prerequisites": [],
       "parent_issue": 905
     },
