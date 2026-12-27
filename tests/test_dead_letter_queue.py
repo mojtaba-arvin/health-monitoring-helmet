@@ -301,6 +301,12 @@ class CentralDeadLetterTests(unittest.TestCase):
 
     def test_central_dead_letter_facade_filters_and_delegates(self):
         class Manager:
+            class Principal:
+                roles = frozenset({"operator"})
+
+            def _principal(self, token):
+                return self.Principal()
+
             def notification_history(self, token, incident_id):
                 return [
                     {"id": 1, "status": "delivered"},
