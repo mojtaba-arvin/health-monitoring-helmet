@@ -75,7 +75,7 @@ def load_build_config(root: Path) -> dict[str, Any]:
 
 def git_blob_sha(path: Path) -> str:
     content = path.read_bytes()
-    header = f"blob {len(content)}\\0".encode("ascii")
+    header = b"blob " + str(len(content)).encode("ascii") + bytes([0])
     return hashlib.sha1(header + content).hexdigest()
 
 
@@ -375,7 +375,7 @@ def _run(command: list[str], root: Path, env: dict[str, str] | None = None) -> N
     )
     if result.returncode:
         detail = (result.stderr or result.stdout)[-8000:]
-        raise MatrixError(f"command failed ({result.returncode}): {' '.join(command)}\\n{detail}")
+        raise MatrixError(f"command failed ({result.returncode}): {' '.join(command)}\n{detail}")
 
 
 def build_command(root: Path, profile: dict[str, Any]) -> list[str]:
@@ -507,7 +507,7 @@ def write_build_manifest(
             "markdown_sha256": sha256_file(notices_markdown_path),
         }
     path = output_dir / "build-manifest.json"
-    path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+    path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return path
 
 
@@ -554,7 +554,7 @@ def build_profile(root: Path, profile_id: str, source_sha: str, output_dir: Path
     output_dir.mkdir(parents=True, exist_ok=True)
     sbom = build_spdx(metadata, created)
     sbom_path = output_dir / "sbom.spdx.json"
-    sbom_path.write_text(json.dumps(sbom, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+    sbom_path.write_text(json.dumps(sbom, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     notices_manifest_path, notices_markdown_path = collect_cargo_notices(metadata, output_dir, root)
     pattern = str(manifest_dir / profile["artifact_glob"])
     candidates = sorted(Path(item) for item in glob.glob(pattern))
