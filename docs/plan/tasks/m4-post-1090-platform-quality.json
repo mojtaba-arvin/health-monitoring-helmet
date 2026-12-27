@@ -147,7 +147,8 @@
         "M5-ETHICS",
         "M3-GATEWAY",
         "M4-UPSTREAM-DELIVERY-SOFTWARE",
-        "M4-SENSOR-TELEMETRY-INGEST"
+        "M4-SENSOR-TELEMETRY-INGEST",
+        "M4-FND-API-EVOLUTION"
       ],
       "acceptance": [
         "test_consent_record_schema_is_versioned_and_scoped_by_purpose",
