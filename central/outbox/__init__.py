@@ -252,7 +252,7 @@ class OutboxRepository:
         if count >= self.policy.max_entries:
             raise OutboxError("notification outbox capacity is exhausted for this tenant")
         cursor = db.execute(
-            "INSERT INTO notification_outbox "
+            "INSERT OR IGNORE INTO notification_outbox "
             "(incident_id, tenant_id, site_id, notification_type, recipient_role, recipient_subject_id, "
             "status, attempts, next_attempt_at, created_at, updated_at, dedupe_key, provider_idempotency_key) "
             "VALUES (?, ?, ?, ?, ?, ?, 'pending', 0, ?, ?, ?, ?, ?)",
@@ -263,13 +263,14 @@ class OutboxRepository:
             "SELECT id, attempts, replay_count FROM notification_outbox WHERE tenant_id=? AND dedupe_key=?",
             (tenant_id, dedupe_key),
         ).fetchone()
-        if row is None or cursor.rowcount != 1:
+        if row is None:
             raise OutboxError("notification enqueue did not persist")
-        self._audit(
-            db, int(row["id"]), action="enqueued", outcome="pending",
-            attempt=int(row["attempts"]), replay_count=int(row["replay_count"]),
-            reason_code="incident_notification_created", occurred_at=now,
-        )
+        if cursor.rowcount:
+            self._audit(
+                db, int(row["id"]), action="enqueued", outcome="pending",
+                attempt=int(row["attempts"]), replay_count=int(row["replay_count"]),
+                reason_code="incident_notification_created", occurred_at=now,
+            )
         return int(row["id"])
 
     def claim_due(self, db: sqlite3.Connection, *, now: float, limit: int = 50) -> list[dict[str, Any]]:
