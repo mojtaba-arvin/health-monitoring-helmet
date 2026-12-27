@@ -75,7 +75,7 @@
 
     function scheduleRender() {
       if (destroyed || frame !== null) return;
-      frame = root.requestAnimationFrame(render);
+      frame = root.requestAnimationFrame(() => render(true));
     }
 
     function setItems(nextItems) {
