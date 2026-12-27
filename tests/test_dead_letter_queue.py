@@ -293,6 +293,8 @@ class CentralDeadLetterTests(unittest.TestCase):
         self.dispatcher.dispatch_once(self.db, FakeNotificationAdapter(("failed",)), now=self.now)
         expired = self.repo.history(self.db, "incident-1", self.operator, now=self.now + 11)
         self.assertEqual(expired, [])
+        # Retention hides the outbox tombstone but never deletes append-only audit history.
+        self.assertTrue(self.repo.audit_history(self.db, "incident-1", self.operator))
         self.db.execute("BEGIN IMMEDIATE")
         self.repo.enqueue(
             self.db, incident_id="incident-2", tenant_id=TENANT, site_id="site-a",
