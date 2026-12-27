@@ -17,7 +17,7 @@ SAFE_ACTIONS = {
     "trace_package_list", "trace_package_inspect", "trace_package_delete",
     "sensor_window_ingest", "sensor_window_replay", "dead_letter_inspect", "dead_letter_replay",
 }
-SAFE_RESOURCES = {"device", "profile", "user", "session", "service", "export", "trace_import_session", "trace_package"}
+SAFE_RESOURCES = {"device", "profile", "user", "session", "service", "export", "trace_import_session", "trace_package", "event"}
 SAFE_OUTCOMES = {"success", "accepted", "duplicate", "missing", "tombstoned", "denied", "replayed"}
 
 
