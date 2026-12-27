@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:health-monitoring-helmet:schema:feature-flag:v1",
+  "title": "Health Monitoring Helmet local feature flag",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "flag_id", "owner_tenant_id", "flag_class", "description", "revision", "created_at", "updated_at", "rules"],
+  "allOf": [
+    {
+      "not": {
+        "pattern": "^(ui|ops|firmware)\\.(?:[a-z0-9_-]+\\.)*(?:safety|alert|alerts|fall|watchdog|brownout|power|privacy|identity|auth|authentication|authorization|crypto|encryption|secure|boot|verification|firmware|emergency|retention|login|credential|credentials|permission|permissions)(?:[._-]|$)"
+      }
+    }
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "flag_id": { "type": "string", "pattern": "^(ui|ops|firmware)\\.[a-z][a-z0-9_.-]{0,62}$" },
+    "owner_tenant_id": { "$ref": "#/$defs/identifier" },
+    "flag_class": { "enum": ["OPTIONAL_UI", "NON_SAFETY_OPERATIONAL", "FIRMWARE_CAPABILITY"] },
+    "description": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "revision": { "type": "integer", "minimum": 1 },
+    "created_at": { "type": "number", "minimum": 0 },
+    "updated_at": { "type": "number", "minimum": 0 },
+    "rules": { "type": "array", "maxItems": 1024, "items": { "$ref": "#/$defs/rule" } }
+  },
+  "$defs": {
+    "identifier": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$" },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tenant_id"],
+      "properties": {
+        "tenant_id": { "$ref": "#/$defs/identifier" },
+        "site_id": { "$ref": "#/$defs/identifier" },
+        "device_id": { "$ref": "#/$defs/identifier" },
+        "profile_id": { "$ref": "#/$defs/identifier" }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scope", "enabled"],
+      "properties": {
+        "scope": { "$ref": "#/$defs/scope" },
+        "enabled": { "type": "boolean" }
+      }
+    }
+  }
+}
