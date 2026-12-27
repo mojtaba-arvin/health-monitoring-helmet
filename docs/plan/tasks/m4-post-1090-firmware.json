@@ -79,7 +79,7 @@
       "research": false,
       "parallel_group": "N",
       "issue": 935,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Extend the existing exact-target firmware matrix to every declared BSP target without a duplicate pipeline.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -87,7 +87,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Extend the existing firmware matrix generator/workflow and tests without introducing a duplicate pipeline.",
+      "next_action": "Run the exact-head seven-profile cross-build matrix, verify each profile source blob and rustc toolchain fingerprint, then require successful mainline signed-artifact read-back before target-build evidence is marked complete.",
       "external_prerequisites": [],
       "parent_issue": 899
     },

@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "profile_id": "esp32s3-devkitc1-v1_1-n8r8-compile-only",
+  "support_maturity": "UNVERIFIED",
+  "physical_status": "UNVERIFIED",
+  "target": {
+    "vendor": "Espressif",
+    "mcu": "ESP32-S3",
+    "board": "ESP32-S3-DevKitC-1 v1.1 / ESP32-S3-WROOM-1-N8R8",
+    "toolchain": "esp-1.100.0.0",
+    "toolchain_installer": "espup",
+    "toolchain_installer_version": "0.19.0",
+    "hal": "esp-hal 1.3.0",
+    "runtime": "esp-rtos 0.5.0",
+    "feature": "esp32s3",
+    "target_triple": "xtensa-esp32s3-none-elf",
+    "base_firmware_toolchain": "Espressif Rust 1.100.0.0 via espup 0.19.0"
+  },
+  "board": {
+    "selected": true,
+    "identity": {
+      "vendor": "Espressif",
+      "model": "ESP32-S3-DevKitC-1 v1.1 / ESP32-S3-WROOM-1-N8R8",
+      "revision": null
+    }
+  },
+  "capabilities": [
+    "spi",
+    "i2c",
+    "uart",
+    "gpio_input",
+    "gpio_output",
+    "timer_capture",
+    "timer_output",
+    "dma",
+    "watchdog",
+    "adc",
+    "pwm",
+    "usb",
+    "interrupt",
+    "monotonic_clock"
+  ],
+  "explicitly_not_claimed": [
+    "physical_board",
+    "physical_assembly",
+    "physical_hil",
+    "radio_performance",
+    "regulatory_compliance",
+    "wifi_stack",
+    "ble_stack",
+    "usb_dfu_package",
+    "installed_sensors",
+    "calibration",
+    "battery",
+    "charger",
+    "clinical_accuracy"
+  ],
+  "devices": []
+}

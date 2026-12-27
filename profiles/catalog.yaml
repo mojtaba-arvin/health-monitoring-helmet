@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "catalog_version": "2026.12.0",
+  "catalog_version": "2026-12-28",
   "catalog_date": "2026-12-26",
   "catalog_state": "METADATA_ONLY",
   "policy": {
@@ -1944,16 +1944,64 @@
   ],
   "reference_profiles": [
     {
-      "profile_id": "synthetic-mixed-vendor-example",
-      "display_label": "Synthetic example only — not a physical board",
-      "kind": "REFERENCE_EXAMPLE",
-      "status": "INVALID_REFERENCE_EXAMPLE",
+      "profile_id": "esp32s3-devkitc1-v1_1-n8r8-compile-only",
+      "display_label": "ESP32-S3-DevKitC-1 v1.1 (N8R8) — compile-only",
+      "kind": "firmware_platform",
+      "status": "UNVERIFIED",
       "selectable": false,
       "physical_support": false,
-      "notes": "The supported matrix marks the descriptor invalid and capability-incompatible; no physical carrier, MCU, sensor or assembly exists.",
+      "source_ids": [
+        "supported-matrix"
+      ],
+      "notes": "Pinned Espressif toolchain target; no physical board, RF, Wi-Fi/BLE stack, sensor, or HIL claim."
+    },
+    {
+      "profile_id": "nrf52840-dongle-compile-only",
+      "display_label": "nRF52840 Dongle (PCA10059) — compile-only",
+      "kind": "firmware_platform",
+      "status": "TARGET_BUILD_VERIFIED",
+      "selectable": false,
+      "physical_support": false,
+      "source_ids": [
+        "supported-matrix"
+      ],
+      "notes": "Exact target build and signed artifact read-back passed in mainline firmware-matrix run 52172424044. Physical revision, installed sensors, DFU, and HIL remain unverified."
+    },
+    {
+      "profile_id": "nucleo-h753zi-mb1364-compile-only",
+      "display_label": "NUCLEO-H753ZI (MB1364) — compile-only",
+      "kind": "firmware_platform",
+      "status": "UNVERIFIED",
+      "selectable": false,
+      "physical_support": false,
+      "source_ids": [
+        "supported-matrix"
+      ],
+      "notes": "Compile-only BSP target; no physical revision, external-memory, Ethernet/USB runtime, sensor, or HIL claim."
+    },
+    {
+      "profile_id": "renode-nrf52840-dk-simulator",
+      "display_label": "Renode nRF52840 simulator target — sensor verification unavailable",
+      "kind": "SIMULATOR_TARGET",
+      "status": "SIMULATOR_UNVERIFIED",
+      "selectable": false,
+      "physical_support": false,
+      "notes": "The supported matrix marks simulator_verified false; do not treat this as a verified sensor profile.",
       "source_ids": [
         "supported-matrix"
       ]
+    },
+    {
+      "profile_id": "rp2040-pico-compile-only",
+      "display_label": "Raspberry Pi Pico (RP2040) — compile-only",
+      "kind": "firmware_platform",
+      "status": "UNVERIFIED",
+      "selectable": false,
+      "physical_support": false,
+      "source_ids": [
+        "supported-matrix"
+      ],
+      "notes": "Compile-only BSP target; no physical revision, PIO runtime, UF2 flashing, sensor, or HIL claim."
     },
     {
       "profile_id": "stm32u585ci-compile-only",
@@ -1968,13 +2016,25 @@
       ]
     },
     {
-      "profile_id": "renode-nrf52840-dk-simulator",
-      "display_label": "Renode nRF52840 simulator target — sensor verification unavailable",
-      "kind": "SIMULATOR_TARGET",
-      "status": "SIMULATOR_UNVERIFIED",
+      "profile_id": "stm32wl55jc-compile-only",
+      "display_label": "STM32WL55JC MCU-only — compile-only",
+      "kind": "firmware_platform",
+      "status": "UNVERIFIED",
       "selectable": false,
       "physical_support": false,
-      "notes": "The supported matrix marks simulator_verified false; do not treat this as a verified sensor profile.",
+      "source_ids": [
+        "supported-matrix"
+      ],
+      "notes": "No carrier board selected. Integrated sub-GHz radio is silicon metadata only; no RF path, antenna, radio driver, regulatory, LoRaWAN, sensor, or HIL claim."
+    },
+    {
+      "profile_id": "synthetic-mixed-vendor-example",
+      "display_label": "Synthetic example only — not a physical board",
+      "kind": "REFERENCE_EXAMPLE",
+      "status": "INVALID_REFERENCE_EXAMPLE",
+      "selectable": false,
+      "physical_support": false,
+      "notes": "The supported matrix marks the descriptor invalid and capability-incompatible; no physical carrier, MCU, sensor or assembly exists.",
       "source_ids": [
         "supported-matrix"
       ]

@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "profile_id": "nucleo-h753zi-mb1364-compile-only",
+  "support_maturity": "UNVERIFIED",
+  "physical_status": "UNVERIFIED",
+  "target": {
+    "vendor": "STMicroelectronics",
+    "mcu": "STM32H753ZIT6 (LQFP144)",
+    "board": "NUCLEO-H753ZI (MB1364)",
+    "board_reference": "MB1364",
+    "toolchain": "Rust 1.88.0 (BSP-only)",
+    "hal": "embassy-stm32 0.5.0",
+    "feature": "stm32h753zi",
+    "target_triple": "thumbv7em-none-eabi",
+    "base_firmware_toolchain": "Rust 1.88.0 (shared repository toolchain)"
+  },
+  "board": {
+    "selected": true,
+    "identity": {
+      "vendor": "STMicroelectronics",
+      "model": "NUCLEO-H753ZI (MB1364)",
+      "revision": null
+    }
+  },
+  "capabilities": [
+    "spi",
+    "i2c",
+    "uart",
+    "gpio_input",
+    "gpio_output",
+    "timer_capture",
+    "timer_output",
+    "dma",
+    "watchdog",
+    "nonvolatile_storage",
+    "adc",
+    "pwm",
+    "usb",
+    "interrupt",
+    "monotonic_clock"
+  ],
+  "explicitly_not_claimed": [
+    "physical_board",
+    "physical_assembly",
+    "physical_hil",
+    "installed_sensors",
+    "calibration",
+    "battery",
+    "charger",
+    "ethernet_driver",
+    "usb_runtime",
+    "external_sdram",
+    "qspi_memory",
+    "clinical_accuracy"
+  ],
+  "devices": []
+}
