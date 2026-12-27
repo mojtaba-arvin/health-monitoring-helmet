@@ -82,6 +82,10 @@ class IncidentManagerTests(unittest.TestCase):
         self.assertEqual(created["id"], repeated["id"])
         self.assertEqual(created["category"], "connectivity_failure")
         self.assertEqual(created["severity"], "P1")
+        self.assertEqual(created["source_class"], "synthetic")
+        self.assertIs(created["human_data"], False)
+        self.assertTrue(created["reason"].startswith("SIMULATED · Gateway event"))
+        self.assertIsNone(created["location"])
         current = dict(fault, event_id="gateway-current-001", state="current", fault_code=None)
         self.assertIsNone(self.manager.create_from_gateway_event(TENANT, SITE, current))
 

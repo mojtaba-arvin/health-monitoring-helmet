@@ -42,7 +42,9 @@
       selectIncident: "Select an incident to inspect its authorized operational details.",
       fieldIncident: "Incident", fieldDevice: "Device", fieldCategory: "Category", fieldSeverity: "Severity",
       fieldState: "State", fieldVersion: "Version", fieldReason: "Reason", fieldSite: "Site",
-      fieldUpdated: "Updated", fieldAssignee: "Assigned responder",
+      fieldUpdated: "Updated", fieldAssignee: "Assigned responder", fieldSource: "Source",
+      sourceSynthetic: "SIMULATED · synthetic source · no human data",
+      sourceUnknown: "Source not recorded",
       locationNone: "No verified position is available in this incident snapshot.",
       locationSimulated: "SIMULATED · {zone} · captured {time}{freshness}",
       locationGps: "GPS · {lat}, {lon} · accuracy ±{accuracy} m · captured {time}{freshness}",
@@ -104,7 +106,9 @@
       selectIncident: "برای مشاهده جزئیات عملیاتی مجاز، یک رخداد را انتخاب کنید.",
       fieldIncident: "رخداد", fieldDevice: "دستگاه", fieldCategory: "دسته", fieldSeverity: "شدت",
       fieldState: "وضعیت", fieldVersion: "نسخه", fieldReason: "دلیل", fieldSite: "سایت",
-      fieldUpdated: "آخرین به‌روزرسانی", fieldAssignee: "پاسخ‌گوی مسئول",
+      fieldUpdated: "آخرین به‌روزرسانی", fieldAssignee: "پاسخ‌گوی مسئول", fieldSource: "منبع",
+      sourceSynthetic: "شبیه‌سازی‌شده · منبع مصنوعی · بدون داده انسانی",
+      sourceUnknown: "منبع ثبت نشده است",
       locationNone: "موقعیت تأییدشده‌ای در تصویر این رخداد موجود نیست.",
       locationSimulated: "شبیه‌سازی‌شده · {zone} · زمان ثبت {time}{freshness}",
       locationGps: "GPS · {lat}، {lon} · دقت ±{accuracy} متر · زمان ثبت {time}{freshness}",
@@ -388,11 +392,14 @@
       $("notification-list").replaceChildren(notice);
       return;
     }
+    const sourceLabel = incident.source_class === "synthetic" && incident.human_data === false
+      ? t("sourceSynthetic") : t("sourceUnknown");
     const fields = [
       [t("fieldIncident"), incident.id],
       [t("fieldDevice"), incident.device_id],
       [t("fieldCategory"), incident.category],
       [t("fieldSeverity"), incident.severity],
+      [t("fieldSource"), sourceLabel],
       [t("fieldState"), labelState(incident.state)],
       [t("fieldVersion"), String(incident.version)],
       [t("fieldReason"), incident.reason],

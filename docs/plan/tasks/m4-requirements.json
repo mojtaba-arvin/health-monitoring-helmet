@@ -1032,8 +1032,12 @@
       "area": "server",
       "tier": "T1",
       "paths": [
-        "tests/e2e/simulated_worker_incident.spec.ts",
-        "tests/e2e/support/simulated_helmet.py"
+        "central/incidents.py",
+        "dashboard/responder/app.js",
+        "tests/test_central_incidents.py",
+        "tests/e2e/test_simulated_worker_incident.py",
+        "tests/e2e/support/simulated_helmet.py",
+        "tests/e2e/README.md"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -1049,22 +1053,22 @@
         "test_responder_receives_and_acknowledges_incident",
         "test_replay_duplicate_and_site_isolation_are_preserved",
         "test_all_surfaces_display_simulated_source",
-        "test_full_flow_runs_with_local_compose_and_no_hardware_or_external_services"
+        "test_full_flow_runs_with_local_service_composition_and_no_hardware_or_external_services"
       ],
       "evidence_required": false,
       "human_gate": false,
       "research": false,
       "parallel_group": "E",
       "issue": 950,
-      "status": "planned",
-      "description": "Deliver one reproducible source-document Stage 7 acceptance scenario from a simulated worker signal through Gateway, Central, Dashboard and assigned Responder PWA without hardware or external provider accounts.",
+      "status": "in_progress",
+      "description": "Deliver a reproducible local Stage 7 acceptance scenario from a synthetic worker signal through Gateway, Central, Dashboard and the assigned Responder PWA. Keep synthetic provenance machine-readable and visible; do not fabricate location for a signal that contains none.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Deliver one reproducible source-document Stage 7 acceptance scenario from a simulated worker signal through Gateway, Central, Dashboard and assigned Responder PWA without hardware or external provider accounts",
+      "next_action": "Complete the Python unittest/Playwright flow through Gateway, Central and the Responder PWA; preserve synthetic source metadata without fabricating location; verify replay, site isolation and outbox retry.",
       "external_prerequisites": [],
       "parent_issue": 902
     },
