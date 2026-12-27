@@ -89,7 +89,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Run focused structured logging tests, schema validation, Gateway/Central/simulator integration tests, just check, Docs Check, and exact-head T1; then verify post-merge Main Guard.",
+      "next_action": "Implementation is complete on feat/issue-1040; exact-head T1 and Docs Check are queued with ci-slot-1. After success, merge and verify Main Guard.",
       "external_prerequisites": [],
       "parent_issue": 894
     },
