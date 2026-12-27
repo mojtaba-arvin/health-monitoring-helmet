@@ -161,6 +161,9 @@ for (const callback of frames.values()) callback();
 frames.clear();
 assert.equal(list.contains(focusedRow), true);
 assert.equal(virtualList.getRenderedCount(), 11);
+virtualList.setItems([42]);
+assert.equal(list.contains(focusedRow), false);
+assert.equal(virtualList.getRenderedCount(), 1);
 virtualList.destroy();
 """
         result = subprocess.run(
