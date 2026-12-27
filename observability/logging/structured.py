@@ -228,7 +228,8 @@ def log_event(
         message=message, attributes=attributes, error_code=error_code,
         source_class=source_class, origin=origin,
     )
-    logger.log(level, payload["message"], extra={"structured_log": payload})
+    serialized = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    logger.log(level, serialized, extra={"structured_log": payload})
     return payload
 
 
