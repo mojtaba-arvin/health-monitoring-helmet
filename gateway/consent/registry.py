@@ -92,7 +92,10 @@ class ConsentRegistry:
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
     def record_consent(self, record: ConsentRecord | dict[str, Any]) -> ConsentRecord:
-        normalized = ConsentRecord.from_mapping(record.as_dict()) if isinstance(record, ConsentRecord) else ConsentRecord.from_mapping(record)
+        if isinstance(record, ConsentRecord):
+            normalized = ConsentRecord.from_mapping(record.as_dict())
+        else:
+            normalized = ConsentRecord.from_mapping(record)
         if normalized.revoked_at is not None:
             raise ConsentValidationError("new consent records cannot already be revoked")
         canonical = json.dumps(
@@ -145,7 +148,9 @@ class ConsentRegistry:
         timestamp = float(self.clock() if revoked_at is None else revoked_at)
         now = float(self.clock())
         if not math.isfinite(timestamp) or timestamp < 0 or timestamp > now:
-            raise ConsentValidationError("revocation time must be finite, non-negative, and not in the future")
+            raise ConsentValidationError(
+                "revocation time must be finite, non-negative, and not in the future"
+            )
         callback_record: ConsentRecord | None = None
         with self._lock, closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
@@ -249,7 +254,11 @@ class ConsentEnforcer:
         timestamp = float(time.time() if now is None else now)
         if record.subject_ref != subject_ref:
             return ConsentDecision(False, "CONSENT_SUBJECT_MISMATCH", consent_id)
-        if record.purpose != purpose or scope not in record.scope or recipient not in record.recipients:
+        if (
+            record.purpose != purpose
+            or scope not in record.scope
+            or recipient not in record.recipients
+        ):
             return ConsentDecision(False, "CONSENT_SCOPE_MISMATCH", consent_id)
         if record.revoked_at is not None and timestamp >= record.revoked_at:
             return ConsentDecision(False, "CONSENT_REVOKED", consent_id)
