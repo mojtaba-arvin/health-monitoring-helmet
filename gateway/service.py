@@ -10,6 +10,7 @@ from typing import Any, Mapping
 
 from api.cursors import decode_cursor, encode_cursor
 from .audit import AuditWriter
+from .consent import ConsentEnforcer
 from .authorization import AuthorizationPolicy
 from .identity import IdentityManager, SessionCredentials
 from .fall_confirmation import validate_fall_confirmation
@@ -48,6 +49,7 @@ class GatewayService:
         identity_manager: IdentityManager | None = None,
         authorization_policy: AuthorizationPolicy | None = None,
         audit_writer: AuditWriter | None = None,
+        consent_enforcer: ConsentEnforcer | None = None,
     ) -> None:
         if stale_after_seconds is not None and (
             type(stale_after_seconds) is not int or stale_after_seconds <= 0
@@ -58,6 +60,7 @@ class GatewayService:
         self.identity_manager = identity_manager
         self.authorization_policy = authorization_policy or AuthorizationPolicy()
         self.audit_writer = audit_writer or AuditWriter(store, clock=store._clock)
+        self.consent_enforcer = consent_enforcer or ConsentEnforcer()
         self.stale_after_seconds = stale_after_seconds
         if not self._tokens and self.identity_manager is None:
             raise GatewayError("configure scoped access tokens or a local identity manager")
@@ -349,6 +352,7 @@ class GatewayService:
         )
 
     def ingest(self, token: str | None, data: Mapping[str, Any]) -> dict[str, Any]:
+        self.consent_enforcer.assert_gateway_ingest(data)
         event = self.validate_event(data)
         principal = self.authenticate(
             token, role="device", purpose="operational_telemetry", device_id=event.device_id
@@ -377,6 +381,7 @@ class GatewayService:
     def ingest_sensor_window(
         self, token: str | None, data: Mapping[str, Any]
     ) -> dict[str, Any]:
+        self.consent_enforcer.assert_gateway_ingest(data)
         window = SensorWindow.validate(data)
         principal = self.authenticate(
             token, role="device", purpose="operational_telemetry",
