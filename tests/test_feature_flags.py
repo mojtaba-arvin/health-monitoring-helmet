@@ -155,6 +155,7 @@ class FeatureFlagTests(unittest.TestCase):
         self.assertEqual(history[1]["reason"], "enable tenant pilot")
         self.assertEqual(self.service.replay(self.actor, "ui.new_dashboard", 2).revision, 2)
         self.assertEqual(self.service.replay(self.actor, "ui.new_dashboard", 2).rules[0].enabled, True)
+        self.assertIsNone(self.registry.replay("ui.new_dashboard", 99))
         self.assertTrue(self.registry.verify_audit_chain())
 
     def test_no_external_feature_flag_account_is_required_for_local_use(self):
@@ -179,7 +180,13 @@ class FeatureFlagTests(unittest.TestCase):
         self.assertTrue(snapshot["flags"][0]["enabled"])
         self.assertEqual(snapshot["signature_status"], "UNSIGNED")
         self.assertEqual(snapshot["delivery_status"], "NOT_ATTEMPTED")
+        self.assertEqual(snapshot["registry_revision"], 3)
         self.assertTrue(verify_firmware_snapshot(snapshot))
+        inconsistent = dict(snapshot)
+        inconsistent["flags"] = [{**snapshot["flags"][0], "reason": "NO_MATCHING_RULE"}]
+        inconsistent_payload = {key: value for key, value in inconsistent.items() if key != "sha256"}
+        inconsistent["sha256"] = hashlib.sha256(canonical_json(inconsistent_payload).encode("utf-8")).hexdigest()
+        self.assertFalse(verify_firmware_snapshot(inconsistent))
         altered = dict(snapshot)
         altered["flags"] = [{**snapshot["flags"][0], "enabled": False}]
         self.assertFalse(verify_firmware_snapshot(altered))
