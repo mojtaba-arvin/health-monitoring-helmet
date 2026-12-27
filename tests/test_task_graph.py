@@ -1433,7 +1433,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
-        expected = {890: 1115, 910: 1134, 911: 1132, 912: 1151, 917: 1193, 918: 1213, 937: 937, 943: 1211, 974: 1066, 975: 1102, 976: 1177, 1011: 1430, 1039: 1431, 1099: 1216, 1167: 1170, 1183: 1194, 1195: 1208, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204}
+        expected = {890: 1115, 910: 1134, 911: 1132, 912: 1151, 917: 1193, 918: 1213, 937: 937, 943: 1211, 974: 1066, 975: 1102, 976: 1177, 1011: 1430, 1039: 1157, 1099: 1216, 1167: 1170, 1183: 1194, 1195: 1208, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204}
         for issue_number, pr_number in expected.items():
             with self.subTest(issue=issue_number):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
@@ -1525,7 +1525,7 @@ class TaskGraphTests(unittest.TestCase):
         task = next(item for item in plan["tasks"] if item["issue"] == 1039)
         self.assertEqual(task["status"], "verified")
         self.assertEqual(task["execution_readiness"], "COMPLETE")
-        self.assertEqual(task["completed_by_pr"], 1431)
+        self.assertEqual(task["completed_by_pr"], 1157)
         self.assertIn("test_all_active_adrs_use_the_canonical_schema", task["acceptance"])
 
     def test_worker_api_auth_task_records_verified_completion_provenance(self):
