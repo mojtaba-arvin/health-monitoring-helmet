@@ -160,8 +160,9 @@ class DistributedTracingTests(unittest.TestCase):
 
     def test_gateway_sensor_window_trace_association_survives_idempotent_retry_and_replay(self):
         with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
             store = GatewaySQLiteStore(
-                Path(temp) / "gateway.sqlite3", retention_seconds=3600,
+                root / "gateway.sqlite3", retention_seconds=3600,
                 tombstone_retention_seconds=7200,
             )
             window = {
