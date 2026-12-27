@@ -13,14 +13,13 @@ from feature_flags import (
     FeatureFlagActor,
     FeatureFlagAuthorizationError,
     FeatureFlagConflictError,
-    FeatureFlagRegistry,
     FeatureFlagRule,
     FeatureFlagScope,
     FeatureFlagService,
     FeatureFlagValidationError,
     verify_firmware_snapshot,
 )
-from feature_flags.core import canonical_json
+from feature_flags.core import FeatureFlagRegistry, canonical_json
 
 ROOT = Path(__file__).parents[1]
 ALL_PURPOSES = frozenset({
@@ -157,6 +156,28 @@ class FeatureFlagTests(unittest.TestCase):
         self.assertEqual(self.service.replay(self.actor, "ui.new_dashboard", 2).rules[0].enabled, True)
         self.assertIsNone(self.registry.replay("ui.new_dashboard", 99))
         self.assertTrue(self.registry.verify_audit_chain())
+
+    def test_public_package_exposes_only_authorized_service_facade(self):
+        import feature_flags
+
+        self.assertFalse(hasattr(feature_flags, "FeatureFlagRegistry"))
+        self.assertNotIn("FeatureFlagRegistry", feature_flags.__all__)
+        with self.assertRaises(ValueError):
+            FeatureFlagService.open(
+                Path(self.temporary.name) / "invalid.sqlite3",
+                authorizer=None,
+            )
+        with FeatureFlagService.open(
+            Path(self.temporary.name) / "public.sqlite3",
+            authorizer=lambda actor, operation, scope: (
+                actor.tenant_id == scope.tenant_id and operation in actor.purposes
+            ),
+        ) as service:
+            decision = service.evaluate(
+                self.actor, "ui.unknown", FeatureFlagScope("tenant-a")
+            )
+            self.assertFalse(decision.enabled)
+            self.assertEqual(decision.reason, "UNKNOWN_FLAG")
 
     def test_no_external_feature_flag_account_is_required_for_local_use(self):
         self.create()

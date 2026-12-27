@@ -12,6 +12,20 @@ Flags are limited to optional UI behavior, non-safety operational behavior, and 
 
 The package does not authenticate bearer tokens. Every operation requires a caller-supplied actor and explicit authorization callback. The integrating service must derive the actor from its existing authenticated identity and enforce role, purpose, tenant, site, device, and profile permissions before allowing the operation. Missing or failing authorization callbacks deny the operation.
 
+## Public API construction
+
+Use `FeatureFlagService.open(path, authorizer=...)` as the supported package entry point. The package does not export the raw SQLite registry: registry methods are persistence internals and must not be used to bypass the service's mandatory authorization callback. The service owns and closes its registry; use it as a context manager or call `close()`.
+
+```python
+from feature_flags import FeatureFlagActor, FeatureFlagScope, FeatureFlagService
+
+with FeatureFlagService.open(
+    "var/helmet-feature-flags.sqlite3",
+    authorizer=existing_authorization_adapter,
+) as service:
+    decision = service.evaluate(actor, "ui.new_dashboard", FeatureFlagScope("tenant-a"))
+```
+
 ## Definition and scope
 
 A definition has schema version 1, a tenant owner, a class, a description, a monotonically increasing revision, and zero or more rules. New definitions contain no rules and therefore evaluate disabled.

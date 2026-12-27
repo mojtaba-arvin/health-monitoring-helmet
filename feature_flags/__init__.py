@@ -9,7 +9,6 @@ from .core import (
     FeatureFlagDefinition,
     FeatureFlagIntegrityError,
     FeatureFlagNotFoundError,
-    FeatureFlagRegistry,
     FeatureFlagRule,
     FeatureFlagScope,
     FeatureFlagService,
@@ -21,6 +20,6 @@ __all__ = [
     "FLAG_CLASSES", "FeatureFlagActor", "FeatureFlagAuthorizationError",
     "FeatureFlagClient", "FeatureFlagConflictError", "FeatureFlagDecision",
     "FeatureFlagDefinition", "FeatureFlagIntegrityError", "FeatureFlagNotFoundError",
-    "FeatureFlagRegistry", "FeatureFlagRule", "FeatureFlagScope",
+    "FeatureFlagRule", "FeatureFlagScope",
     "FeatureFlagService", "FeatureFlagValidationError", "verify_firmware_snapshot",
 ]

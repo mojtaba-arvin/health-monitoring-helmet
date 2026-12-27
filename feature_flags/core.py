@@ -447,6 +447,32 @@ class FeatureFlagService:
         self.registry = registry
         self.authorizer = authorizer
 
+    @classmethod
+    def open(
+        cls,
+        path: str | Path,
+        *,
+        authorizer: Authorizer,
+        clock: Callable[[], float] = time.time,
+    ) -> "FeatureFlagService":
+        """Open the supported public service facade; the registry stays internal."""
+        registry = FeatureFlagRegistry(path, clock=clock)
+        try:
+            return cls(registry, authorizer=authorizer)
+        except Exception:
+            registry.close()
+            raise
+
+    def close(self) -> None:
+        """Close the SQLite registry owned by this service."""
+        self.registry.close()
+
+    def __enter__(self) -> "FeatureFlagService":
+        return self
+
+    def __exit__(self, _exc_type, _exc, _traceback) -> None:
+        self.close()
+
     def _authorize(self, actor: FeatureFlagActor, operation: str, scope: FeatureFlagScope) -> None:
         if not isinstance(actor, FeatureFlagActor) or not actor.permits(scope):
             raise FeatureFlagAuthorizationError("actor is outside the requested tenant/site/device/profile scope")
