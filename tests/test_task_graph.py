@@ -1066,6 +1066,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-SIM-IMU-MOTION-FALL": 1124,
             "M4-S1-GNSS-SIM": 1161,
             "M4-S8-LATENCY-OBS": 1122,
+        "M4-S8-SERVER-OPT": 1392,
             "M4-SENSOR-FUSION": 717,
             "M4-PROFILE-BUDGETS": 718,
             "M4-S1-SHIFT-PROFILES": 1308,
