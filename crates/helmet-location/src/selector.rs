@@ -190,6 +190,11 @@ impl LocationSelectionPolicy {
         if !self.allow_simulated && !self.allow_physical {
             return Err(PolicyValidationError::NoEvidenceClassAllowed);
         }
+        if (self.unknown_evidence_class == EvidenceClass::Simulated && !self.allow_simulated)
+            || (self.unknown_evidence_class == EvidenceClass::Physical && !self.allow_physical)
+        {
+            return Err(PolicyValidationError::UnknownEvidenceClassDisallowed);
+        }
         if !self.indoor_priority.validate()
             || !self.outdoor_priority.validate()
             || !self.mixed_priority.validate()
@@ -233,6 +238,8 @@ pub enum PolicyValidationError {
     InvalidAge,
     /// At least one evidence class must be explicitly permitted.
     NoEvidenceClassAllowed,
+    /// The unknown-result provenance is not permitted by this policy.
+    UnknownEvidenceClassDisallowed,
     /// A site priority is empty, duplicated, unsupported, or has invalid padding.
     InvalidPriority,
     /// Every provider-specific minimum evidence count must be non-zero.
@@ -978,6 +985,20 @@ mod tests {
             Some(SourceRejectionReason::EvidenceClassDisallowed),
         );
         assert_eq!(rejected.selected_source, LocationSource::Unknown);
+    }
+
+    #[test]
+    fn test_unknown_result_provenance_must_be_allowed_by_policy() {
+        let mut invalid_policy = policy();
+        invalid_policy.allow_physical = false;
+        invalid_policy.unknown_evidence_class = EvidenceClass::Physical;
+        let empty: [ProviderCandidate; 0] = [];
+        assert_eq!(
+            select_location(SiteType::Indoor, &empty, NOW, invalid_policy),
+            Err(SelectionError::InvalidPolicy(
+                PolicyValidationError::UnknownEvidenceClassDisallowed,
+            )),
+        );
     }
 
     #[test]
