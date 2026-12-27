@@ -7,6 +7,7 @@
 //! report source, evidence, uncertainty, and freshness explicitly.
 
 pub mod beacon;
+pub mod selector;
 pub mod uwb;
 pub mod wifi;
 
