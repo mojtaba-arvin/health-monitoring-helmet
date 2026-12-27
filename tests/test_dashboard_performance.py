@@ -11,9 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 class DashboardPerformanceTests(unittest.TestCase):
     def test_inventory_uses_accessible_bounded_virtual_window(self):
         template_path = ROOT / "dashboard" / "templates" / "device_inventory.html"
+        template = template_path.read_text(encoding="utf-8")
         virtualizer_path = ROOT / "dashboard" / "performance" / "virtual-list.js"
         virtualizer = virtualizer_path.read_text(encoding="utf-8")
-        virtualizer = (ROOT / "dashboard" / "performance" / "virtual-list.js").read_text(encoding="utf-8")
         runtime = (ROOT / "dashboard" / "device_inventory.js").read_text(encoding="utf-8")
         self.assertIn('id="device-list-viewport"', template)
         self.assertIn('role="region"', template)
