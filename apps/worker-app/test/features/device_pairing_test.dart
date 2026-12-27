@@ -294,7 +294,6 @@ void main() {
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
-    addTearDown(semantics.dispose);
     for (final status in [
       'Not connected',
       'Pairing in progress',
@@ -315,5 +314,6 @@ void main() {
       expect(semanticsFinder, findsOneWidget);
       expect(tester.getSemantics(semanticsFinder).label, status);
     }
+    semantics.dispose();
   });
 }
