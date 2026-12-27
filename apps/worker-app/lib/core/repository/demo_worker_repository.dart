@@ -37,8 +37,8 @@ class DemoWorkerRepository implements WorkerRepository {
       deviceLabel: 'Demo helmet',
       state: paired ? WorkerDeviceState.ready : WorkerDeviceState.setupRequired,
       detail: paired
-          ? 'Simulated BLE pairing is active; no physical helmet is connected.'
-          : 'No physical helmet is connected in this demo.',
+          ? 'Simulated BLE pairing is active; no physical helmet is connected. No Bluetooth connection was attempted.'
+          : 'No physical helmet is connected in this demo. No Bluetooth connection was attempted.',
       sourceLabel: 'Synthetic fixture · not live device data',
     );
   }
