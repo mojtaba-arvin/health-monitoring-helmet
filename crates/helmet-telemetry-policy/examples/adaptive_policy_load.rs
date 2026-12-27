@@ -30,6 +30,12 @@ fn env_usize(name: &str) -> usize {
         .unwrap_or_else(|error| panic!("invalid {name}: {error}"))
 }
 
+fn env_u16(name: &str) -> u16 {
+    env_string(name)
+        .parse()
+        .unwrap_or_else(|error| panic!("invalid {name}: {error}"))
+}
+
 fn read_rss_kib() -> Option<u64> {
     #[cfg(target_os = "linux")]
     {
@@ -58,7 +64,7 @@ fn main() {
     let source_sha = env_string("SOURCE_SHA");
     let device_count = env_usize("DEVICE_COUNT");
     let iterations_per_device = env_usize("ITERATIONS_PER_DEVICE");
-    let p0_reserved_slots = env_u32("P0_RESERVED_SLOTS") as u16;
+    let p0_reserved_slots = env_u16("P0_RESERVED_SLOTS");
     let critical_every = env_u64("CRITICAL_EVERY");
     let elevated_every = env_u64("ELEVATED_EVERY");
     let backpressure_every = env_u64("BACKPRESSURE_EVERY");
@@ -69,7 +75,8 @@ fn main() {
     assert!(elevated_every > 0, "elevated cadence must be nonzero");
     assert!(backpressure_every > 0, "backpressure cadence must be nonzero");
     assert_eq!(source_sha.len(), 40, "source SHA must be a Git commit SHA");
-    assert_eq!(profile_sha256.len(), 64, "profile SHA must be SHA-256");
+    assert!(profile_sha256.len() == 64 && profile_sha256.bytes().all(|byte| byte.is_ascii_hexdigit()), "profile SHA must be hexadecimal SHA-256");
+    assert!(source_sha.bytes().all(|byte| byte.is_ascii_hexdigit()), "source SHA must be hexadecimal");
 
     let channels = [
         ChannelRate {
@@ -146,7 +153,8 @@ fn main() {
 
     for device in 0..device_count {
         for iteration in 0..iterations_per_device {
-            let sequence = (device * iterations_per_device + iteration) as u64;
+            let sequence = u64::try_from(device * iterations_per_device + iteration)
+                .expect("evaluation index must fit u64");
             let alert_level = if sequence % critical_every == 0 {
                 AlertLevel::Critical
             } else if sequence % elevated_every == 0 {
@@ -191,7 +199,7 @@ fn main() {
             checksum = checksum.wrapping_add(u64::from(actual_hr_interval));
             black_box(decision);
 
-            if sequence % sample_every as u64 == 0 {
+            if sequence % u64::try_from(sample_every).expect("sample cadence must fit u64") == 0 {
                 if let Some(current) = read_rss_kib() {
                     peak_rss_kib = Some(peak_rss_kib.unwrap_or(0).max(current));
                 }
