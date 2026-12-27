@@ -134,7 +134,7 @@ class GatewayDeadLetterTests(unittest.TestCase):
         self.assertEqual([row["event_id"] for row in batch], ["event-1"])
 
     def test_dlq_retention_and_capacity_are_bounded(self):
-        self.assertEqual(self.store.delivery_metrics(TENANT)["quarantined"]["routine"]["events"], 1)
+        self.assertEqual(self.store.delivery_metrics(TENANT)["quarantined"]["priority"]["events"], 1)
         self.store.append(TENANT, gateway_event(2), actor_role="device")
         with self.assertRaises(QueueFullError):
             self.store.append(TENANT, gateway_event(3), actor_role="device")
