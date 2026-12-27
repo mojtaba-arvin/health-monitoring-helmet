@@ -7,7 +7,7 @@
 //! never promoted to a current position and no previous position is retained.
 
 use crate::{
-    CoordinateReference, EvidenceClass, GeographicPosition, IndoorPosition, LocationEstimate,
+    EvidenceClass, LocationEstimate,
     LocationFreshness, LocationPosition, LocationSource, UnknownReason, UtcTimestampMicros,
 };
 
@@ -457,17 +457,16 @@ pub fn select_location(
     // Record candidates excluded by this site's configured priority in canonical
     // source order so diagnostics do not depend on inventory input order.
     for source in SUPPORTED_SOURCES {
-        if !priority.contains(source) {
-            if candidates
+        if !priority.contains(source)
+            && candidates
                 .iter()
                 .any(|candidate| candidate.source == source)
-            {
-                record_rejection(
-                    &mut result,
-                    source,
-                    SourceRejectionReason::NotAllowedForSiteType,
-                );
-            }
+        {
+            record_rejection(
+                &mut result,
+                source,
+                SourceRejectionReason::NotAllowedForSiteType,
+            );
         }
     }
 
@@ -687,11 +686,11 @@ fn is_provider_source(source: LocationSource) -> bool {
 }
 
 fn optional_positive(value: Option<f64>) -> bool {
-    value.map_or(true, |number| number.is_finite() && number > 0.0)
+    value.is_none_or(|number| number.is_finite() && number > 0.0)
 }
 
 fn optional_unit_interval(value: Option<f64>) -> bool {
-    value.map_or(true, |number| {
+    value.is_none_or(|number| {
         number.is_finite() && (0.0..=1.0).contains(&number)
     })
 }
