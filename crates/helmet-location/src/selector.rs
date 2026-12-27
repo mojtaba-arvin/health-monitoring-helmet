@@ -7,8 +7,8 @@
 //! never promoted to a current position and no previous position is retained.
 
 use crate::{
-    EvidenceClass, LocationEstimate,
-    LocationFreshness, LocationPosition, LocationSource, UnknownReason, UtcTimestampMicros,
+    EvidenceClass, LocationEstimate, LocationFreshness, LocationPosition, LocationSource,
+    UnknownReason, UtcTimestampMicros,
 };
 
 /// Maximum number of raw provider candidates accepted by one selection decision.
@@ -690,9 +690,7 @@ fn optional_positive(value: Option<f64>) -> bool {
 }
 
 fn optional_unit_interval(value: Option<f64>) -> bool {
-    value.is_none_or(|number| {
-        number.is_finite() && (0.0..=1.0).contains(&number)
-    })
+    value.is_none_or(|number| number.is_finite() && (0.0..=1.0).contains(&number))
 }
 
 #[cfg(test)]
