@@ -6,6 +6,7 @@ import hashlib
 import importlib
 import json
 import os
+import re
 import ssl
 import subprocess
 import tempfile
@@ -23,6 +24,7 @@ from central.incidents import IncidentManager, IncidentPrincipal
 from central.notification_outbox import FakeNotificationAdapter, NotificationOutbox
 from central.service import CentralService
 from central.store import CentralStore
+from api.trace_contexts import extract_trace_context
 from gateway.delivery import BatchOutcome, DeliveryEngine
 from gateway.http import create_app as create_gateway_app
 from gateway.service import GatewayService, Principal
@@ -107,6 +109,7 @@ class InProcessCentralTransport:
         self.certificate_sha256 = certificate_sha256
         self.fail_next = False
         self.last_response: dict[str, Any] | None = None
+        self.last_status: int | None = None
 
     def send_batch(self, tenant_id: str, events) -> BatchOutcome:
         event_ids = {str(event["event_id"]) for event in events}
@@ -114,11 +117,36 @@ class InProcessCentralTransport:
             self.fail_next = False
             raise ConnectionError("deterministic E2E upstream interruption")
 
+        normalized = []
+        trace_contexts = []
+        for event in events:
+            payload = dict(event)
+            trace_id = payload.pop("trace_id", None)
+            parent_traceparent = payload.pop("_traceparent", None)
+            if parent_traceparent is not None:
+                parsed_parent = extract_trace_context({"traceparent": parent_traceparent})
+                if parsed_parent.status != "valid" or (
+                    trace_id is not None and parsed_parent.context.trace_id != trace_id
+                ):
+                    raise ValueError("simulated upstream event trace metadata is invalid")
+                trace_id = parsed_parent.context.trace_id
+            if trace_id is not None:
+                if (
+                    not isinstance(trace_id, str)
+                    or not re.fullmatch(r"[0-9a-f]{32}", trace_id)
+                    or trace_id == "0" * 32
+                ):
+                    raise ValueError("simulated upstream event trace ID is invalid")
+                trace_contexts.append({"event_id": str(payload["event_id"]), "trace_id": trace_id})
+            normalized.append(payload)
+
         envelope = {
             "protocol_version": 1,
             "tenant_id": tenant_id,
-            "events": [dict(event) for event in events],
+            "events": normalized,
         }
+        if trace_contexts:
+            envelope["trace_contexts"] = trace_contexts
         status, _headers, response = call_wsgi(
             self.central_app,
             "POST",
@@ -127,6 +155,7 @@ class InProcessCentralTransport:
             extra_environ={"central.client_cert_sha256": self.certificate_sha256},
             scheme="https",
         )
+        self.last_status = status
         if not isinstance(response, dict):
             return BatchOutcome(
                 durable_accepted=frozenset(),
