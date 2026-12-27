@@ -308,9 +308,7 @@ void main() {
   ) async {
     final semantics = tester.ensureSemantics();
     void expectAccessibleStatus(String label) {
-      final finder = find.text(label);
-      expect(finder, findsOneWidget);
-      expect(tester.getSemantics(finder).label, label);
+      expect(find.bySemanticsLabel(label), findsOneWidget);
     }
 
     addTearDown(semantics.dispose);
@@ -321,7 +319,9 @@ void main() {
       disconnected.future,
     ]);
     await tester.pumpWidget(
-      MaterialApp(home: PairingScreen(repository: repository)),
+      MaterialApp(
+        home: Scaffold(body: PairingScreen(repository: repository)),
+      ),
     );
 
     expectAccessibleStatus('Not connected');
