@@ -303,7 +303,20 @@
         },
         "attestation_sha256": "5f1dcd6fdb872fb0354a200d72ffa7b2a1381db67556764c701661d023c23c43",
         "qualification_issue_number": 17779,
-        "qualification_request_id": "hmh-gh021-qualify-20261227-03"
+        "qualification_request_id": "hmh-gh021-qualify-20261227-03",
+        "gateway_ref": "1adf15e1a814099b07c9430b4a83ce0162de8e26",
+        "gateway_skill_version": "0.4.0",
+        "target_repository_id": 1468247139,
+        "installation_id": 189590100,
+        "app_id": 6081322,
+        "permissions": {
+          "administration": "read",
+          "contents": "write",
+          "issues": "read",
+          "metadata": "read",
+          "pull_requests": "read",
+          "workflows": "write"
+        }
       },
       "gateway_child_read_only_qualification": {
         "status": "GATEWAY_INSTANCE_QUALIFIED",
