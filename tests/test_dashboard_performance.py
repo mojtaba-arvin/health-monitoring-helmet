@@ -104,7 +104,11 @@ class Element {
   closest(selector) { return selector === "[data-virtual-index]" ? this : null; }
 }
 class Fragment {
-  constructor(ownerDocument) { this.ownerDocument = ownerDocument; this.children = []; this.isFragment = true; }
+  constructor(ownerDocument) {
+    this.ownerDocument = ownerDocument;
+    this.children = [];
+    this.isFragment = true;
+  }
   append(child) { this.children.push(child); }
 }
 const document = {
@@ -142,8 +146,14 @@ viewport.scrollTop = 500 * 260;
 viewport.listeners.scroll();
 for (const callback of frames.values()) callback();
 frames.clear();
-assert.ok(list.querySelectorAll("[data-virtual-index]").some(row => row.dataset.virtualIndex === "500"));
-const focusedRow = list.querySelectorAll("[data-virtual-index]").find(row => row.dataset.virtualIndex === "500");
+assert.ok(
+  list.querySelectorAll("[data-virtual-index]").some(
+    row => row.dataset.virtualIndex === "500"
+  )
+);
+const focusedRow = list.querySelectorAll("[data-virtual-index]").find(
+  row => row.dataset.virtualIndex === "500"
+);
 document.activeElement = { closest: () => focusedRow };
 viewport.scrollTop = 900 * 260;
 viewport.listeners.scroll();
@@ -154,7 +164,11 @@ assert.equal(virtualList.getRenderedCount(), 11);
 virtualList.destroy();
 """
         result = subprocess.run(
-            [node, "-e", script, str(ROOT / "dashboard" / "telemetry_view.js"), str(ROOT / "dashboard" / "performance" / "virtual-list.js")],
+            [
+                node, "-e", script,
+                str(ROOT / "dashboard" / "telemetry_view.js"),
+                str(ROOT / "dashboard" / "performance" / "virtual-list.js"),
+            ],
             capture_output=True, text=True, check=False,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
