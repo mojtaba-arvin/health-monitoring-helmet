@@ -958,11 +958,11 @@
       "description": "Implement an understandable consent/data-sharing screen, alert-only mode, visible data-recipient explanation, and erasure request path integrated with the existing data lifecycle/access controls.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
-      "agent_executable": true,
+      "agent_executable": false,
       "execution_readiness": "WAITING_DEPENDENCY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Complete #1011 consent foundation before implementing Worker App consent controls and erasure request UX.",
+      "next_action": "Complete #1011 consent foundation and the authorized Worker privacy API integration before implementing Worker App consent controls and erasure request UX.",
       "external_prerequisites": [],
       "parent_issue": 905
     },
