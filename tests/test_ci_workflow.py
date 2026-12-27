@@ -27,9 +27,21 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn("needs.classify.outputs.docs_only", workflow)
         self.assertIn("Fail closed if path classification failed", workflow)
 
-    def test_t1_only_installs_rust_for_rust_or_full_suites(self):
+    def test_t1_installs_rust_for_python_rust_or_full_suites(self):
         workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
-        self.assertIn("needs.classify.outputs.suite == 'rust' || needs.classify.outputs.suite == 'full'", workflow)
+        self.assertIn("needs.classify.outputs.suite == 'python' || needs.classify.outputs.suite == 'rust' || needs.classify.outputs.suite == 'full'", workflow)
+
+    def test_python_and_full_suites_install_embedded_target_for_cross_target_tests(self):
+        workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
+        target_step = workflow.split("name: Install embedded Rust target required by Python contract tests", 1)[1].split(
+            "name: Read pinned Go toolchain version", 1
+        )[0]
+        self.assertIn("needs.classify.outputs.suite == 'python' || needs.classify.outputs.suite == 'full'", target_step)
+        self.assertIn("rustup target add --toolchain 1.88.0 thumbv8m.main-none-eabihf", target_step)
+        self.assertLess(
+            workflow.index("Install embedded Rust target required by Python contract tests"),
+            workflow.index("Supervisor T0: just check"),
+        )
 
     def test_t1_installs_pinned_go_for_python_or_full_suites(self):
         workflow = (WORKFLOWS / "ci-pr.yml").read_text(encoding="utf-8")
