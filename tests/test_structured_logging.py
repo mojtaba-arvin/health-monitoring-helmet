@@ -259,6 +259,7 @@ class StructuredLoggingTests(unittest.TestCase):
                     root / "gateway.sqlite3",
                     retention_seconds=60,
                     tombstone_retention_seconds=120,
+                    clock=lambda: 0.1,
                 )
                 gateway = GatewayService(
                     gateway_store,
@@ -322,8 +323,9 @@ class StructuredLoggingTests(unittest.TestCase):
                     root / "central.sqlite3",
                     retention_seconds=3600,
                     tombstone_retention_seconds=7200,
+                    clock=lambda: 0.11,
                 )
-                central = CentralService(central_store)
+                central = CentralService(central_store, clock=lambda: 0.11)
                 central.register_site_gateway("local-lab", "site-a", "gateway-a", "a" * 64)
                 central.ingest_envelope(
                     "a" * 64,
