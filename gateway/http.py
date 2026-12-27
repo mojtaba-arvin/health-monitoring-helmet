@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import logging
 import sqlite3
 import time
 from collections.abc import Callable
@@ -13,6 +14,7 @@ from wsgiref.simple_server import make_server
 
 from api.cursors import CursorError, CursorExpiredError
 from api.versioning import resolve_public_route, with_response_headers
+from observability.logging import bind_log_context, log_event
 from observability.tracing import extract_trace_context, start_span, trace_context_from_span, tracing_from_environment
 from .service import GatewayService
 from .store import ConflictError, DeviceDeletedError, GatewayError, QueueFullError
@@ -221,6 +223,7 @@ def create_app(
                 return _respond(start_response, HTTPStatus.OK, result)
             if method == "POST" and path == "/v1/events":
                 trace = extract_trace_context({"traceparent": environ.get("HTTP_TRACEPARENT")})
+                body = _json_body(environ)
                 with start_span(
                     tracer, "gateway.event_ingest",
                     traceparent=environ.get("HTTP_TRACEPARENT"),
@@ -229,10 +232,25 @@ def create_app(
                     current_trace = trace_context_from_span(span) or trace.context
                     trace_id = current_trace.trace_id if current_trace is not None else None
                     traceparent = current_trace.traceparent if current_trace is not None else None
-                    result = service.ingest(
-                        token, _json_body(environ), trace_id=trace_id, traceparent=traceparent,
-                    )
-                status = HTTPStatus.OK if result["duplicate"] else HTTPStatus.CREATED
+                    with bind_log_context(
+                        correlation_id=trace_id, trace_id=trace_id,
+                        source_class="synthetic", origin="gateway",
+                    ):
+                        result = service.ingest(token, body, trace_id=trace_id, traceparent=traceparent)
+                        status = HTTPStatus.OK if result["duplicate"] else HTTPStatus.CREATED
+                        log_event(
+                            logging.getLogger(__name__), logging.INFO,
+                            service="gateway", component="gateway.http",
+                            event="telemetry.ingest.accepted",
+                            message="Telemetry event durably committed",
+                            attributes={
+                                "operation": "event_ingest",
+                                "outcome": "duplicate" if result["duplicate"] else "accepted",
+                                "status_code": status.value,
+                                "event_count": 1,
+                            },
+                            source_class="synthetic", origin="gateway",
+                        )
                 return _respond(start_response, status, result)
             if method == "GET" and path == "/v1/dead-letters":
                 query = parse_qs(str(environ.get("QUERY_STRING", "")))
@@ -259,6 +277,7 @@ def create_app(
                 return _respond(start_response, status, result)
             if method == "POST" and path == "/v1/sensor-windows":
                 trace = extract_trace_context({"traceparent": environ.get("HTTP_TRACEPARENT")})
+                body = _json_body(environ, max_bytes=MAX_SENSOR_WINDOW_BODY_BYTES)
                 with start_span(
                     tracer, "gateway.sensor_window_ingest",
                     traceparent=environ.get("HTTP_TRACEPARENT"),
@@ -267,11 +286,27 @@ def create_app(
                     current_trace = trace_context_from_span(span) or trace.context
                     trace_id = current_trace.trace_id if current_trace is not None else None
                     traceparent = current_trace.traceparent if current_trace is not None else None
-                    result = service.ingest_sensor_window(
-                        token, _json_body(environ, max_bytes=MAX_SENSOR_WINDOW_BODY_BYTES),
-                        trace_id=trace_id, traceparent=traceparent,
-                    )
-                status = HTTPStatus.OK if result["duplicate"] else HTTPStatus.CREATED
+                    with bind_log_context(
+                        correlation_id=trace_id, trace_id=trace_id,
+                        source_class="synthetic", origin="gateway",
+                    ):
+                        result = service.ingest_sensor_window(
+                            token, body, trace_id=trace_id, traceparent=traceparent,
+                        )
+                        status = HTTPStatus.OK if result["duplicate"] else HTTPStatus.CREATED
+                        log_event(
+                            logging.getLogger(__name__), logging.INFO,
+                            service="gateway", component="gateway.http",
+                            event="telemetry.window.accepted",
+                            message="Sensor window durably committed",
+                            attributes={
+                                "operation": "sensor_window_ingest",
+                                "outcome": "duplicate" if result["duplicate"] else "accepted",
+                                "status_code": status.value,
+                                "event_count": 1,
+                            },
+                            source_class="synthetic", origin="gateway",
+                        )
                 return _respond(start_response, status, result)
             if len(parts) == 4 and parts[:2] == ["v1", "devices"] and parts[3] == "state" and method == "GET":
                 return _respond(start_response, HTTPStatus.OK, service.state(token, parts[2]))
