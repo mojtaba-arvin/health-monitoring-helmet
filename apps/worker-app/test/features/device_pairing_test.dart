@@ -308,7 +308,12 @@ void main() {
       );
       final statusFinder = find.byType(PairingConnectionStatus);
       expect(statusFinder, findsOneWidget);
-      expect(tester.getSemantics(statusFinder).label, status);
+      final semanticsFinder = find.descendant(
+        of: statusFinder,
+        matching: find.byType(Semantics),
+      );
+      expect(semanticsFinder, findsOneWidget);
+      expect(tester.getSemantics(semanticsFinder).label, status);
     }
   });
 }
