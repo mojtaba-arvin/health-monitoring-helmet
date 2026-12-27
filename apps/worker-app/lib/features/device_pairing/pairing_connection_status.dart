@@ -12,10 +12,7 @@ class PairingConnectionStatus extends StatelessWidget {
       label: label,
       liveRegion: true,
       child: ExcludeSemantics(
-        child: Text(
-          label,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
+        child: Text(label, style: Theme.of(context).textTheme.titleMedium),
       ),
     );
   }
