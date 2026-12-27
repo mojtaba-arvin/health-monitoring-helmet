@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class DashboardPerformanceTests(unittest.TestCase):
-    def test_inventory_uses_accessible_bounded_virtual_window(self):
+    def test_large_device_list_virtualizes_offscreen_rows(self):
         template_path = ROOT / "dashboard" / "templates" / "device_inventory.html"
         template = template_path.read_text(encoding="utf-8")
         virtualizer_path = ROOT / "dashboard" / "performance" / "virtual-list.js"
@@ -27,12 +27,21 @@ class DashboardPerformanceTests(unittest.TestCase):
         self.assertIn("virtualList.setItems(state.viewModels)", runtime)
         self.assertIn('new Worker("/device_inventory_worker.js")', runtime)
 
-    def test_worker_prepares_a_bounded_view_model_off_main_thread(self):
+    def test_background_processing_does_not_block_accessible_controls(self):
         worker = (ROOT / "dashboard" / "device_inventory_worker.js").read_text(encoding="utf-8")
         server = (ROOT / "dashboard" / "server.py").read_text(encoding="utf-8")
+        runtime = (ROOT / "dashboard" / "device_inventory.js").read_text(encoding="utf-8")
+        template = (ROOT / "dashboard" / "templates" / "device_inventory.html").read_text(encoding="utf-8")
         self.assertIn("message.devices.length > 10000", worker)
         self.assertIn("message.devices.map", worker)
         self.assertIn("self.postMessage", worker)
+        self.assertIn('new Worker("/device_inventory_worker.js")', runtime)
+        self.assertIn("prepareViewModels(devices)", runtime)
+        self.assertIn("Promise.resolve(devices.map(toViewModel))", runtime)
+        self.assertLess(
+            template.index('id="connection-form"'),
+            template.index('id="device-list-viewport"'),
+        )
         self.assertIn('"/device_inventory_worker.js": ROOT / "device_inventory_worker.js"', server)
 
     def test_inventory_rows_have_a_stable_viewport_budget(self):
@@ -43,7 +52,7 @@ class DashboardPerformanceTests(unittest.TestCase):
         self.assertIn("overflow: auto", css)
         self.assertIn("overscroll-behavior: contain", css)
 
-    def test_skeleton_transition_keeps_critical_controls_outside_viewport(self):
+    def test_skeleton_transition_does_not_shift_critical_controls(self):
         template_path = ROOT / "dashboard" / "templates" / "device_inventory.html"
         template = template_path.read_text(encoding="utf-8")
         runtime = (ROOT / "dashboard" / "device_inventory.js").read_text(encoding="utf-8")
@@ -60,7 +69,7 @@ class DashboardPerformanceTests(unittest.TestCase):
         self.assertIn(".device-skeleton", css)
         self.assertIn("@media (prefers-reduced-motion: reduce)", css)
 
-    def test_chart_throttle_coalesces_bursts_and_renders_the_latest_value(self):
+    def test_chart_throttle_is_bounded_and_preserves_last_value(self):
         node = shutil.which("node")
         if node is None:
             self.skipTest("Node.js is not installed in this test environment.")
@@ -96,7 +105,19 @@ schedule("discarded");
 schedule.cancel();
 assert.equal(timers[2].active, false);
 assert.deepEqual(rendered, ["latest", "final"]);
-const virtualizerApi = require(process.argv[2]);
+"""
+        result = subprocess.run(
+            [node, "-e", script, str(ROOT / "dashboard" / "telemetry_view.js")],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_live_rendering_handles_declared_benchmark_device_count(self):
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("Node.js is not installed in this test environment.")
+        script = r"""
+const virtualizerApi = require(process.argv[1]);
 const frames = new Map();
 let nextFrame = 1;
 global.window = {
@@ -185,15 +206,10 @@ assert.equal(virtualList.getRenderedCount(), 1);
 virtualList.destroy();
 """
         result = subprocess.run(
-            [
-                node, "-e", script,
-                str(ROOT / "dashboard" / "telemetry_view.js"),
-                str(ROOT / "dashboard" / "performance" / "virtual-list.js"),
-            ],
+            [node, "-e", script, str(ROOT / "dashboard" / "performance" / "virtual-list.js")],
             capture_output=True, text=True, check=False,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-
 
 if __name__ == "__main__":
     unittest.main()
