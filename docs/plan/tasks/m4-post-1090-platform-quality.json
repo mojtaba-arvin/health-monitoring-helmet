@@ -415,14 +415,15 @@
         "test_safety_critical_flags_cannot_be_created_or_toggled",
         "test_flag_history_replays_exact_revision_and_is_append_only",
         "test_missing_or_invalid_tenant_context_fails_closed",
-        "test_sqlite_concurrent_revision_writes_conflict_without_lost_update"
+        "test_sqlite_concurrent_revision_writes_conflict_without_lost_update",
+        "test_public_package_exposes_only_authorized_service_facade"
       ],
       "evidence_required": false,
       "human_gate": false,
       "research": false,
       "parallel_group": "U",
       "issue": 1019,
-      "status": "planned",
+      "status": "implemented",
       "description": "Provide local self-hosted feature flags for Dashboard/apps/services and device-level firmware feature rollout, using a versioned schema and safe default behavior without a hosted Unleash/Flagsmith account.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -430,7 +431,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Provide local self-hosted feature flags for Dashboard/apps/services and device-level firmware feature rollout, using a versioned schema and safe default behavior without a hosted Unleash/Flagsmith account",
+      "next_action": "Software implementation and exact-head T1 verification completed by PR #1423; Main Guard succeeded on merge commit b9f0b1d3680e811c7a4daf1ae8765fc160d36363. Firmware snapshots remain unsigned and undelivered pending existing authenticated rollout/signing; no hardware acceptance is claimed.",
       "external_prerequisites": [],
       "parent_issue": 894
     },
