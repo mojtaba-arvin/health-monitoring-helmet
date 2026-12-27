@@ -186,12 +186,12 @@
             "type": "string"
           },
           "trace_contexts": {
-            "type": "array",
-            "maxItems": 100,
+            "description": "Internal per-event correlation metadata; never part of the firmware telemetry payload.",
             "items": {
               "$ref": "#/components/schemas/TraceContextReference"
             },
-            "description": "Internal per-event correlation metadata; never part of the firmware telemetry payload."
+            "maxItems": 100,
+            "type": "array"
           }
         },
         "required": [
@@ -408,12 +408,12 @@
             ]
           },
           "trace_contexts": {
-            "type": "object",
-            "description": "Internal event_id-to-trace_id correlation metadata; excluded from each event payload.",
             "additionalProperties": {
-              "type": "string",
-              "pattern": "^[0-9a-f]{32}$"
-            }
+              "pattern": "^[0-9a-f]{32}$",
+              "type": "string"
+            },
+            "description": "Internal event_id-to-trace_id correlation metadata; excluded from each event payload.",
+            "type": "object"
           }
         },
         "type": "object"
@@ -559,6 +559,24 @@
         "additionalProperties": true,
         "type": "object"
       },
+      "TraceContextReference": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "maxLength": 128,
+            "type": "string"
+          },
+          "trace_id": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "trace_id"
+        ],
+        "type": "object"
+      },
       "User": {
         "additionalProperties": true,
         "properties": {
@@ -648,24 +666,6 @@
       "WorkerProfile": {
         "additionalProperties": true,
         "type": "object"
-      },
-      "TraceContextReference": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "event_id",
-          "trace_id"
-        ],
-        "properties": {
-          "event_id": {
-            "type": "string",
-            "maxLength": 128
-          },
-          "trace_id": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{32}$"
-          }
-        }
       }
     },
     "securitySchemes": {
@@ -822,14 +822,14 @@
         "operationId": "ingestCentralEvent",
         "parameters": [
           {
-            "name": "traceparent",
-            "in": "header",
-            "required": false,
             "description": "Optional W3C Trace Context 1.1 parent. Invalid or absent values do not block ingestion.",
+            "in": "header",
+            "name": "traceparent",
+            "required": false,
             "schema": {
-              "type": "string",
+              "maxLength": 55,
               "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$",
-              "maxLength": 55
+              "type": "string"
             }
           }
         ],
