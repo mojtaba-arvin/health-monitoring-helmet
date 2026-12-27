@@ -86,6 +86,7 @@ def load_branch_name_policy(repository_root: str | Path | None = None) -> Branch
         )
 
     local_policy_documents = (
+        root / "docs" / "branch-naming-policy.md",
         root / "docs" / "governance" / "branch-naming.md",
         root / "docs" / "governance" / "branch-naming-policy.md",
         root / "docs" / "governance" / "branch-and-commit-policy.md",
