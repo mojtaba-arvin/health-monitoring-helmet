@@ -262,7 +262,7 @@ void main() {
       ]);
       expect(
         transport.sentHeaders.every(
-          (headers) => headers['authorization'] == '***',
+          (headers) => headers.entries.any((entry) => entry.key.toLowerCase() == 'authorization' && entry.value.startsWith('Bearer ')),
         ),
         isTrue,
       );
@@ -303,6 +303,12 @@ void main() {
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
+    void expectAccessibleStatus(String label) {
+      final finder = find.text(label);
+      expect(finder, findsOneWidget);
+      expect(tester.getSemantics(finder).label, label);
+    }
+
     addTearDown(semantics.dispose);
     final connected = Completer<PairingResult>();
     final disconnected = Completer<PairingResult>();
@@ -314,10 +320,10 @@ void main() {
       MaterialApp(home: PairingScreen(repository: repository)),
     );
 
-    expect(find.bySemanticsLabel('Not connected'), findsOneWidget);
+    expectAccessibleStatus('Not connected');
     await tester.tap(find.text('Pair assigned helmet'));
     await tester.pump();
-    expect(find.bySemanticsLabel('Pairing in progress'), findsOneWidget);
+    expectAccessibleStatus('Pairing in progress');
 
     connected.complete(
       const PairingResult(
@@ -327,7 +333,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('Connected over BLE'), findsOneWidget);
+    expectAccessibleStatus('Connected over BLE');
 
     await tester.tap(find.text('Pair assigned helmet'));
     await tester.pump();
