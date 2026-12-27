@@ -78,9 +78,83 @@ schedule("discarded");
 schedule.cancel();
 assert.equal(timers[2].active, false);
 assert.deepEqual(rendered, ["latest", "final"]);
+const virtualizerApi = require(process.argv[2]);
+const frames = new Map();
+let nextFrame = 1;
+global.window = {
+  requestAnimationFrame(fn) { const id = nextFrame++; frames.set(id, fn); return id; },
+  cancelAnimationFrame(id) { frames.delete(id); },
+  addEventListener() {},
+  removeEventListener() {},
+};
+class Element {
+  constructor(tag, ownerDocument) {
+    this.tagName = tag.toUpperCase();
+    this.ownerDocument = ownerDocument;
+    this.children = [];
+    this.dataset = {};
+    this.attributes = {};
+    this.style = {};
+  }
+  append(child) {
+    if (child.isFragment) this.children.push(...child.children);
+    else this.children.push(child);
+  }
+  setAttribute(name, value) { this.attributes[name] = value; }
+  closest(selector) { return selector === "[data-virtual-index]" ? this : null; }
+}
+class Fragment {
+  constructor(ownerDocument) { this.ownerDocument = ownerDocument; this.children = []; this.isFragment = true; }
+  append(child) { this.children.push(child); }
+}
+const document = {
+  activeElement: null,
+  createElement(tag) { return new Element(tag, this); },
+  createDocumentFragment() { return new Fragment(this); },
+};
+const list = document.createElement("ul");
+list.contains = element => list.children.includes(element);
+list.replaceChildren = (...nodes) => {
+  list.children = [];
+  for (const node of nodes) {
+    if (node.isFragment) list.children.push(...node.children);
+    else list.children.push(node);
+  }
+};
+list.querySelectorAll = selector => selector === "[data-virtual-index]"
+  ? list.children.filter(item => item.dataset.virtualIndex !== undefined) : [];
+const viewport = {
+  clientHeight: 520,
+  scrollTop: 0,
+  listeners: {},
+  addEventListener(name, callback) { this.listeners[name] = callback; },
+  removeEventListener(name) { delete this.listeners[name]; },
+};
+const virtualList = virtualizerApi.createVirtualList({
+  viewport, list, rowHeight: 260, overscan: 4,
+  renderRow(_item) { return document.createElement("li"); },
+});
+virtualList.setItems(Array.from({ length: 1000 }, (_, index) => index));
+assert.equal(virtualList.getRenderedCount(), 6);
+assert.equal(list.querySelectorAll("[data-virtual-index]")[0].attributes["aria-setsize"], "1000");
+assert.equal(list.querySelectorAll("[data-virtual-index]")[0].attributes["aria-posinset"], "1");
+viewport.scrollTop = 500 * 260;
+viewport.listeners.scroll();
+for (const callback of frames.values()) callback();
+frames.clear();
+assert.ok(list.querySelectorAll("[data-virtual-index]").some(row => row.dataset.virtualIndex === "500"));
+const focusedRow = list.querySelectorAll("[data-virtual-index]").find(row => row.dataset.virtualIndex === "500");
+document.activeElement = { closest: () => focusedRow };
+viewport.scrollTop = 900 * 260;
+viewport.listeners.scroll();
+for (const callback of frames.values()) callback();
+frames.clear();
+assert.equal(list.contains(focusedRow), true);
+assert.equal(virtualList.getRenderedCount(), 11);
+virtualList.destroy();
 """
         result = subprocess.run(
-            [node, "-e", script, str(ROOT / "dashboard" / "telemetry_view.js")],
+            [node, "-e", script, str(ROOT / "dashboard" / "telemetry_view.js"), str(ROOT / "dashboard" / "performance" / "virtual-list.js")],
             capture_output=True, text=True, check=False,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
