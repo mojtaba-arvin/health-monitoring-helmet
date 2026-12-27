@@ -20,7 +20,7 @@ from wsgiref.util import setup_testing_defaults
 
 from central.app import create_app as create_central_app
 from central.incidents import IncidentManager, IncidentPrincipal
-from central.notifications import FakeNotificationAdapter, NotificationOutbox
+from central.notification_outbox import FakeNotificationAdapter, NotificationOutbox
 from central.service import CentralService
 from central.store import CentralStore
 from gateway.delivery import BatchOutcome, DeliveryEngine
@@ -188,17 +188,19 @@ class SimulatedHelmetScenario:
         )
         self.incidents = IncidentManager(
             str(self.root / "incidents.sqlite3"),
-            {
+            principals={
                 OPERATOR_TOKEN: IncidentPrincipal(
-                    tenant_id=TENANT_ID,
-                    role="operator",
-                    site_ids=frozenset({SITE_ID}),
+                    TENANT_ID,
+                    frozenset({SITE_ID}),
+                    frozenset({"operator"}),
+                    frozenset({"safety_response"}),
                 ),
                 RESPONDER_TOKEN: IncidentPrincipal(
-                    tenant_id=TENANT_ID,
-                    role="responder",
-                    site_ids=frozenset({SITE_ID}),
-                    device_ids=frozenset({DEVICE_ID}),
+                    TENANT_ID,
+                    frozenset({SITE_ID}),
+                    frozenset({"responder"}),
+                    frozenset({"safety_response"}),
+                    subject_id=RESPONDER_ID,
                 ),
             },
         )
