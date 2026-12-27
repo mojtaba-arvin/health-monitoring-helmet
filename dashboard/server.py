@@ -83,6 +83,8 @@ ASSETS = {
     "/setup_wizard.js": ROOT / "setup_wizard" / "setup_wizard.js",
     "/setup_wizard.css": ROOT / "setup_wizard" / "setup_wizard.css",
     "/device_inventory.js": ROOT / "device_inventory.js",
+    "/device_inventory_worker.js": ROOT / "device_inventory_worker.js",
+    "/performance/virtual-list.js": ROOT / "performance" / "virtual-list.js",
     "/device_inventory.css": ROOT / "device_inventory.css",
     "/diagnostics.js": ROOT / "diagnostics.js",
     "/maintenance.js": ROOT / "maintenance.js",
