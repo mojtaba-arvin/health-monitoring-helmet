@@ -1495,6 +1495,56 @@ class TaskGraphTests(unittest.TestCase):
         self.assertIn("settlement", tasks[1099]["next_action"].lower())
         self.assertTrue(any("terminal" in item.lower() for item in tasks[1099]["acceptance"]))
 
+    def test_issue_1475_m4_completion_reconciliation_preserves_provenance_and_external_boundaries(self):
+        plan = load_plan(Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml")
+        tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
+        expected = {
+            1000: (1366, "783a1b576377d0b34e4d8af6bd35c99e235cd086"),
+            972: (1417, "d01c33b90bd7c2d3d3a5834080624f13daf603a3"),
+            1002: (1257, "81f8b354555863c4a142b38e1b621867dad106af"),
+            1419: (1422, "8188a64192bf740d46f88f147d5a6f5baa28758"),
+            931: (1369, "3ffbce0a4c035193f55d255402c09515e3d33196"),
+            930: (1370, "743d6c9539b32375d27ae7acd11833f06de6f404"),
+            929: (1371, "b05a8288165290aea338b15464ca29f4901af95c"),
+            928: (1372, "487d3df3234e37f705ac9cfbfdf9dd6f5c07009b"),
+            952: (1459, "14228e4b8b23e4162e1fa60ef282786098010397"),
+            954: (1451, "02559504afafb954c1ad612da4ede16f39119249"),
+            991: (1414, "37da8f63c5912f931844bcc7e1beb4c51bd77217"),
+            990: (1416, "eb9ec2e0778e8ba30085f6c06263db1f915e87c6"),
+            1010: (1435, "dc8844b8b72eb03f8625dea2bb961f5b492dce1e"),
+            1012: (1269, "a642566e4c4d974ca472ef0600e565be79327c9f"),
+            1015: (1436, "89d2dd849f0fbb551be0163a6fdcbadc57ace1b4"),
+            1017: (1268, "bdc704a3d7c3aa12587212cea7a6376bf10c84fd"),
+            1447: (1456, "b807b26eae7cd9c7ec507e1b503d7454c090fe00"),
+        }
+        for issue_number, (pr_number, merge_sha) in expected.items():
+            with self.subTest(issue=issue_number):
+                task = tasks[issue_number]
+                self.assertEqual(task["status"], "verified")
+                self.assertEqual(task["execution_readiness"], "COMPLETE")
+                self.assertFalse(task["agent_executable"])
+                self.assertEqual(task["completed_by_pr"], pr_number)
+                self.assertEqual(task["completed_by_sha"], merge_sha)
+                self.assertIn(merge_sha, task["next_action"])
+
+        for issue_number in (928, 929, 930, 931, 990, 991):
+            with self.subTest(physical_acceptance_issue=issue_number):
+                action = tasks[issue_number]["next_action"].lower()
+                self.assertTrue("physical" in action or "hardware" in action or "hil" in action)
+        for issue_number in (990, 991):
+            action = tasks[issue_number]["next_action"].lower()
+            self.assertIn("unverified", action)
+            self.assertIn("hil", action)
+
+        feature_flags = tasks[1019]
+        self.assertEqual(feature_flags["status"], "implemented")
+        self.assertEqual(feature_flags["execution_readiness"], "BLOCKED")
+        self.assertFalse(feature_flags["agent_executable"])
+        self.assertNotIn("completed_by_pr", feature_flags)
+        self.assertIn("no authenticated device rollout", feature_flags["next_action"].lower())
+
+        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 312)
+
     def test_recently_merged_m4_task_completion_shas_are_exact(self):
         plan = load_plan(Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml")
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
