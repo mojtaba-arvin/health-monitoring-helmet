@@ -9,7 +9,7 @@ import time
 from contextlib import closing
 from dataclasses import replace
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Mapping
 
 from .models import (
     CONSENT_RECIPIENTS,
@@ -252,7 +252,7 @@ class ConsentEnforcer:
         return ConsentDecision(True, "CONSENT_ACTIVE", consent_id)
 
     def assert_gateway_ingest(self, data: Any) -> None:
-        if isinstance(data, dict) and data.get("human_data") is True:
+        if isinstance(data, Mapping) and data.get("human_data") is True:
             decision = self.authorize(
                 data_class="human_health_measurement",
                 subject_ref=None,
