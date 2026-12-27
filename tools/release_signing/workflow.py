@@ -628,7 +628,7 @@ def _sign_inventory_manifest(
     _write_json(signature_path, {"signature": signature})
     if not context["test_mode"]:
         client = context["client"]
-        verify_manifest_signatures(manifest, root, policy=policy, cosign_client=client)
+        verify_manifest_signatures(manifest, manifest_root=root, policy=policy, cosign_client=client)
         client.verify_blob(
             artifact_path=manifest_path,
             bundle_path=root / signature["bundle"],
@@ -811,7 +811,7 @@ def verify_signing_inventory(
         identity=identity,
         issuer=issuer,
     )
-    verify_manifest_signatures(manifest, root, policy=policy, cosign_client=client)
+    verify_manifest_signatures(manifest, manifest_root=root, policy=policy, cosign_client=client)
     provenance = _validate_inventory_identity(manifest, identity, issuer, policy)
     _verify_inventory_provenance(root, manifest, provenance, policy)
     dispositions = manifest.get("profile_dispositions", [])
