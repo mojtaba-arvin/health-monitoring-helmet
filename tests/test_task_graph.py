@@ -979,7 +979,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-FND-SLO-BUDGET",
             "M4-FND-SPARKPLUG",
             "M4-FND-STAGING-CD",
-            "M4-FND-STRUCTURED-LOGGING",
             "M4-FND-SYNTHETIC-MONITOR",
             "M4-S10-HEALTH-STATUS",
             "M4-S10-LOCAL-ALERTS",
