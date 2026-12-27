@@ -57,8 +57,15 @@ def main() -> None:
     workload = json.loads(workload_bytes)
     if workload.get("schema_version") != 1 or workload.get("synthetic_only") is not True:
         raise ValueError("workload must be schema version 1 and explicitly synthetic-only")
-    if set(channel.get("id") for channel in workload.get("channels", [])) != set(EXPECTED_CHANNELS):
+    channels = workload.get("channels", [])
+    if len(channels) != len(EXPECTED_CHANNELS) or set(channel.get("id") for channel in channels) != set(EXPECTED_CHANNELS):
         raise ValueError("workload must define each periodic channel exactly once")
+    if workload.get("device_count", 0) <= 0 or workload.get("iterations_per_device", 0) <= 0:
+        raise ValueError("workload dimensions must be positive")
+    for channel in channels:
+        values = [value for key, value in channel.items() if key != "id"]
+        if any(not isinstance(value, int) or value <= 0 for value in values):
+            raise ValueError(f"channel {channel.get('id')} must use positive integer intervals")
 
     workload_sha = hashlib.sha256(workload_bytes).hexdigest()
     source_commit = source_sha()
