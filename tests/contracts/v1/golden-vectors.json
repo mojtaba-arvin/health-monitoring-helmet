@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "api_version": "1.0.0",
+  "vectors": {
+    "firmware_protocol_payload": {
+      "producer": "firmware",
+      "consumer": "gateway",
+      "protocol_major": 1,
+      "protocol_minor": 0,
+      "payload_hex": "a2000101a100187b",
+      "cddl": "proto/protocol.cddl",
+      "codec": "crates/helmet-proto/src/lib.rs",
+      "golden_test": "tests/test_protocol_codec.py::ProtocolCodecTests.test_codec_golden_vectors"
+    },
+    "simulator_sensor_window": {
+      "producer": "simulator",
+      "consumer": "gateway",
+      "schema": "SensorWindowIngest",
+      "payload": {
+        "event_id": "window-synthetic-001",
+        "device_id": "device-synthetic-001",
+        "boot_id": "boot-synthetic-001",
+        "sequence": 1,
+        "modality": "ppg",
+        "channels": [
+          {
+            "channel_id": "ppg-ir",
+            "unit": "adc_count",
+            "samples": [
+              {
+                "sequence": 1,
+                "timestamp_ms": 100,
+                "value": 100
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "gateway_to_central_event": {
+      "producer": "gateway",
+      "consumer": "central",
+      "schema": "EventIngest",
+      "payload": {
+        "event_id": "event-synthetic-001",
+        "device_id": "device-synthetic-001",
+        "boot_id": "boot-synthetic-001",
+        "sequence": 1,
+        "source_class": "synthetic",
+        "human_data": false
+      }
+    },
+    "central_ingest_receipt": {
+      "producer": "central",
+      "consumer": "simulator",
+      "schema": "IngestReceipt",
+      "payload": {
+        "accepted": true,
+        "duplicate": false
+      }
+    }
+  },
+  "boundaries": [
+    {
+      "producer": "firmware",
+      "consumer": "gateway",
+      "contract": "protocol-v1.0"
+    },
+    {
+      "producer": "simulator",
+      "consumer": "gateway",
+      "contract": "SensorWindowIngest"
+    },
+    {
+      "producer": "gateway",
+      "consumer": "central",
+      "contract": "EventIngest"
+    },
+    {
+      "producer": "central",
+      "consumer": "responder",
+      "contract": "IncidentPage"
+    },
+    {
+      "producer": "central",
+      "consumer": "worker",
+      "contract": "WorkerProfile"
+    }
+  ],
+  "client_routes": {
+    "worker": [
+      {
+        "method": "GET",
+        "path": "/v1/worker/me",
+        "operation_id": "readWorkerProfile"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/worker/device",
+        "operation_id": "readWorkerDevice"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/worker/alerts",
+        "operation_id": "listWorkerAlerts"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/worker/alerts/alert-example/acknowledgements",
+        "operation_id": "acknowledgeWorkerAlert"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/worker/support-requests",
+        "operation_id": "createWorkerSupportRequest"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/worker/support-requests/request-example",
+        "operation_id": "readWorkerSupportRequest"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/worker/privacy-preferences",
+        "operation_id": "readWorkerPrivacyPreferences"
+      },
+      {
+        "method": "PUT",
+        "path": "/v1/worker/privacy-preferences",
+        "operation_id": "updateWorkerPrivacyPreferences"
+      }
+    ],
+    "responder": [
+      {
+        "method": "GET",
+        "path": "/v1/incidents",
+        "operation_id": "listIncidents"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/incidents/incident-example/responders",
+        "operation_id": "listIncidentResponders"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/incidents/incident-example/notifications",
+        "operation_id": "listIncidentNotifications"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/incidents/incident-example/transitions",
+        "operation_id": "transitionIncident"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/incidents/incident-example/notifications/notification-example/replay",
+        "operation_id": "replayDeadLetterNotification"
+      }
+    ]
+  }
+}
