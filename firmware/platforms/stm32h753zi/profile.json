@@ -5,7 +5,7 @@
   "physical_status": "UNVERIFIED",
   "target": {
     "vendor": "STMicroelectronics",
-    "mcu": "STM32H753ZIT6 (LQFP144)",
+    "mcu": "STM32H753ZIT6 (LQFP144; Cortex-M7)",
     "board": "NUCLEO-H753ZI (MB1364)",
     "board_reference": "MB1364",
     "toolchain": "Rust 1.88.0 (BSP-only)",

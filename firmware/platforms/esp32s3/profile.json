@@ -21,7 +21,7 @@
     "identity": {
       "vendor": "Espressif",
       "model": "ESP32-S3-DevKitC-1 v1.1 / ESP32-S3-WROOM-1-N8R8",
-      "revision": null
+      "revision": "v1.1 reference selection; physical board label unverified"
     }
   },
   "capabilities": [

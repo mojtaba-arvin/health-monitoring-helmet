@@ -64,7 +64,7 @@
       },
       "source": {
         "path": "firmware/platforms/esp32s3/profile.json",
-        "sha": "d92301ae6970efe915143718e0bd33b7fa2e872d"
+        "sha": "5b5f98b631f3a70aba4628d6003e5590580218ec"
       },
       "buildable": true,
       "build_profile_id": "esp32s3-devkitc1-v1_1-n8r8-compile-only",
@@ -83,7 +83,7 @@
       "evidence": {
         "candidate": {
           "source_path": "firmware/platforms/esp32s3/profile.json",
-          "source_sha": "d92301ae6970efe915143718e0bd33b7fa2e872d",
+          "source_sha": "5b5f98b631f3a70aba4628d6003e5590580218ec",
           "notes": "Exact BSP profile descriptor; target build is pending the new seven-profile matrix. Physical board, runtime, and HIL evidence are not claimed."
         },
         "target_build_verified": null,
@@ -159,7 +159,7 @@
       },
       "source": {
         "path": "firmware/platforms/stm32h753zi/profile.json",
-        "sha": "509ba515fa3c6642a0f8252ff554f5177ca81724"
+        "sha": "b30c14e36f6224643e9d2ccfa3c6fbd4dbda6ab5"
       },
       "buildable": true,
       "build_profile_id": "nucleo-h753zi-mb1364-compile-only",
@@ -178,7 +178,7 @@
       "evidence": {
         "candidate": {
           "source_path": "firmware/platforms/stm32h753zi/profile.json",
-          "source_sha": "509ba515fa3c6642a0f8252ff554f5177ca81724",
+          "source_sha": "b30c14e36f6224643e9d2ccfa3c6fbd4dbda6ab5",
           "notes": "Exact BSP profile descriptor; target build is pending the new seven-profile matrix. Physical board, runtime, and HIL evidence are not claimed."
         },
         "target_build_verified": null,

@@ -77,7 +77,7 @@ jobs:
   build:
     needs: plan
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -90,21 +90,41 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || inputs.source_sha || github.sha }}
           fetch-depth: 0
-      - name: Install pinned profile toolchain and target
+      - name: Install pinned stable profile toolchain and target
+        if: matrix.toolchain_kind == 'stable'
         env:
-          TOOLCHAIN: ${{ matrix.toolchain }}
+          TOOLCHAIN: ${{ matrix.cargo_toolchain }}
           TARGET: ${{ matrix.target_triple }}
         run: |
           set -euo pipefail
           rustup toolchain install "$TOOLCHAIN" --profile minimal
           rustup target add --toolchain "$TOOLCHAIN" "$TARGET"
+      - name: Install pinned Espressif toolchain and target
+        if: matrix.toolchain_kind == 'esp'
+        env:
+          ESPUP_VERSION: ${{ matrix.toolchain_installer_version }}
+          TOOLCHAIN_VERSION: ${{ matrix.toolchain_version }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y libudev-dev libusb-1.0-0-dev libclang-dev
+          cargo install espup --version "$ESPUP_VERSION" --locked
+          mkdir -p "$RUNNER_TEMP/esp"
+          espup install --targets esp32s3 --toolchain-version "$TOOLCHAIN_VERSION" --name esp --export-file "$RUNNER_TEMP/esp/export-esp.sh"
+          source "$RUNNER_TEMP/esp/export-esp.sh"
+          rustup component add rust-src --toolchain esp
+          rustc +esp --version --verbose
       - name: Build profile and generate SPDX/provenance manifest
         env:
           PROFILE_ID: ${{ matrix.profile_id }}
           SOURCE_SHA: ${{ inputs.source_sha || github.event.pull_request.head.sha || github.sha }}
           OUTPUT_DIR: dist/${{ matrix.profile_id }}
+          TOOLCHAIN_KIND: ${{ matrix.toolchain_kind }}
         run: |
           set -euo pipefail
+          if [[ "$TOOLCHAIN_KIND" == "esp" ]]; then
+            source "$RUNNER_TEMP/esp/export-esp.sh"
+          fi
           python3 tools/firmware_matrix.py build --repo-root . --profile-id "$PROFILE_ID" --source-sha "$SOURCE_SHA" --output-dir "$OUTPUT_DIR"
           python3 tools/firmware_matrix.py verify --manifest "$OUTPUT_DIR/build-manifest.json"
       - name: Validate firmware SBOM license allowlist

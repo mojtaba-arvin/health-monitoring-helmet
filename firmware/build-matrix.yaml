@@ -105,11 +105,10 @@
       "board_model": null,
       "profile_device_ids": [],
       "required_not_claimed": [
-        "ble_stack",
+        "ble_radio",
         "power_control",
-        "calibration",
-        "physical_hil",
-        "installed_sensors"
+        "installed_sensors",
+        "calibration"
       ]
     },
     {
@@ -196,7 +195,7 @@
       "profile_id": "nucleo-h753zi-mb1364-compile-only",
       "profile_source": "firmware/platforms/stm32h753zi/profile.json",
       "manifest_path": "crates/helmet-bsp-stm32h753zi/Cargo.toml",
-      "mcu": "STM32H753ZIT6 (LQFP144)",
+      "mcu": "STM32H753ZIT6 (LQFP144; Cortex-M7)",
       "hal": "embassy-stm32 0.5.0",
       "target_triple": "thumbv7em-none-eabi",
       "toolchain": "1.88.0",
