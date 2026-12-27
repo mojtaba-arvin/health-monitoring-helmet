@@ -58,11 +58,10 @@ The ESP32-S3 target uses the pinned Espressif Rust toolchain installed by espup 
 cargo install espup --version 0.19.0 --locked
 espup install --targets esp32s3 --toolchain-version 1.100.0.0 --name esp --export-file "$HOME/export-esp.sh"
 source "$HOME/export-esp.sh"
-rustup component add rust-src --toolchain esp
 cargo +esp build -Zbuild-std=core,alloc --manifest-path crates/helmet-bsp-esp32s3/Cargo.toml --locked --target xtensa-esp32s3-none-elf --features esp32s3 --example no_sensor --release
 ```
 
-The ESP32-S3 toolchain alias is esp; the recorded toolchain identity remains esp-1.100.0.0. The build manifest fingerprints the actual rustc --version --verbose report together with the pinned installer, target, and toolchain metadata. The workflow sources the espup export file before both metadata inspection and compilation.
+espup installs the rust-src component as part of the Xtensa toolchain; do not run rustup component add against the custom toolchain. The ESP32-S3 toolchain alias is esp; the recorded toolchain identity remains esp-1.100.0.0. The build manifest fingerprints the actual rustc --version --verbose report together with the pinned installer, target, and toolchain metadata. The workflow sources the espup export file before both metadata inspection and compilation.
 
 ## 5. Run the exact firmware-matrix workflow locally
 

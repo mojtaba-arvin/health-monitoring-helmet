@@ -112,7 +112,6 @@ jobs:
           mkdir -p "$RUNNER_TEMP/esp"
           espup install --targets esp32s3 --toolchain-version "$TOOLCHAIN_VERSION" --name esp --export-file "$RUNNER_TEMP/esp/export-esp.sh"
           source "$RUNNER_TEMP/esp/export-esp.sh"
-          rustup component add rust-src --toolchain esp
           rustc +esp --version --verbose
       - name: Build profile and generate SPDX/provenance manifest
         env:
