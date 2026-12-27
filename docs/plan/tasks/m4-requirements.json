@@ -76,7 +76,7 @@
       "research": false,
       "parallel_group": "Z",
       "issue": 1040,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Services emit structured JSON logs with stable event/error codes and correlation context that allows an operator to follow a device event through ingest, processing, alerting, API, and presentation without exposing secrets or direct personal identifiers.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -84,7 +84,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the common log schema, safe context propagation, redaction, and cross-service tests",
+      "next_action": "Implement the versioned structured-log schema and privacy-safe context propagation/export in Gateway, Central, simulator, and API boundaries; validate cross-service correlation, redaction, provenance, taxonomy mapping, and bounded export.",
       "external_prerequisites": [],
       "parent_issue": 894
     },
