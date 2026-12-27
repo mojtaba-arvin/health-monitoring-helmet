@@ -15,4 +15,6 @@ from check_branch_name import validate  # noqa: E402
 
 def is_valid_branch_name(name: str) -> bool:
     """Return whether name satisfies the repository's existing branch policy."""
+    if not isinstance(name, str):
+        return False
     return not validate(name)
