@@ -132,7 +132,7 @@
       "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Software implementation is complete through merged PR #1463 at main commit 6ae717cd79209a48a77ebdc48437111d6f914757; exact-head T1 and firmware-matrix PR build passed, Main Guard run 52150046707 and Product Release run 52150072393 succeeded. Keep physical positioning UNVERIFIED until real hardware evidence is separately accepted; mainline firmware signing is tracked independently in #1467.",
+      "next_action": "Software implementation is complete through merged PR #1463 at main commit 6ae717cd79209a48a77ebdc48437111d6f914757; exact-head T1 and firmware-matrix PR build passed, Main Guard run 52150046707 and Product Release run 52150072393 succeeded. Keep physical positioning UNVERIFIED until real hardware evidence is separately accepted; mainline firmware signing is tracked independently in #1467. CI path classification is covered by merged PR #1466.",
       "external_prerequisites": [],
       "parent_issue": 900,
       "completed_by_sha": "6ae717cd79209a48a77ebdc48437111d6f914757",
