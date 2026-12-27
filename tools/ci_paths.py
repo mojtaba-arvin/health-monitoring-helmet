@@ -15,7 +15,9 @@ def is_documentation_only(paths: list[str]) -> bool:
         return False
     for raw_path in paths:
         path = PurePosixPath(raw_path)
-        if raw_path.startswith(("firmware/", "hil/", "sim/", "contracts/", "proto/", "crates/", "tests/", "tools/", ".github/")):
+        if raw_path.startswith("docs/plan/tasks/") or raw_path == "profiles/catalog.yaml":
+            return False
+        if raw_path.startswith(("firmware/", "hil/", "sim/", "contracts/", "proto/", "crates/", "tests/", "tools/", "profiles/", ".github/")):
             return False
         if raw_path.startswith(("docs/", "evidence/protocols/")) or path.suffix.lower() == ".md":
             continue
@@ -42,9 +44,11 @@ def classify_paths(paths: list[str]) -> tuple[bool, str]:
     families: set[str] = set()
     for raw_path in paths:
         path = PurePosixPath(raw_path)
-        if raw_path.startswith("crates/"):
+        if raw_path.startswith("docs/plan/tasks/") or raw_path == "profiles/catalog.yaml":
+            families.add("python")
+        elif raw_path.startswith("crates/"):
             families.add("rust")
-        elif raw_path.startswith("tools/") and path.suffix == ".py":
+        elif (raw_path.startswith("tools/") or raw_path.startswith("tests/")) and path.suffix == ".py":
             families.add("python")
         else:
             families.add("full")
