@@ -118,6 +118,40 @@ def catalog_profile_options(catalog: Mapping[str, Any]) -> list[dict[str, Any]]:
     return options
 
 
+def catalog_transport_options(catalog: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Return only catalog-pinned generic transport fixtures; never imply physical support."""
+    options: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for preset in catalog.get("simulated_profiles", []):
+        if not isinstance(preset, dict):
+            continue
+        preset_id = preset.get("id")
+        match = re.fullmatch(r"sim-(ble|wifi|lte|lora)-link", preset_id or "")
+        if (
+            match is None
+            or preset.get("role") != "transport"
+            or preset.get("status") != "AVAILABLE"
+            or preset.get("activation_mode") != "SIMULATION_ONLY"
+            or preset.get("physical_hil_eligible") is not False
+            or preset.get("hardware_equivalence") != "NONE"
+        ):
+            continue
+        transport = match.group(1)
+        if transport in seen:
+            continue
+        seen.add(transport)
+        options.append({
+            "id": transport,
+            "preset_id": preset_id,
+            "display_label": str(preset.get("display_label") or transport.upper()),
+            "summary": str(preset.get("summary") or ""),
+            "limitations": str(preset.get("limitations") or ""),
+            "activation_mode": "SIMULATION_ONLY",
+            "physical_hil_eligible": False,
+        })
+    return options
+
+
 def build_catalog_profile(
     catalog: Mapping[str, Any],
     component_id: str,
