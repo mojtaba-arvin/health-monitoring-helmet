@@ -11,6 +11,7 @@ use crate::{
     LocationFreshness, LocationPosition, LocationSource, UtcTimestampMicros, UnknownReason,
 };
 
+/// Maximum number of raw provider candidates accepted by one selection decision.
 pub const MAX_LOCATION_PROVIDERS: usize = 4;
 const SUPPORTED_SOURCES: [LocationSource; MAX_LOCATION_PROVIDERS] = [
     LocationSource::Gnss,
