@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/models/worker_models.dart';
 import '../../core/repository/worker_repository.dart';
+import '../device_pairing/pairing_connection_status.dart';
 
 class PairingScreen extends StatefulWidget {
   const PairingScreen({required this.repository, super.key});
@@ -53,9 +54,11 @@ class _PairingScreenState extends State<PairingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
-      children: [
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
         Text(
           'Pair your assigned helmet',
           style: Theme.of(context).textTheme.titleLarge,
@@ -77,15 +80,7 @@ class _PairingScreenState extends State<PairingScreen> {
           const LinearProgressIndicator(),
         ],
         const SizedBox(height: 16),
-        Semantics(
-          container: true,
-          label: _statusLabel,
-          liveRegion: true,
-          child: Text(
-            _statusLabel,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-        ),
+        PairingConnectionStatus(label: _statusLabel),
         if (_result != null) ...[
           const SizedBox(height: 12),
           Semantics(
@@ -98,7 +93,8 @@ class _PairingScreenState extends State<PairingScreen> {
             ),
           ),
         ],
-      ],
+        ],
+      ),
     );
   }
 }
