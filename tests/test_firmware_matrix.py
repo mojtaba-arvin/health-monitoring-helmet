@@ -96,6 +96,10 @@ class FirmwareMatrixTests(unittest.TestCase):
                 self.assertEqual(command[command.index("--example") + 1], "no_sensor")
             if profile["profile_id"] == "esp32s3-devkitc1-v1_1-n8r8-compile-only":
                 self.assertIn("-Zbuild-std=core,alloc", command)
+            if profile["profile_id"] == "rp2040-pico-compile-only":
+                locked = tomllib.loads((manifest.parent / "Cargo.lock").read_text())
+                fixed = next(item for item in locked["package"] if item["name"] == "fixed")
+                self.assertEqual(fixed["version"], "1.30.0")
 
     def test_unsupported_runtime_emulator_is_reported_not_skipped_silently(self):
         profiles = build_plan(ROOT, SOURCE_SHA)["profiles"]
