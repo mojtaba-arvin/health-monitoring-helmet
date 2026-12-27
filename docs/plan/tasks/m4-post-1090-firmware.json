@@ -87,7 +87,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Run the exact-head seven-profile cross-build matrix, verify each profile source blob and rustc toolchain fingerprint, then require successful mainline signed-artifact read-back before target-build evidence is marked complete.",
+      "next_action": "PR exact-head seven-profile matrix passed in run 52186713416; after merge, run mainline signed-artifact read-back for all seven profiles, then mark target-build evidence complete.",
       "external_prerequisites": [],
       "parent_issue": 899
     },

@@ -84,7 +84,7 @@
         "candidate": {
           "source_path": "firmware/platforms/esp32s3/profile.json",
           "source_sha": "5b5f98b631f3a70aba4628d6003e5590580218ec",
-          "notes": "Exact BSP profile descriptor; target build is pending the new seven-profile matrix. Physical board, runtime, and HIL evidence are not claimed."
+          "notes": "PR exact-head firmware-matrix run 52186713416 passed target build and manifest verification. Mainline signed-artifact read-back remains pending; physical board, runtime, and HIL evidence are not claimed."
         },
         "target_build_verified": null,
         "simulator": null,
@@ -179,7 +179,7 @@
         "candidate": {
           "source_path": "firmware/platforms/stm32h753zi/profile.json",
           "source_sha": "b30c14e36f6224643e9d2ccfa3c6fbd4dbda6ab5",
-          "notes": "Exact BSP profile descriptor; target build is pending the new seven-profile matrix. Physical board, runtime, and HIL evidence are not claimed."
+          "notes": "PR exact-head firmware-matrix run 52186713416 passed target build and manifest verification. Mainline signed-artifact read-back remains pending; physical board, runtime, and HIL evidence are not claimed."
         },
         "target_build_verified": null,
         "simulator": null,
@@ -274,7 +274,7 @@
         "candidate": {
           "source_path": "firmware/platforms/rp2040/profile.json",
           "source_sha": "880c593bb950bbcacaaf6f085017a58e3b1badfa",
-          "notes": "Exact BSP profile descriptor; target build is pending the new seven-profile matrix. Physical board, runtime, and HIL evidence are not claimed."
+          "notes": "PR exact-head firmware-matrix run 52186713416 passed target build and manifest verification. Mainline signed-artifact read-back remains pending; physical board, runtime, and HIL evidence are not claimed."
         },
         "target_build_verified": null,
         "simulator": null,
@@ -369,7 +369,7 @@
         "candidate": {
           "source_path": "firmware/platforms/stm32wl55jc/profile.json",
           "source_sha": "a58cbbbb057579f94c8a2e0f4caeedd9a225cc42",
-          "notes": "Exact BSP profile descriptor; target build is pending the new seven-profile matrix. Physical board, runtime, and HIL evidence are not claimed."
+          "notes": "PR exact-head firmware-matrix run 52186713416 passed target build and manifest verification. Mainline signed-artifact read-back remains pending; physical board, runtime, and HIL evidence are not claimed."
         },
         "target_build_verified": null,
         "simulator": null,
