@@ -765,20 +765,28 @@
       "tier": "T1",
       "paths": [
         "apps/worker-app/lib/features/device_pairing/",
-        "tests/worker_app/test_device_pairing.dart"
+        "apps/worker-app/lib/features/pairing/pairing_screen.dart",
+        "apps/worker-app/test/features/device_pairing_test.dart",
+        "central/app.py",
+        "docs/worker-api-v1.md",
+        "docs/adr/0031-worker-identity-and-api.md",
+        "tests/test_worker_api_auth.py"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-S10-WORKER-APP",
         "M4-S2-TRANSPORT-CORE",
-        "M4-S6-MOCK-BINDINGS"
+        "M4-S6-MOCK-BINDINGS",
+        "M4-WORKER-API-AUTH"
       ],
       "acceptance": [
         "test_worker_app_pairs_with_simulated_ble_helmet",
         "test_pairing_persists_only_nonsecret_device_identity",
         "test_ble_unavailable_uses_gateway_fallback_without_identity_change",
         "test_connected_disconnected_and_waiting_states_are_accessible",
-        "test_cross_tenant_or_unowned_device_pairing_is_rejected"
+        "test_cross_tenant_or_unowned_device_pairing_is_rejected",
+        "test_worker_api_device_projection_exposes_only_assigned_device_id",
+        "test_pairing_uses_same_server_derived_device_and_worker_context_for_fallback"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -793,7 +801,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement Worker App device pairing, persistent device identity, BLE connection lifecycle and Gateway HTTP/WebSocket fallback using the same device_id and authorization context",
+      "next_action": "Expose only the authenticated worker's pseudonymous assigned device ID, then implement BLE pairing, identity persistence, and authenticated Gateway HTTP fallback.",
       "external_prerequisites": [],
       "parent_issue": 905
     },
