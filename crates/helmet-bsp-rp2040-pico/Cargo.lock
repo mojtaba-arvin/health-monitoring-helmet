@@ -543,9 +543,9 @@ checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
 
 [[package]]
 name = "fixed"
-version = "1.32.0"
+version = "1.30.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "338ee0f9ef4bf2b24676e361116997c9204eee1f123b875d35aa2026d8a6aabc"
+checksum = "c566da967934c6c7ee0458a9773de9b2a685bd2ce26a3b28ddfc740e640182f5"
 dependencies = [
  "az",
  "bytemuck",
@@ -650,6 +650,7 @@ dependencies = [
  "embassy-executor",
  "embassy-rp",
  "embassy-time",
+ "fixed",
  "helmet-bsp-contract",
  "helmet-hal",
  "panic-halt",
