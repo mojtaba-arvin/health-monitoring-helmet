@@ -409,13 +409,15 @@
     {
       "id": "M4-CI-BRANCH-NAME-RESOLVER",
       "title": "Expose the target-local branch-name validator through the consumer contract used by CI.",
-      "issue_title": "fix(ci): expose consumer branch validator to branch-name gate",
+      "issue_title": "fix(branch-governance): align branch-name policy adapter",
       "milestone": "M4",
       "area": "ci",
       "tier": "T1",
       "paths": [
         "scripts/branch_name_policy.py",
         "scripts/validate_branch_name.py",
+        "tests/test_branch_name_adapter.py",
+        "tests/test_branch_name_policy_resolver.py",
         "tests/test_branch_name_policy.py",
         "docs/plan/tasks/m4-plan-maintenance.json"
       ],
@@ -426,7 +428,7 @@
       "acceptance": [
         "scripts/validate_branch_name.py exports is_valid_branch_name(name) -> bool and delegates to scripts/check_branch_name.py::validate without duplicating the target regex.",
         "scripts/branch_name_policy.py recognizes docs/branch-naming-policy.md as a consumer policy document and selects the consumer adapter before the Bootstrap fallback.",
-        "Positive and negative tests cover canonical refs, the reserved work execution ref, legacy allowlist behavior, malformed validator returns, and fail-closed missing adapters.",
+        "Positive and negative tests cover canonical refs, the reserved work execution ref, exact legacy allowlist behavior, malformed validator returns, and fail-closed missing adapters.",
         "Branch-name enforcement passes for a new PR head after the consumer adapter is present on the default branch.",
         "No naming regex, branch protection, required check, or commit-message rule is weakened."
       ],
@@ -434,7 +436,7 @@
       "human_gate": false,
       "research": false,
       "parallel_group": "D",
-      "issue": 1449,
+      "issue": 1447,
       "status": "in_progress",
       "description": "Repair the branch-name enforcement resolver contract without changing the target's existing no-slug naming policy.",
       "work_class": "CORE_IMPLEMENTATION",
@@ -443,7 +445,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implementation is on fix/issue-1449; open the PR, run exact-head T1/Docs, and verify branch-name enforcement after the adapter is on main.",
+      "next_action": "Adapter and regression tests are on fix/issue-1447 with PR #1448 open; add the plan record, run exact-head T1/Docs, then merge.",
       "external_prerequisites": [],
       "parent_issue": 896
     }
