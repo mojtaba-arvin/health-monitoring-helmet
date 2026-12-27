@@ -9,6 +9,7 @@
 pub mod beacon;
 pub mod uwb;
 pub mod wifi;
+pub mod selector;
 
 /// Origin of a location estimate.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
