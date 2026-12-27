@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -73,7 +72,7 @@ class ConsentFrameworkTests(unittest.TestCase):
         self.assertIn("purpose", schema["required"])
         self.assertIn("scope", schema["required"])
         self.assertEqual(schema["properties"]["schema_version"]["const"], 1)
-        self.assertEqual(schema["properties"]["purpose"]["enum"], sorted(schema["properties"]["purpose"]["enum"]))
+        self.assertEqual(set(schema["properties"]["purpose"]["enum"]), {"worker_safety_alerts", "optional_diagnostics", "human_health_measurement", "research_human_data", "location_sharing"})
         self.assertEqual(record.schema_version, 1)
         self.assertEqual(record.purpose, "human_health_measurement")
         self.assertEqual(record.scope, ("device:helmet-01",))
@@ -92,7 +91,7 @@ class ConsentFrameworkTests(unittest.TestCase):
         callbacks: list[ConsentRecord] = []
         registry = ConsentRegistry(
             Path(self.temporary.name) / "revocation.sqlite3",
-            clock=lambda: 1000.0,
+            clock=lambda: 1100.0,
             on_revoke=callbacks.append,
         )
         record = make_record()
