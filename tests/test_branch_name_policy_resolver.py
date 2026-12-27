@@ -5,7 +5,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
 from scripts.branch_name_policy import BranchPolicyError, load_branch_name_policy
 
 
