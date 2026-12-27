@@ -49,7 +49,7 @@ class FirmwareMatrixTests(unittest.TestCase):
             self.assertEqual(len(profile["config_sha256"]), 64)
             self.assertEqual(len(profile["cargo_lock_sha256"]), 64)
 
-    def test_matrix_covers_every_supported_proposal_target(self):
+    def test_firmware_matrix_covers_every_supported_proposal_board(self):
         catalog = json.loads((ROOT / "docs/hardware/supported-matrix.yaml").read_text())
         config = json.loads((ROOT / "firmware/build-matrix.yaml").read_text())
         buildable = {item["build_profile_id"] for item in catalog["profiles"] if item.get("buildable")}
@@ -60,7 +60,7 @@ class FirmwareMatrixTests(unittest.TestCase):
         self.assertIn(935, section["issues"])
         self.assertEqual(config["source_proposal_coverage"]["issue"], 935)
 
-    def test_target_toolchains_features_and_cargo_targets_are_pinned(self):
+    def test_matrix_pins_target_toolchain_and_feature_set(self):
         profiles = {item["profile_id"]: item for item in build_plan(ROOT, SOURCE_SHA)["profiles"]}
         esp = profiles["esp32s3-devkitc1-v1_1-n8r8-compile-only"]
         self.assertEqual(esp["toolchain"], "esp-1.100.0.0")
@@ -79,7 +79,8 @@ class FirmwareMatrixTests(unittest.TestCase):
             self.assertTrue(profile["features"])
             self.assertTrue(profile["target_triple"])
 
-    def test_every_standalone_manifest_has_a_complete_locked_package_graph(self):
+    def test_cross_builds_are_deterministic_and_use_locked_dependencies(self):
+        self.assertEqual(build_plan(ROOT, SOURCE_SHA), build_plan(ROOT, SOURCE_SHA))
         plan = build_plan(ROOT, SOURCE_SHA)
         for profile in plan["profiles"]:
             manifest = ROOT / profile["manifest_path"]
@@ -96,7 +97,7 @@ class FirmwareMatrixTests(unittest.TestCase):
             if profile["profile_id"] == "esp32s3-devkitc1-v1_1-n8r8-compile-only":
                 self.assertIn("-Zbuild-std=core,alloc", command)
 
-    def test_emulator_disposition_is_never_implicit(self):
+    def test_unsupported_runtime_emulator_is_reported_not_skipped_silently(self):
         profiles = build_plan(ROOT, SOURCE_SHA)["profiles"]
         for profile in profiles:
             self.assertIn(profile["emulator_status"], {"SUPPORTED", "UNSUPPORTED"})
@@ -117,7 +118,7 @@ class FirmwareMatrixTests(unittest.TestCase):
         self.assertEqual(rp[rp.index("--example") + 1], "no_sensor")
         self.assertIn("--lib", wl)
 
-    def test_build_manifest_records_source_profile_and_toolchain_fingerprint(self):
+    def test_ci_artifacts_record_source_profile_and_toolchain_sha(self):
         profile = build_plan(ROOT, SOURCE_SHA)["profiles"][0]
         with tempfile.TemporaryDirectory() as temporary:
             output = Path(temporary)
@@ -195,7 +196,7 @@ class FirmwareMatrixTests(unittest.TestCase):
         self.assertEqual(profile["installed_devices"], [])
         self.assertEqual(profile["driver_ids"], [])
 
-    def test_signing_workflow_uses_the_same_dynamic_profile_matrix(self):
+    def test_firmware_matrix_signing_verification_runs_for_each_release_profile(self):
         workflow = (ROOT / ".github/workflows/firmware-matrix.yml").read_text(encoding="utf-8")
         sign = workflow[workflow.index("  sign:"):]
         self.assertIn("needs: [plan, build]", sign)
