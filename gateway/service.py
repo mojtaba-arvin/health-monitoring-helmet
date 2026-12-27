@@ -353,13 +353,13 @@ class GatewayService:
             fall_confirmation=fall_confirmation,
         )
 
-    def ingest(self, token: str | None, data: Mapping[str, Any]) -> dict[str, Any]:
+    def ingest(self, token: str | None, data: Mapping[str, Any], *, trace_id: str | None = None, traceparent: str | None = None) -> dict[str, Any]:
         self.consent_enforcer.assert_gateway_ingest(data)
         event = self.validate_event(data)
         principal = self.authenticate(
             token, role="device", purpose="operational_telemetry", device_id=event.device_id
         )
-        result, duplicate = self.store.append(principal.tenant_id, event, actor_role=principal.role)
+        result, duplicate = self.store.append(principal.tenant_id, event, actor_role=principal.role, trace_id=trace_id, traceparent=traceparent)
         self.audit_writer.record(
             principal,
             action="event_ingest",
@@ -381,7 +381,8 @@ class GatewayService:
         }
 
     def ingest_sensor_window(
-        self, token: str | None, data: Mapping[str, Any]
+        self, token: str | None, data: Mapping[str, Any], *,
+        trace_id: str | None = None, traceparent: str | None = None,
     ) -> dict[str, Any]:
         self.consent_enforcer.assert_gateway_ingest(data)
         window = SensorWindow.validate(data)
@@ -392,7 +393,8 @@ class GatewayService:
         if window.profile["profile_id"] not in principal.profile_ids:
             raise PermissionError("device identity must explicitly allow this profile")
         result, duplicate = self.store.append_sensor_window(
-            principal.tenant_id, window.as_dict(), actor_role=principal.role
+            principal.tenant_id, window.as_dict(), actor_role=principal.role,
+            trace_id=trace_id, traceparent=traceparent,
         )
         self.audit_writer.record(
             principal,

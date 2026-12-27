@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import math
 import re
+import secrets
 import ssl
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -17,6 +18,10 @@ from urllib.request import (
     ProxyHandler,
     Request,
     build_opener,
+)
+
+from observability.tracing import (
+    TraceContext, extract_trace_context, start_span, trace_context_from_span, tracing_from_environment,
 )
 
 from .delivery import BatchOutcome
@@ -95,6 +100,12 @@ class HttpsUpstreamTransport:
 
     def __init__(self, config: HttpsTransportConfig) -> None:
         self.config = config
+        try:
+            self._tracer = tracing_from_environment("gateway").get_tracer(
+                "health-monitoring-helmet.gateway.transport",
+            )
+        except RuntimeError:
+            self._tracer = None
         context = ssl.create_default_context(cafile=str(config.ca_bundle))
         context.verify_mode = ssl.CERT_REQUIRED
         context.check_hostname = True
@@ -132,8 +143,18 @@ class HttpsUpstreamTransport:
             raise GatewayError("HTTPS delivery requires a non-empty event batch")
         event_ids: set[str] = set()
         normalized = []
+        trace_contexts: list[dict[str, str]] = []
+        request_parent_traceparent: str | None = None
         for event in events:
-            if not isinstance(event, Mapping) or set(event) != _EVENT_FIELDS:
+            if not isinstance(event, Mapping):
+                raise GatewayError("upstream event contains missing or unknown fields")
+            event_keys = set(event)
+            allowed_event_keys = (
+                _EVENT_FIELDS,
+                _EVENT_FIELDS | {"trace_id"},
+                _EVENT_FIELDS | {"trace_id", "_traceparent"},
+            )
+            if not any(event_keys == allowed for allowed in allowed_event_keys):
                 raise GatewayError("upstream event contains missing or unknown fields")
             event_id = event.get("event_id")
             device_id = event.get("device_id")
@@ -158,38 +179,79 @@ class HttpsUpstreamTransport:
             ):
                 raise GatewayError("only unique, validated synthetic non-human events may be exported")
             event_ids.add(event_id)
-            normalized.append(dict(event))
+            event_payload = dict(event)
+            trace_id = event_payload.pop("trace_id", None)
+            parent_traceparent = event_payload.pop("_traceparent", None)
+            if parent_traceparent is not None:
+                parsed_parent = extract_trace_context({"traceparent": parent_traceparent})
+                if parsed_parent.status != "valid" or (
+                    trace_id is not None and parsed_parent.context.trace_id != trace_id
+                ):
+                    raise GatewayError("upstream event parent trace metadata is invalid")
+                trace_id = parsed_parent.context.trace_id
+            if trace_id is not None:
+                if (
+                    not isinstance(trace_id, str) or not re.fullmatch(r"[0-9a-f]{32}", trace_id)
+                    or trace_id == "0" * 32
+                ):
+                    raise GatewayError("upstream event trace metadata is invalid")
+                trace_contexts.append({"event_id": event_id, "trace_id": trace_id})
+                if request_parent_traceparent is None:
+                    request_parent_traceparent = (
+                        parent_traceparent
+                        or TraceContext(trace_id, secrets.token_hex(8)).traceparent
+                    )
+            normalized.append(event_payload)
 
         envelope = {
             "protocol_version": 1,
             "tenant_id": tenant_id,
             "events": normalized,
         }
+        if trace_contexts:
+            envelope["trace_contexts"] = trace_contexts
         raw = json.dumps(envelope, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
         if len(raw) > self.config.max_request_bytes:
             raise GatewayError("upstream request exceeds the configured byte limit")
 
-        request = Request(
-            self.config.endpoint_url,
-            data=raw,
-            headers={
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-                "User-Agent": "health-monitoring-helmet-gateway/1",
-            },
-            method="POST",
-        )
-        try:
-            with self._opener.open(request, timeout=self.config.timeout_seconds) as response:
-                status = int(response.status)
-                if not 200 <= status < 300:
-                    return self._http_failure(status, event_ids)
-                content_type = response.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
-                if content_type != "application/json":
-                    return self._retry_all(event_ids, "invalid_upstream_response")
-                response_bytes = response.read(self.config.max_response_bytes + 1)
-        except HTTPError as exc:
-            return self._http_failure(int(exc.code), event_ids)
+        response_bytes = b""
+        with start_span(
+            self._tracer, "gateway.upstream_delivery",
+            traceparent=request_parent_traceparent,
+            attributes={"operation.name": "upstream_delivery", "transport": "https"},
+        ) as span:
+            current_trace = trace_context_from_span(span)
+            if current_trace is not None:
+                request_traceparent = current_trace.traceparent
+            elif request_parent_traceparent is not None:
+                parent = extract_trace_context({"traceparent": request_parent_traceparent}).context
+                request_traceparent = TraceContext(
+                    parent.trace_id, secrets.token_hex(8), parent.trace_flags,
+                ).traceparent
+            else:
+                request_traceparent = None
+            request = Request(
+                self.config.endpoint_url,
+                data=raw,
+                headers={
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                    "User-Agent": "health-monitoring-helmet-gateway/1",
+                    **({"traceparent": request_traceparent} if request_traceparent else {}),
+                },
+                method="POST",
+            )
+            try:
+                with self._opener.open(request, timeout=self.config.timeout_seconds) as response:
+                    status = int(response.status)
+                    if not 200 <= status < 300:
+                        return self._http_failure(status, event_ids)
+                    content_type = response.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
+                    if content_type != "application/json":
+                        return self._retry_all(event_ids, "invalid_upstream_response")
+                    response_bytes = response.read(self.config.max_response_bytes + 1)
+            except HTTPError as exc:
+                return self._http_failure(int(exc.code), event_ids)
 
         if len(response_bytes) > self.config.max_response_bytes:
             return self._retry_all(event_ids, "response_too_large")

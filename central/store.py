@@ -56,7 +56,7 @@ class SiteGateway:
 
 
 class CentralStore:
-    SCHEMA_VERSION = 3
+    SCHEMA_VERSION = 4
 
     def __init__(self, path: str | Path, *, retention_seconds: int,
                  tombstone_retention_seconds: int, clock=time.time) -> None:
@@ -143,6 +143,9 @@ class CentralStore:
                         PRIMARY KEY (tenant_id, site_id)
                     );
                 """)
+                event_columns = {row["name"] for row in db.execute("PRAGMA table_info(events)")}
+                if "trace_id" not in event_columns:
+                    db.execute("ALTER TABLE events ADD COLUMN trace_id TEXT")
                 columns = {row["name"] for row in db.execute("PRAGMA table_info(site_gateways)")}
                 if "identity_revision" not in columns:
                     db.execute(
@@ -247,8 +250,18 @@ class CentralStore:
         except sqlite3.Error as exc:
             raise CentralStorageError("site Gateway revocation failed") from exc
 
-    def ingest_batch(self, site: SiteGateway, events: Sequence[dict[str, Any]]) -> list[str]:
+    def ingest_batch(
+        self, site: SiteGateway, events: Sequence[dict[str, Any]],
+        *, trace_ids: dict[str, str] | None = None,
+    ) -> list[str]:
         now = float(self._clock())
+        if trace_ids is None:
+            trace_ids = {}
+        if not isinstance(trace_ids, dict) or set(trace_ids) - {event.get("event_id") for event in events}:
+            raise CentralError("trace metadata contains an event outside the batch")
+        if any(not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{32}", value) or value == "0" * 32
+               for value in trace_ids.values()):
+            raise CentralError("trace metadata contains an invalid trace identifier")
         accepted: list[str] = []
         db: sqlite3.Connection | None = None
         try:
@@ -279,12 +292,18 @@ class CentralStore:
                 canonical = json.dumps(event, sort_keys=True, separators=(",", ":"), allow_nan=False)
                 digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
                 prior = db.execute(
-                    "SELECT payload_sha256 FROM events WHERE tenant_id=? AND site_id=? AND event_id=?",
+                    "SELECT payload_sha256, trace_id FROM events WHERE tenant_id=? AND site_id=? AND event_id=?",
                     (site.tenant_id, site.site_id, event["event_id"]),
                 ).fetchone()
                 if prior is not None:
                     if prior["payload_sha256"] != digest:
                         raise CentralConflictError("event ID was reused with different content")
+                    trace_id = trace_ids.get(event["event_id"])
+                    if trace_id is not None and prior["trace_id"] is None:
+                        db.execute(
+                            "UPDATE events SET trace_id=? WHERE tenant_id=? AND site_id=? AND event_id=?",
+                            (trace_id, site.tenant_id, site.site_id, event["event_id"]),
+                        )
                     accepted.append(event["event_id"])
                     continue
                 sequence = db.execute(
@@ -295,11 +314,11 @@ class CentralStore:
                     raise CentralConflictError("device sequence is already bound to another event")
                 db.execute(
                     "INSERT INTO events (tenant_id, site_id, gateway_id, event_id, device_id, sequence, "
-                    "device_timestamp_ms, state, fault_code, source_class, human_data, payload_sha256, received_at) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)",
+                    "device_timestamp_ms, state, fault_code, source_class, human_data, payload_sha256, received_at, trace_id) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)",
                     (site.tenant_id, site.site_id, site.gateway_id, event["event_id"], event["device_id"],
                      event["sequence"], event["device_timestamp_ms"], event["state"], event["fault_code"],
-                     event["source_class"], digest, now),
+                     event["source_class"], digest, now, trace_ids.get(event["event_id"])),
                 )
                 accepted.append(event["event_id"])
             db.execute(
@@ -482,7 +501,7 @@ class CentralStore:
                 if watermark is not None and after_id < int(watermark["max_deleted_id"]):
                     snapshot_rows = db.execute(
                         "SELECT id, event_id, device_id, sequence, device_timestamp_ms, state, fault_code, "
-                        "source_class, received_at FROM events WHERE tenant_id=? AND site_id=? "
+                        "source_class, received_at, trace_id FROM events WHERE tenant_id=? AND site_id=? "
                         "ORDER BY id DESC LIMIT 100",
                         (tenant_id, site_id),
                     ).fetchall()
@@ -493,7 +512,7 @@ class CentralStore:
                     )
                 rows = db.execute(
                     "SELECT id, event_id, device_id, sequence, device_timestamp_ms, state, fault_code, "
-                    "source_class, received_at FROM events WHERE tenant_id=? AND site_id=? "
+                    "source_class, received_at, trace_id FROM events WHERE tenant_id=? AND site_id=? "
                     "AND id>? AND id<=? ORDER BY id LIMIT ?",
                     (tenant_id, site_id, after_id, snapshot_id, limit),
                 ).fetchall()

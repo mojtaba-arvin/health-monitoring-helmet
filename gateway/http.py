@@ -13,6 +13,7 @@ from wsgiref.simple_server import make_server
 
 from api.cursors import CursorError, CursorExpiredError
 from api.versioning import resolve_public_route, with_response_headers
+from observability.tracing import extract_trace_context, start_span, trace_context_from_span, tracing_from_environment
 from .service import GatewayService
 from .store import ConflictError, DeviceDeletedError, GatewayError, QueueFullError
 
@@ -133,6 +134,10 @@ def create_app(
 ) -> Callable:
     if type(rate_limit_per_minute) is not int or rate_limit_per_minute <= 0:
         raise GatewayError("rate_limit_per_minute must be positive")
+    try:
+        tracer = tracing_from_environment("gateway").get_tracer("health-monitoring-helmet.gateway")
+    except RuntimeError:
+        tracer = None
 
     def app(environ: dict[str, Any], start_response: Callable):
         method = str(environ.get("REQUEST_METHOD", "GET")).upper()
@@ -215,7 +220,18 @@ def create_app(
                 result = service.disable_user(token, user_id)
                 return _respond(start_response, HTTPStatus.OK, result)
             if method == "POST" and path == "/v1/events":
-                result = service.ingest(token, _json_body(environ))
+                trace = extract_trace_context({"traceparent": environ.get("HTTP_TRACEPARENT")})
+                with start_span(
+                    tracer, "gateway.event_ingest",
+                    traceparent=environ.get("HTTP_TRACEPARENT"),
+                    attributes={"operation.name": "event_ingest", "transport": "http", "trace.context_status": trace.status},
+                ) as span:
+                    current_trace = trace_context_from_span(span) or trace.context
+                    trace_id = current_trace.trace_id if current_trace is not None else None
+                    traceparent = current_trace.traceparent if current_trace is not None else None
+                    result = service.ingest(
+                        token, _json_body(environ), trace_id=trace_id, traceparent=traceparent,
+                    )
                 status = HTTPStatus.OK if result["duplicate"] else HTTPStatus.CREATED
                 return _respond(start_response, status, result)
             if method == "GET" and path == "/v1/dead-letters":
@@ -242,9 +258,19 @@ def create_app(
                 status = HTTPStatus.ACCEPTED if result["replayed"] else HTTPStatus.OK
                 return _respond(start_response, status, result)
             if method == "POST" and path == "/v1/sensor-windows":
-                result = service.ingest_sensor_window(
-                    token, _json_body(environ, max_bytes=MAX_SENSOR_WINDOW_BODY_BYTES)
-                )
+                trace = extract_trace_context({"traceparent": environ.get("HTTP_TRACEPARENT")})
+                with start_span(
+                    tracer, "gateway.sensor_window_ingest",
+                    traceparent=environ.get("HTTP_TRACEPARENT"),
+                    attributes={"operation.name": "sensor_window_ingest", "event.source": "synthetic", "transport": "http", "trace.context_status": trace.status},
+                ) as span:
+                    current_trace = trace_context_from_span(span) or trace.context
+                    trace_id = current_trace.trace_id if current_trace is not None else None
+                    traceparent = current_trace.traceparent if current_trace is not None else None
+                    result = service.ingest_sensor_window(
+                        token, _json_body(environ, max_bytes=MAX_SENSOR_WINDOW_BODY_BYTES),
+                        trace_id=trace_id, traceparent=traceparent,
+                    )
                 status = HTTPStatus.OK if result["duplicate"] else HTTPStatus.CREATED
                 return _respond(start_response, status, result)
             if len(parts) == 4 and parts[:2] == ["v1", "devices"] and parts[3] == "state" and method == "GET":

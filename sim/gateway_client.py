@@ -18,6 +18,10 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 from gateway.sensor_telemetry import SensorWindow
+from observability.tracing import (
+    inject_trace_context, new_trace_context, sampling_ratio_from_environment,
+    safe_span_attributes, trace_context_from_span, tracing_from_environment,
+)
 
 
 RETRYABLE_STATUSES = frozenset({429, 500, 502, 503, 504})
@@ -158,6 +162,12 @@ class SimulatorGatewayClient:
         self._max_backoff = float(max_backoff_seconds)
         self._transport = transport or _urllib_transport
         self._sleep = sleep
+        try:
+            self._tracer = tracing_from_environment("simulator").get_tracer(
+                "health-monitoring-helmet.simulator",
+            )
+        except RuntimeError:
+            self._tracer = None
 
     def _delay(self, attempt: int, headers: Mapping[str, str] | None = None) -> float:
         retry_after = _header(headers or {}, "Retry-After")
@@ -177,22 +187,45 @@ class SimulatorGatewayClient:
         return min(self._max_backoff, self._base_backoff * (2 ** attempt))
 
     def send_window(self, payload: Mapping[str, object]) -> GatewayReceipt:
-        """Validate once, then retry byte-identical data with the original sequence."""
+        """Validate once, create a root span, then retry byte-identical data."""
         window = SensorWindow.validate(payload)
         if window.source_class != "synthetic":
             raise PermissionError("simulator client accepts only source_class=synthetic")
         if window.provenance["method"] != "simulation":
             raise PermissionError("simulator client requires simulation provenance")
 
+        span = None
+        if self._tracer is not None:
+            span = self._tracer.start_span(
+                "simulator.gateway.send_window",
+                attributes=safe_span_attributes({
+                    "service.name": "simulator",
+                    "operation.name": "sensor_window_send",
+                    "event.id": window.event_id,
+                    "event.source": "synthetic",
+                }),
+            )
+        try:
+            trace_context = trace_context_from_span(span) or new_trace_context(
+                sampling_ratio=sampling_ratio_from_environment(),
+            )
+            headers = inject_trace_context({
+                "Accept": "application/json",
+                "Authorization": f"Bearer {self._token}",
+                "Content-Type": "application/json",
+            }, trace_context)
+            return self._send_validated_window(window, headers)
+        finally:
+            if span is not None:
+                span.end()
+
+    def _send_validated_window(
+        self, window: SensorWindow, headers: Mapping[str, str],
+    ) -> GatewayReceipt:
         body = json.dumps(
             window.as_dict(), sort_keys=True, separators=(",", ":"), allow_nan=False
         ).encode("utf-8")
         url = self._base_url + SENSOR_WINDOW_PATH
-        headers = {
-            "Accept": "application/json",
-            "Authorization": f"Bearer {self._token}",
-            "Content-Type": "application/json",
-        }
 
         for attempt in range(self._max_attempts):
             try:
