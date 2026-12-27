@@ -51,13 +51,14 @@ void main() {
 
     await tester.tap(find.text('Pairing'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Simulate pairing'));
+    await tester.tap(find.text('Pair assigned helmet'));
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Simulation only. No Bluetooth connection was attempted.'),
+      find.text('Simulation only: connected to the assigned helmet over BLE.'),
       findsOneWidget,
     );
+    expect(find.text('Connected over BLE'), findsOneWidget);
   });
 
   testWidgets('worker acknowledges an alert locally only', (tester) async {

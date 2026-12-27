@@ -44,6 +44,7 @@ Returns a safe operational projection for the server-derived assigned device.
 
 ```json
 {
+  "device_id": "device-01",
   "device_label": "Assigned helmet",
   "state": "unavailable",
   "detail": "No recent operational status is available.",
@@ -51,7 +52,7 @@ Returns a safe operational projection for the server-derived assigned device.
 }
 ```
 
-`state` is one of `ready`, `degraded`, or `unavailable`. The projection does not include raw telemetry, physiological values, location, tenant IDs, or site IDs. A device with no recent event is `unavailable`; stale or non-current operational state is `degraded`.
+`device_id` is the pseudonymous identifier of the one device assigned to this authenticated worker. It is returned only from this worker-scoped route so the app can compare a discovered BLE identity with the server-derived assignment; it is not returned by `/v1/worker/me`. The projection never returns tenant/site IDs, raw telemetry, physiological values, or location. `state` is one of `ready`, `degraded`, or `unavailable`. A device with no recent event is `unavailable`; stale or non-current operational state is `degraded`.
 
 ### GET /api/v1/worker/alerts
 

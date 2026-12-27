@@ -39,11 +39,11 @@
       "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Verified by PR #1431 at merge commit d0a724ca0275b2daa67d22f84c496ae68e9858c1. Exact-head T1 passed in run 52088043210, documentation CI passed in run 52088043160, Commit identity passed in run 52088043231, and Main Guard passed on current main 0747b5937ffce7d7e3f5fd85a740fcd56da088db in run 52089102411.",
+      "next_action": "Original ADR governance completion remains attributed to PR #1157 (a02fdecb2a1b023f4f5b7cbc1a701e888cb55860); regression correction PR #1431 restored the review-status behavior without replacing original completion provenance.",
       "external_prerequisites": [],
       "parent_issue": 894,
-      "completed_by_pr": 1431,
-      "completed_by_sha": "d0a724ca0275b2daa67d22f84c496ae68e9858c1"
+      "completed_by_pr": 1157,
+      "completed_by_sha": "a02fdecb2a1b023f4f5b7cbc1a701e888cb55860"
     },
     {
       "id": "M4-FND-STRUCTURED-LOGGING",

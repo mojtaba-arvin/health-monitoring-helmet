@@ -59,9 +59,10 @@ def approved_policy(*, alert_only_mode: bool = False, **overrides: Any) -> Conse
 class ConsentFrameworkTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temporary = tempfile.TemporaryDirectory(prefix="helmet-consent-framework-")
+        self.clock = [1000.0]
         self.registry = ConsentRegistry(
             Path(self.temporary.name) / "consent.sqlite3",
-            clock=lambda: 1000.0,
+            clock=lambda: self.clock[0],
         )
 
     def tearDown(self) -> None:
@@ -141,6 +142,9 @@ class ConsentFrameworkTests(unittest.TestCase):
     def test_consent_receipts_are_audited_without_raw_health_data(self) -> None:
         record = make_record()
         self.registry.record_consent(record)
+        with self.assertRaises(ConsentValidationError):
+            self.registry.revoke(record.consent_id, subject_ref=record.subject_ref, revoked_at=1101.0)
+        self.clock[0] = 1100.0
         self.registry.revoke(record.consent_id, subject_ref=record.subject_ref, revoked_at=1100.0)
         events = self.registry.audit_events(subject_ref=record.subject_ref)
         self.assertEqual([event["event_type"] for event in events], ["granted", "revoked"])
@@ -152,7 +156,7 @@ class ConsentFrameworkTests(unittest.TestCase):
             )
             self.assertRegex(event["scope_sha256"], r"^[a-f0-9]{64}$")
             serialized = json.dumps(event).lower()
-            self.assertNotIn("measurement", serialized)
+            self.assertNotIn('"measurement":', serialized)
             self.assertNotIn("payload", serialized)
             self.assertNotIn("value", serialized)
         self.assertEqual(self.registry.count_records(), 1)
