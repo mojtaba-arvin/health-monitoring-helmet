@@ -91,7 +91,7 @@ class ConsentRegistry:
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
     def record_consent(self, record: ConsentRecord | dict[str, Any]) -> ConsentRecord:
-        normalized = record if isinstance(record, ConsentRecord) else ConsentRecord.from_mapping(record)
+        normalized = ConsentRecord.from_mapping(record.as_dict()) if isinstance(record, ConsentRecord) else ConsentRecord.from_mapping(record)
         if normalized.revoked_at is not None:
             raise ConsentValidationError("new consent records cannot already be revoked")
         canonical = json.dumps(
