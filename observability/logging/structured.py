@@ -61,9 +61,9 @@ def _valid_trace_id(value: Any) -> str | None:
 
 
 def _source_class(value: Any) -> str:
-    if value in {"synthetic", "simulated", "SIMULATED"}:
+    if isinstance(value, str) and value in {"synthetic", "simulated", "SIMULATED"}:
         return "SIMULATED"
-    if value in {"physical", "PHYSICAL"}:
+    if isinstance(value, str) and value in {"physical", "PHYSICAL"}:
         return "PHYSICAL"
     return "UNKNOWN"
 
