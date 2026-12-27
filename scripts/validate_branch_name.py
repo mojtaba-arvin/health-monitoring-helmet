@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""Expose the repository local branch validator through the consumer contract."""
+"""Consumer adapter exposing the repository branch policy to shared detectors."""
 from __future__ import annotations
 
-from check_branch_name import validate
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / "scripts"
+if str(SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS))
+
+from check_branch_name import validate  # noqa: E402
 
 
 def is_valid_branch_name(name: str) -> bool:
-    """Return whether name satisfies the canonical local branch policy."""
-    if not isinstance(name, str):
-        return False
-    errors = validate(name)
-    if type(errors) is not list or any(type(error) is not str for error in errors):
-        raise TypeError("check_branch_name.validate must return list[str]")
-    return not errors
+    """Return whether name satisfies the repository's existing branch policy."""
+    return not validate(name)
