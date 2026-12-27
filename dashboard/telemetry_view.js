@@ -7,6 +7,36 @@
 
   const DEVICE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
+  function createLatestThrottle(callback, intervalMs = 100) {
+    if (typeof callback !== "function" || !Number.isFinite(intervalMs) || intervalMs < 1) {
+      throw new TypeError("Latest-value throttle requires a callback and positive interval.");
+    }
+    let timer = null;
+    let lastRun = 0;
+    let latestArgs = null;
+
+    function schedule(...args) {
+      latestArgs = args;
+      if (timer !== null) return;
+      const elapsed = lastRun ? Date.now() - lastRun : intervalMs;
+      const delay = Math.max(0, intervalMs - elapsed);
+      timer = setTimeout(() => {
+        timer = null;
+        const pending = latestArgs;
+        latestArgs = null;
+        lastRun = Date.now();
+        callback(...pending);
+      }, delay);
+    }
+
+    schedule.cancel = () => {
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+      latestArgs = null;
+    };
+    return schedule;
+  }
+
   function sourceLabel(sourceClass) {
     if (sourceClass === "synthetic") return "SIMULATED";
     if (sourceClass === "bench" || sourceClass === "non_human_bench") return "NON-HUMAN BENCH";
@@ -361,6 +391,7 @@
       events: [], replay: null, trace: null, selectedChannels: [],
       fixtureManifest: null, fixtureSha256: "", fixtureSourceClass: "",
     };
+    const scheduleLatencyChart = createLatestThrottle(samples => renderLatencyChart(chart, samples), 100);
 
     async function request(path) {
       const response = await fetch(path, {
@@ -402,7 +433,7 @@
     function renderReplay() {
       const events = visibleEvents();
       state.replay = summarizeReplay(events);
-      renderLatencyChart(chart, state.replay.delivery_latency_samples);
+      scheduleLatencyChart(state.replay.delivery_latency_samples);
       renderMetrics(replayMetrics, [
         ["Mode", "REPLAY — historical, not live"],
         ["Events", state.replay.event_count],
@@ -510,6 +541,7 @@
         liveStatus.textContent = "UNAVAILABLE";
         liveStatus.dataset.state = "UNAVAILABLE";
         stateDetails.replaceChildren();
+        scheduleLatencyChart.cancel();
         chart.replaceChildren();
         replayMetrics.replaceChildren();
         eventList.replaceChildren();
@@ -702,5 +734,5 @@
     }
   }
 
-  return { classifyTelemetry, sourceLabel, summarizeReplay, createTelemetryView };
+  return { classifyTelemetry, sourceLabel, summarizeReplay, createTelemetryView, createLatestThrottle };
 });
