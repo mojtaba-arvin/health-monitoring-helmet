@@ -773,7 +773,8 @@
         "docs/adr/0031-worker-identity-and-api.md",
         "tests/test_worker_api_auth.py",
         "apps/worker-app/README.md",
-        "apps/worker-app/test/app/worker_app_test.dart"
+        "apps/worker-app/test/app/worker_app_test.dart",
+        "apps/worker-app/lib/core/repository/demo_worker_repository.dart"
       ],
       "depends_on": [
         "M4-ENTRY",
