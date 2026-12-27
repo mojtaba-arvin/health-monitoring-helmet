@@ -520,13 +520,19 @@ fn qualify_candidate(
         _ => {}
     }
     if let Some(maximum) = policy.max_accuracy_m {
-        let accuracy = candidate.estimate.accuracy_m.ok_or(SourceRejectionReason::AccuracyUnavailable)?;
+        let accuracy = candidate
+            .estimate
+            .accuracy_m
+            .ok_or(SourceRejectionReason::AccuracyUnavailable)?;
         if accuracy > maximum {
             return Err(SourceRejectionReason::AccuracyExceeded);
         }
     }
     if let Some(minimum) = policy.min_confidence {
-        let confidence = candidate.estimate.confidence.ok_or(SourceRejectionReason::ConfidenceUnavailable)?;
+        let confidence = candidate
+            .estimate
+            .confidence
+            .ok_or(SourceRejectionReason::ConfidenceUnavailable)?;
         if confidence < minimum {
             return Err(SourceRejectionReason::ConfidenceBelowMinimum);
         }
@@ -538,7 +544,8 @@ fn qualify_candidate(
             if !fix_valid {
                 return Err(SourceRejectionReason::GnssFixInvalid);
             }
-            let satellites = satellites_used.ok_or(SourceRejectionReason::GnssSatelliteCountMissing)?;
+            let satellites = satellites_used
+                .ok_or(SourceRejectionReason::GnssSatelliteCountMissing)?;
             if satellites < policy.min_gnss_satellites {
                 return Err(SourceRejectionReason::GnssSatellitesInsufficient);
             }
@@ -554,7 +561,14 @@ fn qualify_candidate(
                 }
             }
         }
-        (LocationSource::Uwb, ProviderEvidence::Uwb { geometry_qualified, valid_los_ranges, rms_residual_m }) => {
+        (
+            LocationSource::Uwb,
+            ProviderEvidence::Uwb {
+                geometry_qualified,
+                valid_los_ranges,
+                rms_residual_m,
+            },
+        ) => {
             if !geometry_qualified {
                 return Err(SourceRejectionReason::UwbGeometryInsufficient);
             }
@@ -569,7 +583,14 @@ fn qualify_candidate(
                 SourceRejectionReason::UwbResidualExceeded,
             )?;
         }
-        (LocationSource::Ble, ProviderEvidence::Ble { geometry_qualified, valid_beacons, rms_residual_m }) => {
+        (
+            LocationSource::Ble,
+            ProviderEvidence::Ble {
+                geometry_qualified,
+                valid_beacons,
+                rms_residual_m,
+            },
+        ) => {
             if !geometry_qualified {
                 return Err(SourceRejectionReason::BleGeometryInsufficient);
             }
@@ -584,7 +605,13 @@ fn qualify_candidate(
                 SourceRejectionReason::BleResidualExceeded,
             )?;
         }
-        (LocationSource::Wifi, ProviderEvidence::Wifi { geometry_qualified, valid_access_points }) => {
+        (
+            LocationSource::Wifi,
+            ProviderEvidence::Wifi {
+                geometry_qualified,
+                valid_access_points,
+            },
+        ) => {
             if !geometry_qualified {
                 return Err(SourceRejectionReason::WifiGeometryInsufficient);
             }
@@ -655,11 +682,21 @@ mod tests {
         LocationSelectionPolicy {
             version: 1,
             indoor_priority: SourcePriority::new(
-                [LocationSource::Uwb, LocationSource::Ble, LocationSource::Wifi, LocationSource::Unknown],
+                [
+                    LocationSource::Uwb,
+                    LocationSource::Ble,
+                    LocationSource::Wifi,
+                    LocationSource::Unknown,
+                ],
                 3,
             ),
             outdoor_priority: SourcePriority::new(
-                [LocationSource::Gnss, LocationSource::Uwb, LocationSource::Ble, LocationSource::Wifi],
+                [
+                    LocationSource::Gnss,
+                    LocationSource::Uwb,
+                    LocationSource::Ble,
+                    LocationSource::Wifi,
+                ],
                 4,
             ),
             mixed_priority: SourcePriority::new(
@@ -713,7 +750,12 @@ mod tests {
         ProviderCandidate {
             source,
             available: true,
-            estimate: estimate(source, EvidenceClass::Physical, UtcTimestampMicros(95), LocationFreshness::Fresh),
+            estimate: estimate(
+                source,
+                EvidenceClass::Physical,
+                UtcTimestampMicros(95),
+                LocationFreshness::Fresh,
+            ),
             evidence: Some(evidence),
         }
     }
@@ -722,12 +764,19 @@ mod tests {
         ProviderCandidate {
             source,
             available: false,
-            estimate: LocationEstimate::missing(source, EvidenceClass::Simulated, UnknownReason::ProviderUnavailable),
+            estimate: LocationEstimate::missing(
+                source,
+                EvidenceClass::Simulated,
+                UnknownReason::ProviderUnavailable,
+            ),
             evidence: None,
         }
     }
 
-    fn rejection(result: &LocationSelectionResult, source: LocationSource) -> Option<SourceRejectionReason> {
+    fn rejection(
+        result: &LocationSelectionResult,
+        source: LocationSource,
+    ) -> Option<SourceRejectionReason> {
         result.rejections[..result.rejection_count as usize]
             .iter()
             .flatten()
@@ -763,20 +812,29 @@ mod tests {
             unavailable(LocationSource::Wifi),
         ];
         let result = select_location(SiteType::Indoor, &candidates, NOW, policy()).unwrap();
-        assert_eq!(rejection(&result, LocationSource::Uwb), Some(SourceRejectionReason::UwbGeometryInsufficient));
+        assert_eq!(
+            rejection(&result, LocationSource::Uwb),
+            Some(SourceRejectionReason::UwbGeometryInsufficient),
+        );
         assert_eq!(result.selected_source, LocationSource::Unknown);
 
         candidates[1].evidence = Some(ProviderEvidence::Uwb {
             geometry_qualified: true, valid_los_ranges: 3, rms_residual_m: Some(0.2),
         });
         let result = select_location(SiteType::Indoor, &candidates, NOW, policy()).unwrap();
-        assert_eq!(rejection(&result, LocationSource::Uwb), Some(SourceRejectionReason::UwbRangesInsufficient));
+        assert_eq!(
+            rejection(&result, LocationSource::Uwb),
+            Some(SourceRejectionReason::UwbRangesInsufficient),
+        );
 
         candidates[1].evidence = Some(ProviderEvidence::Uwb {
             geometry_qualified: true, valid_los_ranges: 4, rms_residual_m: Some(0.8),
         });
         let result = select_location(SiteType::Indoor, &candidates, NOW, policy()).unwrap();
-        assert_eq!(rejection(&result, LocationSource::Uwb), Some(SourceRejectionReason::UwbResidualExceeded));
+        assert_eq!(
+            rejection(&result, LocationSource::Uwb),
+            Some(SourceRejectionReason::UwbResidualExceeded),
+        );
 
         candidates[1].evidence = Some(ProviderEvidence::Uwb {
             geometry_qualified: true, valid_los_ranges: 4, rms_residual_m: Some(0.2),
@@ -798,8 +856,14 @@ mod tests {
             }),
         ];
         let result = select_location(SiteType::Indoor, &candidates, NOW, policy()).unwrap();
-        assert_eq!(rejection(&result, LocationSource::Ble), Some(SourceRejectionReason::BleBeaconsInsufficient));
-        assert_eq!(rejection(&result, LocationSource::Wifi), Some(SourceRejectionReason::WifiAccessPointsInsufficient));
+        assert_eq!(
+            rejection(&result, LocationSource::Ble),
+            Some(SourceRejectionReason::BleBeaconsInsufficient),
+        );
+        assert_eq!(
+            rejection(&result, LocationSource::Wifi),
+            Some(SourceRejectionReason::WifiAccessPointsInsufficient),
+        );
         assert_eq!(result.estimate.source, LocationSource::Unknown);
         assert!(matches!(result.estimate.position, LocationPosition::Unknown(_)));
 
@@ -808,7 +872,10 @@ mod tests {
         });
         let result = select_location(SiteType::Indoor, &candidates, NOW, policy()).unwrap();
         assert_eq!(result.selected_source, LocationSource::Ble);
-        assert_eq!(rejection(&result, LocationSource::Wifi), Some(SourceRejectionReason::LowerPriority));
+        assert_eq!(
+            rejection(&result, LocationSource::Wifi),
+            Some(SourceRejectionReason::LowerPriority),
+        );
 
         candidates[2] = unavailable(LocationSource::Ble);
         let result = select_location(SiteType::Indoor, &candidates, NOW, policy()).unwrap();
@@ -835,7 +902,10 @@ mod tests {
         let result = select_location(SiteType::Outdoor, &candidates, NOW, policy()).unwrap();
         assert_eq!(result.selected_source, LocationSource::Unknown);
         assert_eq!(result.reason, SelectionReason::NoQualifiedProvider);
-        assert_eq!(rejection(&result, LocationSource::Gnss), Some(SourceRejectionReason::StaleObservation));
+        assert_eq!(
+            rejection(&result, LocationSource::Gnss),
+            Some(SourceRejectionReason::StaleObservation),
+        );
         assert!(matches!(result.estimate.position, LocationPosition::Unknown(_)));
         assert_eq!(result.estimate.freshness, LocationFreshness::Fresh);
         assert_eq!(result.estimate.timestamp_utc, Some(NOW));
@@ -860,9 +930,18 @@ mod tests {
         let right = select_location(SiteType::Outdoor, &second, NOW, policy()).unwrap();
         assert_eq!(left, right);
         assert_eq!(left.selected_source, LocationSource::Uwb);
-        assert_eq!(rejection(&left, LocationSource::Gnss), Some(SourceRejectionReason::GnssFixInvalid));
-        assert_eq!(rejection(&left, LocationSource::Ble), Some(SourceRejectionReason::ProviderUnavailable));
-        assert_eq!(rejection(&left, LocationSource::Wifi), Some(SourceRejectionReason::WifiAccessPointsInsufficient));
+        assert_eq!(
+            rejection(&left, LocationSource::Gnss),
+            Some(SourceRejectionReason::GnssFixInvalid),
+        );
+        assert_eq!(
+            rejection(&left, LocationSource::Ble),
+            Some(SourceRejectionReason::ProviderUnavailable),
+        );
+        assert_eq!(
+            rejection(&left, LocationSource::Wifi),
+            Some(SourceRejectionReason::WifiAccessPointsInsufficient),
+        );
         assert_eq!(left.rejection_count, 3);
     }
 
@@ -881,8 +960,17 @@ mod tests {
         simulated_policy.allow_simulated = false;
         let mut simulated = candidates[0];
         simulated.estimate.evidence_class = EvidenceClass::Simulated;
-        let rejected = select_location(SiteType::Outdoor, &[simulated], NOW, simulated_policy).unwrap();
-        assert_eq!(rejection(&rejected, LocationSource::Gnss), Some(SourceRejectionReason::EvidenceClassDisallowed));
+        let rejected = select_location(
+            SiteType::Outdoor,
+            &[simulated],
+            NOW,
+            simulated_policy,
+        )
+        .unwrap();
+        assert_eq!(
+            rejection(&rejected, LocationSource::Gnss),
+            Some(SourceRejectionReason::EvidenceClassDisallowed),
+        );
         assert_eq!(rejected.selected_source, LocationSource::Unknown);
     }
 
