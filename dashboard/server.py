@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hmac
+import hashlib
 import ipaddress
 import json
 import mimetypes
@@ -45,6 +46,7 @@ from gateway.store import GatewayError, SQLiteStore
 from dashboard.profile_simulation import (
     build_catalog_profile,
     catalog_profile_options,
+    catalog_transport_options,
     load_simulation_catalog,
     run_profile_simulation,
 )
@@ -66,6 +68,7 @@ MAX_NATIVE_RESOLVER_RESPONSE_BYTES = 64_000
 NATIVE_RESOLVER_TIMEOUT_SECONDS = 5
 NATIVE_RESOLVER_VERSION = "1.1.0"
 PROFILE_ACTOR = "dashboard-operator"
+SETUP_WIZARD_TEMPLATE = ROOT / "setup_wizard" / "index.html"
 ASSETS = {
     "/": ROOT / "index.html",
     "/index.html": ROOT / "index.html",
@@ -77,6 +80,8 @@ ASSETS = {
     "/transport_setup.css": ROOT / "transport_setup" / "transport_setup.css",
     "/profile_simulation.js": ROOT / "profile_simulation.js",
     "/profile_simulation.css": ROOT / "profile_simulation.css",
+    "/setup_wizard.js": ROOT / "setup_wizard" / "setup_wizard.js",
+    "/setup_wizard.css": ROOT / "setup_wizard" / "setup_wizard.css",
     "/device_inventory.js": ROOT / "device_inventory.js",
     "/device_inventory.css": ROOT / "device_inventory.css",
     "/diagnostics.js": ROOT / "diagnostics.js",
@@ -901,6 +906,7 @@ def _profile_api(
                     "catalog_version": catalog.get("catalog_version"),
                     "catalog_sha256": catalog_sha256,
                     "profiles": catalog_profile_options(catalog),
+                    "transports": catalog_transport_options(catalog),
                     "evidence_scope": "SOFTWARE_SIMULATION_ONLY",
                     "physical_support": "NOT_ESTABLISHED",
                 },
@@ -911,6 +917,160 @@ def _profile_api(
             return _json_response(
                 start_response, "500 Internal Server Error",
                 {"error": "simulation catalog could not be loaded"},
+            )
+
+    if path == f"{simulation_prefix}/setup-preview":
+        if method != "GET":
+            return _json_response(start_response, "405 Method Not Allowed", {"error": "method not allowed"})
+        try:
+            authorize_profile("view_profile")
+            query = parse_qs(environ.get("QUERY_STRING", ""), keep_blank_values=True)
+            allowed_query = {"component_id", "catalog_sha256", "mode", "requested_transport"}
+            if set(query) - allowed_query:
+                raise ProfileApiError("400 Bad Request", "setup preview contains unknown query parameters")
+            component_id = query.get("component_id", [""])[0]
+            expected_catalog_sha256 = query.get("catalog_sha256", [""])[0]
+            mode = query.get("mode", ["auto"])[0]
+            requested_transport = query.get("requested_transport", [""])[0] or None
+            if re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", component_id) is None:
+                raise ProfileApiError("400 Bad Request", "catalog component identifier is invalid")
+            if re.fullmatch(r"[a-f0-9]{64}", expected_catalog_sha256) is None:
+                raise ProfileApiError("400 Bad Request", "catalog_sha256 is required")
+            if mode not in {"auto", "manual"}:
+                raise ProfileApiError("400 Bad Request", "mode must be auto or manual")
+            if mode == "auto" and requested_transport is not None:
+                raise ProfileApiError("400 Bad Request", "auto mode must not request a transport")
+            catalog, catalog_sha256 = load_simulation_catalog()
+            if not hmac.compare_digest(expected_catalog_sha256, catalog_sha256):
+                return _json_response(
+                    start_response, "409 Conflict",
+                    {
+                        "error": "catalog revision is stale; reload the setup wizard",
+                        "code": "CATALOG_REVISION_STALE",
+                        "catalog_sha256": catalog_sha256,
+                        "invalidate_previous_result": True,
+                    },
+                )
+            options = {item["id"]: item for item in catalog_profile_options(catalog)}
+            option = options.get(component_id)
+            if option is None:
+                raise ProfileApiError("404 Not Found", "catalog component was not found")
+            if not option["selectable"]:
+                return _json_response(
+                    start_response, "422 Unprocessable Entity",
+                    {
+                        "error": option["reason"] or "catalog component is not selectable",
+                        "code": "UNSUPPORTED_CATALOG_PROFILE",
+                        "component_id": component_id,
+                        "alternatives": option["alternatives"],
+                        "catalog_sha256": catalog_sha256,
+                    },
+                )
+            transport_options = catalog_transport_options(catalog)
+            supported_transports = [item["id"] for item in transport_options]
+            if mode == "manual" and requested_transport not in supported_transports:
+                return _json_response(
+                    start_response, "422 Unprocessable Entity",
+                    {
+                        "error": "manual transport is not an available catalog-pinned simulation fixture",
+                        "code": "UNSUPPORTED_SIMULATED_TRANSPORT",
+                        "requested_transport": requested_transport,
+                        "available_transports": supported_transports,
+                        "physical_support": "NOT_ESTABLISHED",
+                    },
+                )
+            profile, requirements, _initial_profile_sha256, option = build_catalog_profile(
+                catalog, component_id,
+            )
+            profile.setdefault("extensions", {})
+            profile["extensions"]["org.health-monitoring-helmet.transport.v1"] = {
+                    "schema_version": 1,
+                    "supported_transports": supported_transports,
+                    "policy": {
+                        "version": 1,
+                        "priority": ["ble", "wifi", "lte", "lora"],
+                        "preference": "configured_order",
+                        "allow_degraded": True,
+                        "minimum_quality_percent": None,
+                        "minimum_confidence_percent": None,
+                        "minimum_bandwidth_kbps": None,
+                        "maximum_latency_ms": None,
+                        "required_payload_bytes": 32,
+                        "cost_scores": [4, 3, 2, 1],
+                        "power_scores": [1, 2, 3, 4],
+                    },
+            }
+            canonical_profile = json.dumps(
+                profile, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False,
+            )
+            profile_sha256 = hashlib.sha256(canonical_profile.encode("utf-8")).hexdigest()
+            native_status, native_result = _run_native_resolver(
+                profile_native_resolver,
+                profile=profile,
+                profile_sha256=profile_sha256,
+                profile_revision=1,
+                requirements=requirements,
+            )
+            if native_status != "200 OK":
+                return _json_response(start_response, native_status, native_result)
+            mock_adapters = native_result.get("mock_adapters")
+            if not isinstance(mock_adapters, dict) or mock_adapters.get("status") != "resolved":
+                return _json_response(
+                    start_response, "422 Unprocessable Entity",
+                    {
+                        "error": (mock_adapters or {}).get("message", "native mock adapter resolution failed"),
+                        "code": (mock_adapters or {}).get("code", "MOCK_ADAPTER_RESOLUTION_FAILED"),
+                        "component_id": component_id,
+                        "alternatives": option["alternatives"],
+                        "catalog_sha256": catalog_sha256,
+                    },
+                )
+            transport_status, transport_result = _run_native_transport_selector(
+                profile_native_resolver,
+                profile=profile,
+                profile_sha256=profile_sha256,
+                profile_revision=1,
+                mode=mode,
+                requested_transport=requested_transport,
+            )
+            if transport_status != "200 OK":
+                return _json_response(start_response, transport_status, transport_result)
+            simulation = run_profile_simulation(
+                profile,
+                profile_sha256,
+                profile_revision=1,
+                mock_adapters=mock_adapters,
+                scenario=mock_adapters["scenario"],
+            )
+            return _json_response(
+                start_response, "200 OK",
+                {
+                    "workspace": {
+                        "kind": "LOCAL_EPHEMERAL_SIMULATION",
+                        "persisted": False,
+                        "tenant_created": False,
+                        "gateway_registered": False,
+                    },
+                    "component": option,
+                    "transport_options": transport_options,
+                    "transport_selection": transport_result,
+                    "simulation": simulation,
+                    "catalog_version": catalog.get("catalog_version"),
+                    "catalog_sha256": catalog_sha256,
+                    "profile_revision": 1,
+                    "profile_sha256": profile_sha256,
+                    "evidence_scope": "SOFTWARE_SIMULATION_ONLY",
+                    "physical_support": "NOT_ESTABLISHED",
+                    "hardware_activation": "NOT_PERFORMED",
+                    "site_reference_policy": "CLIENT_MEMORY_ONLY_METADATA",
+                },
+            )
+        except ProfileApiError as exc:
+            return _json_response(start_response, exc.status, {"error": exc.message})
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            return _json_response(
+                start_response, "422 Unprocessable Entity",
+                {"error": "setup preview could not be resolved; reload the catalog and retry"},
             )
 
     if path.startswith(f"{simulation_prefix}/") and path.endswith("/preview"):
@@ -2234,6 +2394,19 @@ def create_app(
             except OSError:
                 return _json_response(
                     start_response, "404 Not Found", {"error": "profile builder page not found"},
+                )
+            start_response("200 OK", [
+                ("Content-Type", "text/html; charset=utf-8"),
+                ("Content-Length", str(len(content))),
+                *SECURITY_HEADERS,
+            ])
+            return [content]
+        if method == "GET" and path == "/setup-wizard":
+            try:
+                content = SETUP_WIZARD_TEMPLATE.read_bytes()
+            except OSError:
+                return _json_response(
+                    start_response, "404 Not Found", {"error": "setup wizard page not found"},
                 )
             start_response("200 OK", [
                 ("Content-Type", "text/html; charset=utf-8"),

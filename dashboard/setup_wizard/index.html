@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>First-run setup | Health Monitoring Helmet</title>
+  <link rel="stylesheet" href="/setup_wizard.css">
+  <link rel="stylesheet" href="/accessibility.css">
+  <script defer src="/accessibility.js"></script>
+  <script defer src="/setup_wizard.js"></script>
+</head>
+<body data-default-locale="en">
+  <a class="skip-link" href="#main-content" data-i18n="skip.main">Skip to main content</a>
+  <div class="accessibility-toolbar">
+    <label for="locale-selector" data-i18n="language.label">Language</label>
+    <select id="locale-selector" aria-label="Language" data-i18n-aria-label="language.label">
+      <option value="en" selected>English</option>
+      <option value="fa">فارسی</option>
+    </select>
+  </div>
+  <main id="main-content" class="setup-shell" tabindex="-1">
+    <header class="setup-header">
+      <p class="eyebrow">HEALTH MONITORING HELMET</p>
+      <h1 data-i18n="setup.page.title">First-run setup</h1>
+      <p data-i18n="setup.hero.copy">Choose a site reference, select a reviewed software profile, preview a simulated connection, and start a repeatable local simulation.</p>
+      <nav aria-label="Dashboard navigation" data-i18n-aria-label="nav.primary">
+        <a href="/">Dashboard</a>
+      </nav>
+    </header>
+
+    <section class="notice" role="note" aria-labelledby="notice-title">
+      <strong id="notice-title" data-i18n="setup.notice.title">Software simulation only</strong>
+      <p data-i18n="setup.notice.copy">This flow never provisions a site, registers a Gateway, probes hardware, flashes firmware, or creates physical-device evidence.</p>
+    </section>
+
+    <section class="wizard-step" aria-labelledby="site-title">
+      <h2 id="site-title" data-i18n="setup.site.title">1. Choose site context</h2>
+      <fieldset>
+        <legend data-i18n="setup.site.title">Site context</legend>
+        <label class="choice"><input type="radio" name="workspace-mode" value="local" checked> <span data-i18n="setup.site.local">Create a local simulation workspace</span></label>
+        <label class="choice"><input type="radio" name="workspace-mode" value="existing"> <span data-i18n="setup.site.existing">Use an existing site reference (metadata only)</span></label>
+      </fieldset>
+      <label for="site-reference" data-i18n="setup.site.reference">Site reference</label>
+      <input id="site-reference" type="text" maxlength="64" autocomplete="off" disabled>
+      <p class="help" id="site-reference-help" data-i18n="setup.site.reference_help">This reference stays in this page's memory. It is not looked up, validated, or saved.</p>
+      <p id="site-status" class="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="wizard-step" aria-labelledby="profile-title">
+      <h2 id="profile-title" data-i18n="setup.profile.title">2. Choose a sensor profile</h2>
+      <label for="operator-token" data-i18n="setup.token.label">Local operator token</label>
+      <input id="operator-token" type="password" autocomplete="off" spellcheck="false">
+      <button id="load-catalog" type="button" data-i18n="setup.catalog.load">Load software profiles</button>
+      <p id="catalog-status" class="status" role="status" aria-live="polite"></p>
+      <label for="profile-select" data-i18n="setup.profile.label">Sensor profile</label>
+      <select id="profile-select" disabled>
+        <option value="" data-i18n="setup.profile.placeholder">Choose a software profile</option>
+      </select>
+      <p id="profile-description" class="help" aria-live="polite"></p>
+    </section>
+
+    <section class="wizard-step" aria-labelledby="connection-title">
+      <h2 id="connection-title" data-i18n="setup.connection.title">3. Choose simulated connection</h2>
+      <fieldset>
+        <legend data-i18n="setup.connection.title">Connection mode</legend>
+        <label class="choice"><input type="radio" name="connection-mode" value="auto" checked> <span data-i18n="setup.connection.auto">Auto-select a compatible simulated transport</span></label>
+        <label class="choice"><input type="radio" name="connection-mode" value="manual"> <span data-i18n="setup.connection.manual">Choose a simulated transport manually</span></label>
+      </fieldset>
+      <label for="transport-select" data-i18n="setup.connection.transport">Simulated transport</label>
+      <select id="transport-select" disabled></select>
+      <p id="transport-description" class="help" aria-live="polite"></p>
+    </section>
+
+    <section class="wizard-step" aria-labelledby="start-title">
+      <h2 id="start-title" data-i18n="setup.start.title">4. Start the simulation</h2>
+      <div class="actions">
+        <button id="start-simulation" type="button" disabled data-i18n="setup.start.button">Start local simulation</button>
+        <button id="real-device-check" type="button" class="secondary" disabled data-i18n="setup.real_device.button">Check real-device readiness</button>
+      </div>
+      <p id="simulation-status" class="status" role="status" aria-live="polite" aria-atomic="true" data-i18n="setup.status.ready">Ready to run a software-only simulation.</p>
+      <div id="real-device-readiness" class="readiness" role="status" aria-live="polite" hidden>
+        <strong data-i18n="setup.real_device.unverified">Physical support is NOT ESTABLISHED.</strong>
+        <p data-i18n="setup.real_device.copy">Driver and catalog evidence are informational only.</p>
+        <p id="real-device-details"></p>
+      </div>
+      <section id="result-panel" aria-labelledby="result-title" hidden>
+        <h3 id="result-title" data-i18n="setup.result.heading">Simulation result</h3>
+        <p id="workspace-summary" class="help"></p>
+        <pre id="simulation-result" aria-label="Simulation result"></pre>
+      </section>
+    </section>
+
+    <footer class="setup-footer">
+      <p data-i18n="setup.footer.limit">Simulation is implementation evidence only; it is not a measurement, hardware test, clinical result, or safety certification.</p>
+    </footer>
+  </main>
+</body>
+</html>
