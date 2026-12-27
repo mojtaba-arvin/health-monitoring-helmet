@@ -148,7 +148,8 @@
         "M3-GATEWAY",
         "M4-UPSTREAM-DELIVERY-SOFTWARE",
         "M4-SENSOR-TELEMETRY-INGEST",
-        "M4-FND-API-EVOLUTION"
+        "M4-FND-API-EVOLUTION",
+        "M4-S3-FALL-PROTOCOL"
       ],
       "acceptance": [
         "test_consent_record_schema_is_versioned_and_scoped_by_purpose",
