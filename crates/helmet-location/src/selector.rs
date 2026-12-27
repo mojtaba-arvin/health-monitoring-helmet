@@ -11,6 +11,9 @@ use crate::{
     UnknownReason, UtcTimestampMicros,
 };
 
+#[cfg(test)]
+use crate::{CoordinateReference, GeographicPosition, IndoorPosition};
+
 /// Maximum number of raw provider candidates accepted by one selection decision.
 pub const MAX_LOCATION_PROVIDERS: usize = 4;
 const SUPPORTED_SOURCES: [LocationSource; MAX_LOCATION_PROVIDERS] = [
