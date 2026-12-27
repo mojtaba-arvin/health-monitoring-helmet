@@ -1,0 +1,48 @@
+name: firmware-lockfile-bootstrap
+
+on:
+  push:
+    branches:
+      - ci/issue-935
+    paths:
+      - ".github/workflows/firmware-lockfile-bootstrap.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firmware-lockfile-bootstrap-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact branch commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+      - name: Generate locked dependency graphs for standalone BSP workspaces
+        run: |
+          set -euo pipefail
+          for manifest in \
+            crates/helmet-bsp-esp32s3/Cargo.toml \
+            crates/helmet-bsp-rp2040-pico/Cargo.toml \
+            crates/helmet-bsp-stm32h753zi/Cargo.toml \
+            crates/helmet-bsp-stm32wl55jc/Cargo.toml; do
+            cargo generate-lockfile --manifest-path "$manifest"
+            test -s "$(dirname "$manifest")/Cargo.lock"
+          done
+      - name: Upload generated lockfiles for reviewed commit
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bsp-lockfiles-issue-935
+          path: |
+            crates/helmet-bsp-esp32s3/Cargo.lock
+            crates/helmet-bsp-rp2040-pico/Cargo.lock
+            crates/helmet-bsp-stm32h753zi/Cargo.lock
+            crates/helmet-bsp-stm32wl55jc/Cargo.lock
+          if-no-files-found: error
+          retention-days: 7
