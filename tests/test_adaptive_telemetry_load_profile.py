@@ -38,6 +38,8 @@ class AdaptiveTelemetryLoadProfileTests(unittest.TestCase):
         )
         self.assertRegex(report["source_sha"], re.compile(r"^[0-9a-f]{40}$"))
         self.assertRegex(report["profile_sha256"], re.compile(r"^[0-9a-f]{64}$"))
+        self.assertEqual(report["profile_sha256"], report["workload_sha256"])
+        self.assertGreater(report["checksum"], 0)
         self.assertTrue(report["rustc_version"].startswith("rustc "))
         self.assertTrue(report["cargo_version"].startswith("cargo "))
         self.assertTrue(report["platform"])
