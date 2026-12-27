@@ -43,32 +43,36 @@
     },
     {
       "id": "M4-S4-CI-MATRIX",
-      "title": "Extend the exact-target profile build pipeline to every board listed in maintainer-supplied product proposal, including existing nRF52840 DK and STM32U585 targets.",
+      "title": "Extend the existing exact-target firmware matrix to every declared BSP target without a duplicate pipeline.",
       "issue_title": "ci(firmware): build and verify all declared bsp targets",
       "milestone": "M4",
       "area": "firmware",
       "tier": "T1",
       "paths": [
-        "tools/bsp_matrix.py",
-        ".github/workflows/bsp-matrix.yml",
-        "tests/test_bsp_matrix.py"
+        "firmware/build-matrix.yaml",
+        "tools/firmware_matrix.py",
+        ".github/workflows/firmware-matrix.yml",
+        "tests/test_firmware_matrix.py",
+        "docs/firmware/board-catalog.md"
       ],
       "depends_on": [
         "M4-ENTRY",
+        "M4-FIRMWARE-MATRIX",
+        "M4-S4-BSP-ESP32S3",
         "M4-S4-BSP-FOUNDATION",
         "M4-S4-BSP-NRF-DONGLE",
-        "M4-S4-BSP-STM32H753",
-        "M4-S4-BSP-ESP32S3",
         "M4-S4-BSP-RP2040",
+        "M4-S4-BSP-STM32H753",
         "M4-S4-BSP-STM32WL55",
-        "M4-FIRMWARE-MATRIX"
+        "M4-SIGNED-RELEASE-CI"
       ],
       "acceptance": [
-        "test_bsp_matrix_includes_every_source_document_board",
+        "test_firmware_matrix_covers_every_supported_proposal_board",
         "test_matrix_pins_target_toolchain_and_feature_set",
         "test_cross_builds_are_deterministic_and_use_locked_dependencies",
         "test_unsupported_runtime_emulator_is_reported_not_skipped_silently",
-        "test_ci_artifacts_record_source_profile_and_toolchain_sha"
+        "test_ci_artifacts_record_source_profile_and_toolchain_sha",
+        "test_firmware_matrix_signing_verification_runs_for_each_release_profile"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -76,14 +80,14 @@
       "parallel_group": "N",
       "issue": 935,
       "status": "planned",
-      "description": "Extend the exact-target profile build pipeline to every board listed in maintainer-supplied product proposal, including existing nRF52840 DK and STM32U585 targets.",
+      "description": "Extend the existing exact-target firmware matrix to every declared BSP target without a duplicate pipeline.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the example and its reproducible mock/emulator verification path",
+      "next_action": "Extend the existing firmware matrix generator/workflow and tests without introducing a duplicate pipeline.",
       "external_prerequisites": [],
       "parent_issue": 899
     },
