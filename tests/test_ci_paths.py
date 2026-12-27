@@ -51,6 +51,26 @@ class CiPathClassificationTests(unittest.TestCase):
     def test_unknown_paths_fail_closed(self):
         self.assertEqual(classify_paths(["new-area/unknown.bin"])[1], "full")
 
+
+    def test_task_plan_json_changes_select_python_suite_and_are_not_docs_only(self):
+        path = "docs/plan/tasks/m4-requirements.json"
+        self.assertFalse(is_documentation_only([path]))
+        self.assertEqual(classify_paths([path]), (False, "python"))
+        self.assertTrue(has_documentation_changes([path]))
+
+    def test_profile_catalog_changes_select_python_suite(self):
+        path = "profiles/catalog.yaml"
+        self.assertFalse(is_documentation_only([path]))
+        self.assertEqual(classify_paths([path]), (False, "python"))
+
+    def test_plan_and_profile_catalog_changes_select_python_suite_with_docs_check(self):
+        paths = ["docs/plan/tasks/m4-requirements.json", "profiles/catalog.yaml"]
+        self.assertEqual(classify_paths(paths), (False, "python"))
+        self.assertTrue(has_documentation_changes(paths))
+
+    def test_python_test_files_select_python_suite(self):
+        self.assertEqual(classify_paths(["tests/test_ci_paths.py"]), (False, "python"))
+
     def test_empty_change_set_fails_closed(self):
         self.assertFalse(is_documentation_only([]))
         self.assertEqual(classify_paths([]), (False, "full"))

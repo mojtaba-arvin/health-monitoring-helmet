@@ -207,7 +207,7 @@ jobs:
             --poll-seconds 90
 
       - name: Cache Cargo dependencies and build target
-        if: steps.reuse.outputs.reuse != 'true' && (needs.classify.outputs.suite == 'rust' || needs.classify.outputs.suite == 'full')
+        if: steps.reuse.outputs.reuse != 'true' && (needs.classify.outputs.suite == 'python' || needs.classify.outputs.suite == 'rust' || needs.classify.outputs.suite == 'full')
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -223,6 +223,11 @@ jobs:
         run: |
           rustup toolchain install 1.88.0 --profile minimal --component rustfmt --component clippy
           rustup default 1.88.0
+
+      - name: Install embedded Rust target required by Python contract tests
+        if: steps.reuse.outputs.reuse != 'true' && (needs.classify.outputs.suite == 'python' || needs.classify.outputs.suite == 'full')
+        run: |
+          rustup target add --toolchain 1.88.0 thumbv8m.main-none-eabihf
 
       - name: Read pinned Go toolchain version for SOPS and age tests
         id: secrets-go-version
