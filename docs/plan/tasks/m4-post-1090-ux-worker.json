@@ -778,7 +778,8 @@
         "M4-S10-WORKER-APP",
         "M4-S2-TRANSPORT-CORE",
         "M4-S6-MOCK-BINDINGS",
-        "M4-WORKER-API-AUTH"
+        "M4-WORKER-API-AUTH",
+        "M4-FND-API-EVOLUTION"
       ],
       "acceptance": [
         "test_worker_app_pairs_with_simulated_ble_helmet",
