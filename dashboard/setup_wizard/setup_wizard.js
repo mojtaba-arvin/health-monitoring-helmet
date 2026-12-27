@@ -152,10 +152,11 @@
 
   function refreshActions() {
     const ready = Boolean(operatorToken && catalog && selectedProfile());
-    startButton.disabled = !ready;
-    realDeviceButton.disabled = !ready;
     profileSelect.disabled = !catalog || profilesById.size === 0;
     const manual = document.querySelector('input[name="connection-mode"]:checked')?.value === "manual";
+    const manualReady = !manual || Boolean(transportOptions.length && transportSelect.value);
+    startButton.disabled = !ready || !manualReady;
+    realDeviceButton.disabled = !ready;
     transportSelect.disabled = !ready || !manual || transportOptions.length === 0;
   }
 
