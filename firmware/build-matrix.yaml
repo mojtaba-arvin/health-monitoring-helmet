@@ -5,7 +5,7 @@
     "map_path": "docs/plan/maintainer-supplied-product-proposal-coverage-map.json",
     "section_id": 4,
     "issue": 935,
-    "task_id": "M4-FIRMWARE-MATRIX"
+    "task_id": "M4-S4-CI-MATRIX"
   },
   "profiles": [
     {

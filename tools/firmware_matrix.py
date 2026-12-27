@@ -244,6 +244,25 @@ def build_plan(root: Path, source_sha: str) -> dict[str, Any]:
     if section is None or coverage_config["issue"] not in section.get("issues", []):
         raise MatrixError("firmware matrix is no longer covered by the configured source-proposal delivery stage")
 
+    task_plan_path = confined_file(root, "docs/plan/tasks/m4-post-1090-firmware.json", "firmware task plan")
+    task_plan = json.loads(task_plan_path.read_text(encoding="utf-8"))
+    task = next(
+        (item for item in task_plan.get("tasks", []) if item.get("issue") == coverage_config["issue"]),
+        None,
+    )
+    if task is None or task.get("id") != coverage_config.get("task_id"):
+        raise MatrixError("firmware matrix task ID does not match the maintained task plan")
+    required_acceptance = {
+        "test_firmware_matrix_covers_every_supported_proposal_board",
+        "test_matrix_pins_target_toolchain_and_feature_set",
+        "test_cross_builds_are_deterministic_and_use_locked_dependencies",
+        "test_unsupported_runtime_emulator_is_reported_not_skipped_silently",
+        "test_ci_artifacts_record_source_profile_and_toolchain_sha",
+        "test_firmware_matrix_signing_verification_runs_for_each_release_profile",
+    }
+    if not required_acceptance.issubset(set(task.get("acceptance", []))):
+        raise MatrixError("firmware matrix task acceptance tests are incomplete")
+
     catalog_path = confined_file(root, "docs/hardware/supported-matrix.yaml", "supported-board matrix")
     catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
     catalog_profiles = catalog.get("profiles", [])
