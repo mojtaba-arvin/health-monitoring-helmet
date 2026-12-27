@@ -41,3 +41,16 @@ class FileDeviceIdentityStore implements DeviceIdentityStore {
   bool _isValidDeviceId(String value) =>
       value == value.trim() && _deviceIdPattern.hasMatch(value);
 }
+
+/// Volatile identity store for deterministic demo mode and unit tests only.
+class InMemoryDeviceIdentityStore implements DeviceIdentityStore {
+  String? _deviceId;
+
+  @override
+  Future<String?> readDeviceId() async => _deviceId;
+
+  @override
+  Future<void> writeDeviceId(String deviceId) async {
+    _deviceId = deviceId;
+  }
+}
