@@ -515,7 +515,7 @@ class WorkerApiAuthTests(unittest.TestCase):
             "worker-b", "device-b", site_id="site-b", tenant_id="tenant-b"
         )
         token_b = self.identity.issue_session(
-            "worker-b", "worker-b-password-123!"
+            "worker-b", "worker-password-123!"
         ).access_token
         device_a = self._request("GET", "/v1/worker/device", token=self.worker_token)
         device_b = self._request("GET", "/v1/worker/device", token=token_b)
