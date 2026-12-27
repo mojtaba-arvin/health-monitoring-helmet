@@ -157,6 +157,15 @@ class ConsentPolicy:
     controller_approval: bool = False
     retention_policy_approved: bool = False
 
+    def __post_init__(self) -> None:
+        for name in (
+            "alert_only_mode", "human_data_enabled", "ethics_approval",
+            "privacy_legal_approval", "data_rights_approval",
+            "controller_approval", "retention_policy_approved",
+        ):
+            if type(getattr(self, name)) is not bool:
+                raise ConsentValidationError(f"{name} must be an explicit boolean")
+
     @property
     def human_data_authorized(self) -> bool:
         return bool(
