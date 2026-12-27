@@ -1,15 +1,12 @@
 """Tests for the repository branch-policy adapter contract."""
 from __future__ import annotations
 
-import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-
-from check_branch_name import validate
-from validate_branch_name import is_valid_branch_name
+from scripts.check_branch_name import validate
+from scripts.validate_branch_name import is_valid_branch_name
 
 
 class BranchNameAdapterTests(unittest.TestCase):
