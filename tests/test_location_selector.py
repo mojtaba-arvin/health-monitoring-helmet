@@ -12,6 +12,7 @@ RUST_TESTS = (
     "test_selection_reason_is_deterministic_and_auditable",
     "test_unknown_site_type_and_disallowed_simulated_evidence_fail_closed",
     "test_invalid_policy_and_duplicate_sources_fail_closed",
+    "test_unknown_result_provenance_must_be_allowed_by_policy",
 )
 
 
@@ -51,6 +52,9 @@ class LocationSelectorTests(unittest.TestCase):
 
     def test_invalid_policy_and_duplicate_sources_fail_closed(self):
         self.assert_rust_selector_test_passed(RUST_TESTS[6])
+
+    def test_unknown_result_provenance_must_be_allowed_by_policy(self):
+        self.assert_rust_selector_test_passed(RUST_TESTS[7])
 
 
 if __name__ == "__main__":
