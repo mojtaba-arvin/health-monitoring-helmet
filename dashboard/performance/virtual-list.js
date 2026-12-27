@@ -35,14 +35,14 @@
       return { start, end };
     }
 
-    function render() {
+    function render(preserveFocus = true) {
       if (destroyed) return;
       frame = null;
       const range = visibleRange();
       const indexes = [];
       for (let index = range.start; index < range.end; index += 1) indexes.push(index);
 
-      const active = list.ownerDocument.activeElement;
+      const active = preserveFocus ? list.ownerDocument.activeElement : null;
       const focusedRow = active && typeof active.closest === "function"
         ? active.closest("[data-virtual-index]") : null;
       const focusedIndex = focusedRow && list.contains(focusedRow)
@@ -82,7 +82,7 @@
       if (!Array.isArray(nextItems)) throw new TypeError("Virtual list items must be an array.");
       items = nextItems;
       viewport.scrollTop = 0;
-      render();
+      render(false);
     }
 
     viewport.addEventListener("scroll", scheduleRender, { passive: true });
