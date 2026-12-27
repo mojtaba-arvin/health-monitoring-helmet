@@ -143,6 +143,8 @@ class ReleaseWorkflowSigningTests(unittest.TestCase):
     def test_production_signer_resolves_keyword_only_policy_for_firmware_matrix(self):
         env = {
             "GITHUB_ACTIONS": "true",
+            "ACTIONS_ID_TOKEN_REQUEST_URL": "https://token.actions.githubusercontent.com/",
+            "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "test-only-oidc-request-token",
             "GITHUB_REF": self.policy.mainline_ref,
             "GITHUB_WORKFLOW_REF": (
                 f"{REPOSITORY}/.github/workflows/firmware-matrix.yml@refs/heads/main"
