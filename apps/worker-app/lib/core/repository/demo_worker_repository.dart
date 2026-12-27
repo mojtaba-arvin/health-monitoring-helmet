@@ -1,3 +1,5 @@
+import '../../features/device_pairing/device_identity_store.dart';
+import '../../features/device_pairing/device_pairing_controller.dart';
 import '../models/worker_models.dart';
 import 'worker_repository.dart';
 
@@ -11,17 +13,32 @@ class DemoWorkerRepository implements WorkerRepository {
               'This synthetic alert demonstrates the local acknowledgement flow.',
           sourceLabel: 'Synthetic demo event',
         ),
-      ];
+      ],
+      _pairingController = WorkerDevicePairingController(
+        authorizationProvider: const DemoWorkerPairingAuthorizationProvider(),
+        ble: const SimulatedBlePairingAdapter(
+          availableDeviceIds: {'demo-helmet-01'},
+        ),
+        gateway: const UnavailablePairingTransportAdapter(
+          message: 'Gateway networking is disabled in demo mode.',
+        ),
+        identityStore: InMemoryDeviceIdentityStore(),
+      );
 
   final List<WorkerAlert> _alerts;
+  final WorkerDevicePairingController _pairingController;
   WorkerPrivacyPreferences _preferences = const WorkerPrivacyPreferences();
+  PairingResult? _pairingResult;
 
   @override
   Future<WorkerDeviceSnapshot> loadDeviceSnapshot() async {
-    return const WorkerDeviceSnapshot(
+    final paired = _pairingResult?.connected ?? false;
+    return WorkerDeviceSnapshot(
       deviceLabel: 'Demo helmet',
-      state: WorkerDeviceState.setupRequired,
-      detail: 'No physical helmet is connected in this demo.',
+      state: paired ? WorkerDeviceState.ready : WorkerDeviceState.setupRequired,
+      detail: paired
+          ? 'Simulated BLE pairing is active; no physical helmet is connected.'
+          : 'No physical helmet is connected in this demo.',
       sourceLabel: 'Synthetic fixture · not live device data',
     );
   }
@@ -51,11 +68,9 @@ class DemoWorkerRepository implements WorkerRepository {
 
   @override
   Future<PairingResult> simulatePairing() async {
-    return const PairingResult(
-      connected: false,
-      simulated: true,
-      message: 'Simulation only. No Bluetooth connection was attempted.',
-    );
+    final result = await _pairingController.pairAssignedDevice();
+    _pairingResult = result;
+    return result;
   }
 
   @override
