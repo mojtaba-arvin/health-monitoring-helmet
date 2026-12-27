@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -58,21 +59,32 @@ def approved_policy(*, alert_only_mode: bool = False, **overrides: Any) -> Conse
 class ConsentFrameworkTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temporary = tempfile.TemporaryDirectory(prefix="helmet-consent-framework-")
-        self.registry = ConsentRegistry(Path(self.temporary.name) / "consent.sqlite3", clock=lambda: 1000.0)
+        self.registry = ConsentRegistry(
+            Path(self.temporary.name) / "consent.sqlite3",
+            clock=lambda: 1000.0,
+        )
 
     def tearDown(self) -> None:
         self.temporary.cleanup()
 
     def test_consent_record_schema_is_versioned_and_scoped_by_purpose(self) -> None:
         root = Path(__file__).resolve().parents[1]
-        schema = json.loads((root / "schemas/consent-record.schema.json").read_text(encoding="utf-8"))
+        schema = json.loads(
+            (root / "schemas/consent-record.schema.json").read_text(encoding="utf-8")
+        )
         record = make_record()
         self.assertEqual(schema["$schema"], "https://json-schema.org/draft/2020-12/schema")
         self.assertFalse(schema["additionalProperties"])
         self.assertIn("purpose", schema["required"])
         self.assertIn("scope", schema["required"])
         self.assertEqual(schema["properties"]["schema_version"]["const"], 1)
-        self.assertEqual(set(schema["properties"]["purpose"]["enum"]), {"worker_safety_alerts", "optional_diagnostics", "human_health_measurement", "research_human_data", "location_sharing"})
+        self.assertEqual(
+            set(schema["properties"]["purpose"]["enum"]),
+            {
+                "worker_safety_alerts", "optional_diagnostics", "human_health_measurement",
+                "research_human_data", "location_sharing",
+            },
+        )
         self.assertEqual(record.schema_version, 1)
         self.assertEqual(record.purpose, "human_health_measurement")
         self.assertEqual(record.scope, ("device:helmet-01",))
@@ -224,7 +236,7 @@ class ConsentFrameworkTests(unittest.TestCase):
     def test_consent_records_and_audit_receipts_are_append_only(self) -> None:
         record = make_record()
         self.registry.record_consent(record)
-        with self.assertRaises(Exception):
+        with self.assertRaises(sqlite3.IntegrityError):
             with self.registry._connect() as db:
                 db.execute(
                     "UPDATE consent_records SET record_json='{}' WHERE consent_id=?",
