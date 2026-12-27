@@ -6,7 +6,7 @@ import json
 import re
 from typing import Any
 
-from .store import GatewayError, SQLiteStore
+from ..store import GatewayError, SQLiteStore
 
 _REASON = re.compile(r"^[a-z][a-z0-9_.:-]{0,63}$")
 _IDEMPOTENCY_KEY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$")
