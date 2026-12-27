@@ -294,17 +294,18 @@
       "research": false,
       "parallel_group": "H",
       "issue": 953,
-      "status": "planned",
+      "status": "verified",
       "description": "Optimize the existing self-hosted Central SSE fanout with site-scoped delivery, bounded noncritical batching, optional gzip compression, and slow-client backpressure that preserves critical events. Keep SSE as the server-to-browser transport; do not add a WebSocket listener, permessage-deflate, Redis, or a required external broker. Explicit danger/fault/unavailable/invalid states bypass routine batching; current/stale events may be batched without changing payload provenance.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Optimize the existing self-hosted Central SSE fanout with bounded batching, optional gzip, and critical-event-preserving backpressure.",
+      "next_action": "Verified in merged PR #1392 at main commit c1b57c812ae4754fed287a1e8c2932bc72480a04; current main Main Guard has successful runs.",
       "external_prerequisites": [],
-      "parent_issue": 903
+      "parent_issue": 903,
+      "completed_by_pr": 1392
     },
     {
       "id": "M4-S8-CLIENT-OPT",
@@ -779,7 +780,8 @@
         "M4-S2-TRANSPORT-CORE",
         "M4-S6-MOCK-BINDINGS",
         "M4-WORKER-API-AUTH",
-        "M4-FND-API-EVOLUTION"
+        "M4-FND-API-EVOLUTION",
+        "M4-S8-SERVER-OPT"
       ],
       "acceptance": [
         "test_worker_app_pairs_with_simulated_ble_helmet",
