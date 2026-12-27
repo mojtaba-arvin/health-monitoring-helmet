@@ -16,6 +16,7 @@ class DashboardPerformanceTests(unittest.TestCase):
         virtualizer = virtualizer_path.read_text(encoding="utf-8")
         runtime = (ROOT / "dashboard" / "device_inventory.js").read_text(encoding="utf-8")
         self.assertIn('id="device-list-viewport"', template)
+        self.assertIn('class="device-list-viewport"', template)
         self.assertIn('role="region"', template)
         self.assertIn('tabindex="0"', template)
         self.assertIn('/performance/virtual-list.js', template)
