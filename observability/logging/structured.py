@@ -24,10 +24,13 @@ _TRACE_ID = re.compile(r"^[0-9a-f]{32}$")
 _NAME = re.compile(r"^[a-z][a-z0-9._-]{0,95}$")
 _ERROR_CODE = re.compile(r"^[a-z][a-z0-9_-]*(?:\.[a-z][a-z0-9_-]*){1,4}$")
 _SENSITIVE_VALUE = re.compile(
-    r"(?i)\b(bearer\s+\S+|(?:password|token|secret|authorization|api[_-]?key|"
-    r"heart[_-]?rate|spo2|oxygen[_-]?saturation|bpm|temperature|raw[_-]?payload|"
-    r"payload|sample|device[_-]?id|tenant[_-]?id|user[_-]?id|site[_-]?id)"
-    r"\s*[:=]\s*[^,;\s]+)"
+    r"(?i)\b(bearer\s+\S+|(?:password|token|secret|authorization|api[_-]?key)"
+    r"\s*[:=]\s*(?:bearer\s+)?[^,;\s]+|(?:heart[_-]?rate|spo2|"
+    r"oxygen[_-]?saturation|bpm|temperature|device[_-]?id|tenant[_-]?id|"
+    r"user[_-]?id|site[_-]?id)\s*[:=]\s*[^,;\s]+)"
+)
+_PAYLOAD_ASSIGNMENT = re.compile(
+    r"(?i)\b(?:raw[_-]?payload|payload|sample)\s*[:=]\s*(?:\{.*?\}|\[.*?\]|[^,;\s]+)"
 )
 _SAFE_ATTRIBUTES = frozenset({
     "operation", "outcome", "status_code", "retry_attempt", "event_count",
@@ -149,7 +152,8 @@ def _safe_attributes(attributes: Mapping[str, Any] | None) -> dict[str, str | in
 def _safe_message(value: Any) -> str:
     if not isinstance(value, str):
         return "Structured application event"
-    message = _SENSITIVE_VALUE.sub("[REDACTED]", value)
+    message = _PAYLOAD_ASSIGNMENT.sub("[REDACTED]", value)
+    message = _SENSITIVE_VALUE.sub("[REDACTED]", message)
     message = "".join(character if character >= " " else " " for character in message)
     message = " ".join(message.split())
     if message.lstrip().startswith(("{", "[")):
