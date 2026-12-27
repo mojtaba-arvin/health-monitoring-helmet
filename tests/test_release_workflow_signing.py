@@ -153,7 +153,7 @@ class ReleaseWorkflowSigningTests(unittest.TestCase):
         self.assertEqual(manifest["source_sha"], SOURCE_SHA)
         self.assertEqual(len(manifest["artifacts"]), 4)
         self.assertTrue(all(item["signature"]["status"] == "test-only" for item in manifest["artifacts"]))
-        self.assertEqual(sidecar["status"], "test-only")
+        self.assertEqual(sidecar["signature"]["status"], "test-only")
         self.assertFalse((root / "bundles" / "container-image.sigstore.json").exists())
 
     def test_test_only_inventory_cannot_pass_production_verification(self):
@@ -268,7 +268,7 @@ class ReleaseWorkflowSigningTests(unittest.TestCase):
             "oidc_issuer": issuer,
         }
         sidecar = root / "release-signing.json.signature.json"
-        sidecar.write_text(json.dumps(inventory_signature), encoding="utf-8")
+        sidecar.write_text(json.dumps({"signature": inventory_signature}), encoding="utf-8")
 
         fake = FakeCosignClient()
         result = verify_signing_inventory(
@@ -339,10 +339,9 @@ class ReleaseWorkflowSigningTests(unittest.TestCase):
         signed_upload = next(step for step in sign_steps if "upload-artifact" in step.get("uses", ""))
         self.assertIn("firmware-build-", build_upload["with"]["name"])
         self.assertIn("firmware-signed-", signed_upload["with"]["name"])
-        self.assertNotIn("\\${{", readback["with"]["name"])
-        self.assertNotIn("\\${{", readback["with"]["path"])
-        self.assertNotIn("\\${{", readback["env"]["READBACK_DIR"])
-        self.assertNotIn("\\${{", readback["env"]["SOURCE_SHA"])
+        self.assertIn("workflow verify", readback["run"])
+        self.assertNotIn("${{", readback["env"]["READBACK_DIR"])
+        self.assertNotIn("${{", readback["env"]["SOURCE_SHA"])
 
     def test_release_signing_actions_are_pinned_to_full_commit_shas(self):
         root = Path(__file__).resolve().parents[1]
