@@ -28,6 +28,7 @@ from observability.logging import (
     run_with_log_context,
 )
 from sim.gateway_client import HttpResponse, SimulatorGatewayClient
+
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_PATH = ROOT / "schemas" / "structured-log.schema.json"
 ERROR_TAXONOMY = ROOT / "crates" / "helmet-core" / "src" / "error_taxonomy.rs"
@@ -239,8 +240,10 @@ class StructuredLoggingTests(unittest.TestCase):
 
         captures = {}
         loggers = {}
+        previous_logger_state = {}
         for name in ("gateway.http", "central.service", "sim.gateway_client", "dashboard.server"):
             logger = logging.getLogger(name)
+            previous_logger_state[name] = (logger.level, logger.propagate)
             capture = Capture()
             logger.addHandler(capture)
             logger.setLevel(logging.INFO)
@@ -393,7 +396,8 @@ class StructuredLoggingTests(unittest.TestCase):
                 [record["event"] for record in simulator_records],
                 ["telemetry.send.started", "telemetry.send.accepted"],
             )
-            for record in gateway_records + central_records + simulator_records + dashboard_records:
+            all_records = gateway_records + central_records + simulator_records + dashboard_records
+            for record in all_records:
                 self.validate(record)
             self.assertEqual(gateway_records[0]["origin"], "gateway")
             self.assertEqual(central_records[0]["origin"], "central")
@@ -402,6 +406,8 @@ class StructuredLoggingTests(unittest.TestCase):
         finally:
             for name, logger in loggers.items():
                 logger.removeHandler(captures[name])
+                logger.setLevel(previous_logger_state[name][0])
+                logger.propagate = previous_logger_state[name][1]
 
     def test_local_export_requires_explicit_opt_in_and_never_uses_payloads(self):
         logger = logging.getLogger("test.default")
@@ -416,7 +422,9 @@ class StructuredLoggingTests(unittest.TestCase):
             message="Request completed",
         )
         self.assertEqual(record["service"], "dashboard")
-        self.assertFalse(any(isinstance(handler, BoundedJsonlHandler) for handler in logger.handlers))
+        self.assertFalse(
+            any(isinstance(handler, BoundedJsonlHandler) for handler in logger.handlers)
+        )
 
 
 if __name__ == "__main__":
