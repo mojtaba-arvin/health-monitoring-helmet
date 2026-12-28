@@ -24,7 +24,8 @@ The exact build set is loaded from firmware/build-matrix.yaml and must match eve
 - [STM32H753ZI BSP and build instructions](../../crates/helmet-bsp-stm32h753zi/README.md) and [profile](../../firmware/platforms/stm32h753zi/profile.json).
 - [STM32WL55JC BSP and radio boundary](../../crates/helmet-bsp-stm32wl55jc/README.md) and [profile](../../firmware/platforms/stm32wl55jc/profile.json).
 - [Second-vendor STM32U585CI BSP source](../../crates/helmet-bsp-second-vendor/src/lib.rs) — compile-only MCU capability declaration; no carrier-board or sensor claim.
-- [Second-vendor profile](../../firmware/platforms/second_vendor/profile.json) — board.selected=false, devices=[], and physical_status=UNVERIFIED.
+- [Second-vendor BSP profile](../../firmware/platforms/second_vendor/profile.json) — board.selected=false, devices=[], and physical_status=UNVERIFIED.
+- [Second-vendor BSP README](../../firmware/platforms/second_vendor/README.md) — exact STM32U585CI compile-only command and explicit support boundary.
 - [nRF52840 Dongle profile](../../firmware/platforms/nrf52840_dongle/profile.json) — PCA10059 compile-only target; physical revision remains unverified.
 - [nRF52840 Renode firmware scaffold](../../firmware/README.md) and [Renode harness](../../firmware/renode/run.sh) — simulator model, not physical acceptance.
 
