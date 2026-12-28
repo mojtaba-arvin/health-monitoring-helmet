@@ -15,6 +15,10 @@ CANONICAL_BRANCH_RE = re.compile(
 LEGACY_BRANCH_RE = re.compile(
     rf"^{TYPES}/issue-[1-9][0-9]*-[a-z0-9]+(?:-[a-z0-9]+)*$"
 )
+# Dependabot refs are bot-generated automation branches, not task branches.
+# Keep the namespace limited to ecosystems configured in .github/dependabot.yml.
+DEPENDABOT_ECOSYSTEMS = frozenset({"cargo", "docker", "pip", "github-actions", "github_actions"})
+DEPENDABOT_SEGMENT_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 LEGACY_BRANCH_FILE = (
     Path(__file__).resolve().parents[1]
     / ".orchestrator"
@@ -40,12 +44,28 @@ def _legacy_branch_refs() -> set[str]:
     }
 
 
+def _valid_dependabot_branch(name: str) -> bool:
+    parts = name.split("/")
+    return (
+        len(parts) >= 3
+        and parts[0] == "dependabot"
+        and parts[1] in DEPENDABOT_ECOSYSTEMS
+        and all(DEPENDABOT_SEGMENT_RE.fullmatch(part) for part in parts[2:])
+    )
+
+
 def validate(name: str) -> list[str]:
     errors = []
     if not name:
         errors.append("branch name must not be empty")
     elif name in {"main", "HEAD"}:
         errors.append("protected/default refs are not task branches")
+    elif name.startswith("dependabot/"):
+        if not _valid_dependabot_branch(name):
+            errors.append(
+                "Dependabot refs must use a configured ecosystem and safe, "
+                "non-empty lowercase path segments"
+            )
     elif not CANONICAL_BRANCH_RE.fullmatch(name) and name not in _legacy_branch_refs():
         errors.append(
             "expected <type>/issue-<number> without a slug; "
