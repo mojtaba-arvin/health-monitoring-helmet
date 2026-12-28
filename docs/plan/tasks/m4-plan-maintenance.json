@@ -450,6 +450,47 @@
       "parent_issue": 896,
       "completed_by_pr": 1456,
       "completed_by_sha": "b807b26eae7cd9c7ec507e1b503d7454c090fe00"
+    },
+    {
+      "id": "M4-CI-DEPENDABOT-AUTO-MERGE",
+      "title": "Add a fail-closed Dependabot admission path to the authorized squash Auto Merge workflow.",
+      "issue_title": "feat(ci): add fail-closed merge path for Dependabot updates",
+      "milestone": "M4",
+      "area": "ci",
+      "tier": "T1",
+      "paths": [
+        ".github/workflows/authorized-merge-v2.yml",
+        "tools/merge.sh",
+        "tests/test_merge_gate.py",
+        "tests/test_merge_gate_policy.py",
+        "docs/spec/AGENT-READINESS.md",
+        "docs/plan/tasks/m4-plan-maintenance.json",
+        "tests/test_task_graph.py"
+      ],
+      "depends_on": [],
+      "acceptance": [
+        "Existing maintainer PR admission and linked-task-Issue requirements remain unchanged.",
+        "Only the exact Dependabot author, dependabot/ head prefix, main base, dependencies label, and allow-automation-commits label admit a bot PR.",
+        "Exact-head CI, commit identity, branch-name policy, supply-chain, and every path-applicable workflow are required for the same PR head and base.",
+        "Missing, skipped, pending, stale, cancelled, or failed required checks fail closed.",
+        "Native squash Auto Merge is enabled only after every required check succeeds."
+      ],
+      "evidence_required": false,
+      "human_gate": false,
+      "research": false,
+      "parallel_group": "D",
+      "issue": 1510,
+      "status": "verified",
+      "description": "Implement a separate, tightly constrained Dependabot admission path for verified dependency PRs without weakening the existing maintainer PR gate or inventing task Issues for bot updates.",
+      "work_class": "CORE_IMPLEMENTATION",
+      "responsible_actor": "Repository agent or contributor",
+      "agent_executable": true,
+      "execution_readiness": "READY",
+      "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
+      "mandatory_gate": false,
+      "next_action": "After PR #1516 passes exact-head T1 and every path-applicable check, verify the authorized squash Auto Merge and Main Guard on the resulting main SHA, then close Issue #1510.",
+      "external_prerequisites": [],
+      "completed_by_pr": 1516
     }
   ]
 }
