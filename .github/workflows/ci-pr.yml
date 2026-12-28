@@ -219,7 +219,7 @@ jobs:
             ${{ runner.os }}-cargo-rust-1.88.0-${{ hashFiles('Cargo.lock') }}-
 
       - name: Install Rust
-        if: steps.reuse.outputs.reuse != 'true' && (needs.classify.outputs.suite == 'rust' || needs.classify.outputs.suite == 'full')
+        if: steps.reuse.outputs.reuse != 'true' && (needs.classify.outputs.suite == 'python' || needs.classify.outputs.suite == 'rust' || needs.classify.outputs.suite == 'full')
         run: |
           rustup toolchain install 1.88.0 --profile minimal --component rustfmt --component clippy
           rustup default 1.88.0
@@ -267,7 +267,7 @@ jobs:
             parent_line="$(git rev-list --parents -n1 "$commit_sha")"
             read -r _ parent1 parent2 <<< "$parent_line"
             # The separate commit-identity gate verifies the approved bot login and PR authorization label.
-            if python3 scripts/check_commit_message.py --is-gateway-merge --author-email "$author_email" --parent-shas "$parent1,$parent2" --base-sha "$BASE_SHA"; then
+            if python3 scripts/check_commit_message.py --is-gateway-merge --author-email "$author_email" --parent-shas "$parent1,$parent2" --base-sha "$BASE_SHA" --main-sha "$BASE_SHA"; then
               python3 scripts/check_commit_message.py --message-file "$RUNNER_TEMP/commit-message" --allow-gateway-merge --expected-branch "$PR_HEAD_REF"
             else
               python3 scripts/check_commit_message.py --message-file "$RUNNER_TEMP/commit-message"
