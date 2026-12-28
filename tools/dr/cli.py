@@ -2,9 +2,7 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
-import math
 import os
 import shutil
 import stat
@@ -14,6 +12,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+from .common import sha256_file as _sha256, valid_timestamp
 
 DEFAULT_RPO_SECONDS = 1200
 DEFAULT_LEDGER_SECONDS = 120
@@ -25,12 +25,6 @@ def _utc_stamp() -> str:
     return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _write_json(path: Path, payload: dict[str, Any]) -> None:
@@ -259,6 +253,40 @@ def _write_encrypted_manifest(
     return manifest
 
 
+def _valid_encrypted_manifest(manifest: Any, *, role: str, kind: str, now: float) -> bool:
+    if not isinstance(manifest, dict):
+        return False
+    created_at = manifest.get("created_at")
+    snapshot_created_at = manifest.get("snapshot_created_at")
+    if not valid_timestamp(created_at, upper_bound=now + 300):
+        return False
+    if not valid_timestamp(snapshot_created_at, upper_bound=float(created_at)):
+        return False
+    filename = manifest.get("file")
+    return all((
+        manifest.get("schema_version") == 1,
+        manifest.get("role") == role,
+        manifest.get("kind") == kind,
+        isinstance(filename, str),
+        isinstance(filename, str) and Path(filename).name == filename,
+        isinstance(filename, str) and filename.startswith(f"{role}-{kind}-"),
+        isinstance(filename, str) and filename.endswith(".tar.gz.age"),
+        type(manifest.get("encrypted_size_bytes")) is int,
+        manifest.get("encrypted_size_bytes", 0) > 0,
+        isinstance(manifest.get("encrypted_sha256"), str),
+        len(manifest.get("encrypted_sha256", "")) == 64,
+    ))
+
+
+def _encrypted_archive_matches(archive: Path, manifest: dict[str, Any]) -> bool:
+    if archive.is_symlink() or not archive.is_file():
+        return False
+    return (
+        archive.stat().st_size == manifest["encrypted_size_bytes"]
+        and _sha256(archive) == manifest["encrypted_sha256"]
+    )
+
+
 def _load_encrypted_manifest(path: Path, *, role: str, kind: str) -> dict[str, Any]:
     if path.is_symlink() or not path.is_file():
         raise RuntimeError("encrypted DR manifest must be a regular file")
@@ -266,39 +294,12 @@ def _load_encrypted_manifest(path: Path, *, role: str, kind: str) -> dict[str, A
         manifest = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise RuntimeError("encrypted DR manifest is missing or invalid") from exc
-    if (
-        not isinstance(manifest, dict)
-        or manifest.get("schema_version") != 1
-        or manifest.get("role") != role
-        or manifest.get("kind") != kind
-        or not isinstance(manifest.get("file"), str)
-        or Path(manifest["file"]).name != manifest["file"]
-        or not manifest["file"].startswith(role + "-" + kind + "-")
-        or not manifest["file"].endswith(".tar.gz.age")
-        or type(manifest.get("created_at")) not in (int, float)
-        or not math.isfinite(float(manifest["created_at"]))
-        or manifest["created_at"] < 0
-        or manifest["created_at"] > time.time() + 300
-        or type(manifest.get("snapshot_created_at")) not in (int, float)
-        or not math.isfinite(float(manifest["snapshot_created_at"]))
-        or manifest["snapshot_created_at"] < 0
-        or manifest["snapshot_created_at"] > manifest["created_at"]
-        or type(manifest.get("encrypted_size_bytes")) is not int
-        or manifest["encrypted_size_bytes"] <= 0
-        or not isinstance(manifest.get("encrypted_sha256"), str)
-        or len(manifest["encrypted_sha256"]) != 64
-    ):
+    if not _valid_encrypted_manifest(manifest, role=role, kind=kind, now=time.time()):
         raise RuntimeError("encrypted DR manifest schema is unsupported")
     archive = path.parent / manifest["file"]
-    if (
-        archive.is_symlink()
-        or not archive.is_file()
-        or archive.stat().st_size != manifest["encrypted_size_bytes"]
-        or _sha256(archive) != manifest["encrypted_sha256"]
-    ):
+    if not _encrypted_archive_matches(archive, manifest):
         raise RuntimeError("encrypted DR artifact failed its SHA-256 or size check")
     return manifest
-
 
 def _latest_full(destination: Path, role: str, backup_file: str | None = None) -> tuple[Path, dict[str, Any]]:
     if backup_file:
@@ -350,68 +351,91 @@ def _latest_ledger(destination: Path, role: str) -> tuple[Path, dict[str, Any]]:
     return destination / pointer["file"], manifest
 
 
+def _latest_ledger_filename(destination: Path, role: str) -> str | None:
+    pointer = destination / (role + "-recovery-ledger.latest.json")
+    if pointer.is_symlink() or not pointer.is_file():
+        return None
+    try:
+        return json.loads(pointer.read_text(encoding="utf-8")).get("file")
+    except (OSError, json.JSONDecodeError, AttributeError):
+        return None
+
+
+def _latest_full_filename(destination: Path, role: str) -> str | None:
+    try:
+        _, manifest = _latest_full(destination, role, None)
+        return manifest.get("file")
+    except RuntimeError:
+        return None
+
+
+def _expired_manifest(manifest: Any, *, role: str, kind: str, protected_file: str | None,
+                      retention_days: int, now: float) -> str | None:
+    if not isinstance(manifest, dict):
+        return None
+    filename = manifest.get("file")
+    created_at = manifest.get("created_at")
+    if not isinstance(filename, str) or not valid_timestamp(created_at):
+        return None
+    if not all((
+        Path(filename).name == filename,
+        filename.startswith(f"{role}-{kind}-"),
+        filename.endswith(".tar.gz.age"),
+        filename != protected_file,
+        now - float(created_at) > retention_days * 86400,
+    )):
+        return None
+    return filename
+
+
+def _prune_kind(destination: Path, *, role: str, kind: str, protected_file: str | None,
+                retention_days: int, now: float) -> int:
+    removed = 0
+    pattern = f"{role}-{kind}-*.tar.gz.age.manifest.json"
+    for manifest_path in destination.glob(pattern):
+        try:
+            if manifest_path.is_symlink() or not manifest_path.is_file():
+                continue
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            filename = _expired_manifest(
+                manifest, role=role, kind=kind, protected_file=protected_file,
+                retention_days=retention_days, now=now,
+            )
+            if filename is None:
+                continue
+            archive = destination / filename
+            if archive.is_symlink() or not archive.is_file():
+                continue
+            archive.unlink(missing_ok=True)
+            manifest_path.unlink(missing_ok=True)
+            removed += 1
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    return removed
+
+
 def _prune(destination: Path, role: str, *, backup_days: int, ledger_days: int) -> dict[str, int]:
     now = time.time()
-    removed_full = 0
-    removed_ledgers = 0
-    latest_ledger = None
-    pointer = destination / (role + "-recovery-ledger.latest.json")
-    if pointer.is_file():
-        try:
-            latest_ledger = json.loads(pointer.read_text(encoding="utf-8")).get("file")
-        except (OSError, json.JSONDecodeError):
-            latest_ledger = None
-    latest_full = None
-    try:
-        _, latest_manifest = _latest_full(destination, role, None)
-        latest_full = latest_manifest.get("file")
-    except RuntimeError:
-        latest_full = None
-    for manifest_path in destination.glob(role + "-full-*.tar.gz.age.manifest.json"):
-        try:
-            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-            filename = manifest.get("file")
-            if (
-                isinstance(filename, str)
-                and Path(filename).name == filename
-                and filename.startswith(role + "-full-")
-                and filename.endswith(".tar.gz.age")
-                and filename != latest_full
-                and now - float(manifest["created_at"]) > backup_days * 86400
-            ):
-                (destination / filename).unlink(missing_ok=True)
-                manifest_path.unlink(missing_ok=True)
-                removed_full += 1
-        except (OSError, ValueError, KeyError, TypeError):
-            continue
-    for manifest_path in destination.glob(role + "-ledger-*.tar.gz.age.manifest.json"):
-        try:
-            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-            filename = manifest.get("file")
-            if (
-                isinstance(filename, str)
-                and Path(filename).name == filename
-                and filename.startswith(role + "-ledger-")
-                and filename.endswith(".tar.gz.age")
-                and filename != latest_ledger
-                and now - float(manifest["created_at"]) > ledger_days * 86400
-            ):
-                (destination / filename).unlink(missing_ok=True)
-                manifest_path.unlink(missing_ok=True)
-                removed_ledgers += 1
-        except (OSError, ValueError, KeyError, TypeError):
-            continue
+    latest_ledger = _latest_ledger_filename(destination, role)
+    latest_full = _latest_full_filename(destination, role)
+    removed_full = _prune_kind(
+        destination, role=role, kind="full", protected_file=latest_full,
+        retention_days=backup_days, now=now,
+    )
+    removed_ledgers = _prune_kind(
+        destination, role=role, kind="ledger", protected_file=latest_ledger,
+        retention_days=ledger_days, now=now,
+    )
     return {"full_backups_removed": removed_full, "recovery_ledgers_removed": removed_ledgers}
 
-
-def _config(args: argparse.Namespace) -> dict[str, Any]:
-    values = {
+def _config_values(args: argparse.Namespace) -> dict[str, Any]:
+    data_dir = os.environ.get("HELMET_DR_DATA_DIR", "/data")
+    return {
         "role": args.role or os.environ.get("HELMET_DR_ROLE", "gateway"),
         "container": args.container or os.environ.get("HELMET_DR_CONTAINER_NAME", ""),
-        "data_dir": os.environ.get("HELMET_DR_DATA_DIR", "/data"),
+        "data_dir": data_dir,
         "central_db_path": os.environ.get(
-            "HELMET_DR_CENTRAL_DB_PATH",
-            os.path.join(os.environ.get("HELMET_DR_DATA_DIR", "/data"), "central.sqlite3"),
+            "HELMET_DR_CENTRAL_DB_PATH", os.path.join(data_dir, "central.sqlite3")
         ),
         "destination_raw": args.destination or os.environ.get("HELMET_DR_DESTINATION", ""),
         "staging_root": Path(args.staging_root or os.environ.get("HELMET_DR_STAGING_ROOT", "/run/helmet-dr")),
@@ -424,62 +448,126 @@ def _config(args: argparse.Namespace) -> dict[str, Any]:
         "ledger_seconds": args.ledger_candidate_seconds,
         "scratch_restore_seconds": args.scratch_restore_candidate_seconds,
     }
-    if not Path(values["data_dir"]).is_absolute() or ".." in Path(values["data_dir"]).parts:
-        raise RuntimeError("HELMET_DR_DATA_DIR must be an absolute container path without traversal")
-    if not Path(values["central_db_path"]).is_absolute() or ".." in Path(values["central_db_path"]).parts:
-        raise RuntimeError("HELMET_DR_CENTRAL_DB_PATH must be an absolute container path without traversal")
+
+
+def _validate_config_paths(values: dict[str, Any]) -> None:
+    for key, message in (
+        ("data_dir", "HELMET_DR_DATA_DIR must be an absolute container path without traversal"),
+        ("central_db_path", "HELMET_DR_CENTRAL_DB_PATH must be an absolute container path without traversal"),
+    ):
+        path = Path(values[key])
+        if not path.is_absolute() or ".." in path.parts:
+            raise RuntimeError(message)
+
+
+def _validate_config_identity(values: dict[str, Any]) -> None:
     if values["role"] not in {"gateway", "central"}:
         raise RuntimeError("HELMET_DR_ROLE must be gateway or central")
     if not values["container"]:
         raise RuntimeError("HELMET_DR_CONTAINER_NAME is required")
     if not values["destination_raw"]:
         raise RuntimeError("HELMET_DR_DESTINATION is required")
-    values["destination"] = Path(values.pop("destination_raw")).expanduser().resolve()
+
+
+def _validate_config_retention(values: dict[str, Any]) -> None:
     if values["backup_days"] <= 0 or values["ledger_days"] <= 0:
         raise RuntimeError("DR retention periods must be positive")
     if values["ledger_days"] < 90:
         raise RuntimeError("recovery-ledger retention must be at least 90 days")
     if values["ledger_days"] < values["backup_days"]:
         raise RuntimeError("recovery-ledger retention must not be shorter than full-backup retention")
-    if values["rpo_seconds"] <= 0 or values["ledger_seconds"] <= 0 or values["scratch_restore_seconds"] <= 0:
+
+
+def _validate_config_objectives(values: dict[str, Any]) -> None:
+    if min(values["rpo_seconds"], values["ledger_seconds"], values["scratch_restore_seconds"]) <= 0:
         raise RuntimeError("DR recovery objective candidates must be positive")
+
+
+def _validate_config_runtime(args: argparse.Namespace, values: dict[str, Any]) -> None:
     if args.command in {"backup", "ledger"} and not values["recipient"]:
         raise RuntimeError("HELMET_DR_AGE_RECIPIENT is required for encrypted backup and ledger jobs")
     if args.command in {"backup", "ledger", "verify", "restore"} and shutil.which(values["age_bin"]) is None:
         raise RuntimeError("age executable is required for encrypted DR operations")
+
+
+def _config(args: argparse.Namespace) -> dict[str, Any]:
+    values = _config_values(args)
+    _validate_config_paths(values)
+    _validate_config_identity(values)
+    _validate_config_retention(values)
+    _validate_config_objectives(values)
+    _validate_config_runtime(args, values)
+    values["destination"] = Path(values.pop("destination_raw")).expanduser().resolve()
     return values
 
-
-def backup(args: argparse.Namespace) -> dict[str, Any]:
-    config = _config(args)
+def _create_encrypted_artifact(config: dict[str, Any], *, kind: str, worker_action: str,
+                               output_name: str, retention_days: int,
+                               rpo_candidate_seconds: int) -> tuple[Path, dict[str, Any], dict[str, int]]:
     destination: Path = config["destination"]
-    _require_offhost_mount(destination)
     stage = _make_stage(config["staging_root"])
     try:
         result = _run_worker(
-            config["container"], config["role"], "snapshot", stage,
-            read_only_volume=True, output="/run/helmet-dr/bundle.tar.gz",
+            config["container"], config["role"], worker_action, stage,
+            read_only_volume=True, output=f"/run/helmet-dr/{output_name}",
             data_dir=config["data_dir"], central_db_path=config["central_db_path"],
         )
-        stamp = _utc_stamp()
-        archive = destination / (config["role"] + "-full-" + stamp + ".tar.gz.age")
-        _age_encrypt(stage / "bundle.tar.gz", archive, config["recipient"], config["age_bin"])
+        archive = destination / f"{config['role']}-{kind}-{_utc_stamp()}.tar.gz.age"
+        _age_encrypt(stage / output_name, archive, config["recipient"], config["age_bin"])
         manifest = _write_encrypted_manifest(
-            archive, role=config["role"], kind="full",
+            archive, role=config["role"], kind=kind,
             created_at=float(result["created_at"]),
             snapshot_created_at=float(result["snapshot_created_at"]),
-            retention_days=config["backup_days"],
-            rpo_candidate_seconds=config["rpo_seconds"],
+            retention_days=retention_days,
+            rpo_candidate_seconds=rpo_candidate_seconds,
             scratch_restore_candidate_seconds=config["scratch_restore_seconds"],
         )
         pruned = _prune(
             destination, config["role"],
             backup_days=config["backup_days"], ledger_days=config["ledger_days"],
         )
-        return {"status": "success", "manifest": manifest, "pruned": pruned}
+        return archive, manifest, pruned
     finally:
         shutil.rmtree(stage, ignore_errors=True)
 
+
+def backup(args: argparse.Namespace) -> dict[str, Any]:
+    config = _config(args)
+    _require_offhost_mount(config["destination"])
+    _, manifest, pruned = _create_encrypted_artifact(
+        config, kind="full", worker_action="snapshot", output_name="bundle.tar.gz",
+        retention_days=config["backup_days"], rpo_candidate_seconds=config["rpo_seconds"],
+    )
+    return {"status": "success", "manifest": manifest, "pruned": pruned}
+
+
+def ledger(args: argparse.Namespace) -> dict[str, Any]:
+    config = _config(args)
+    destination: Path = config["destination"]
+    _require_offhost_mount(destination)
+    archive, manifest, pruned = _create_encrypted_artifact(
+        config, kind="ledger", worker_action="ledger", output_name="ledger.tar.gz",
+        retention_days=config["ledger_days"], rpo_candidate_seconds=config["ledger_seconds"],
+    )
+    pointer = {
+        "schema_version": 1,
+        "role": config["role"],
+        "file": archive.name,
+        "manifest": _manifest_path(archive).name,
+        "created_at": manifest["created_at"],
+        "encrypted_sha256": manifest["encrypted_sha256"],
+    }
+    pointer_path = destination / (config["role"] + "-recovery-ledger.latest.json")
+    if pointer_path.is_symlink():
+        raise RuntimeError("latest recovery-ledger pointer must not be a symlink")
+    if pointer_path.exists():
+        _, current_manifest = _latest_ledger(destination, config["role"])
+        if float(current_manifest["snapshot_created_at"]) > float(manifest["snapshot_created_at"]):
+            pointer = json.loads(pointer_path.read_text(encoding="utf-8"))
+        else:
+            _write_json(pointer_path, pointer)
+    else:
+        _write_json(pointer_path, pointer)
+    return {"status": "success", "manifest": manifest, "pointer": pointer, "pruned": pruned}
 
 def ledger(args: argparse.Namespace) -> dict[str, Any]:
     config = _config(args)
@@ -569,6 +657,39 @@ def _latest_recovery_point(
     )
 
 
+def _run_recovery_worker(config: dict[str, Any], backup_archive: Path,
+                          ledger_archive: Path | None, *, action: str) -> tuple[dict[str, Any], float]:
+    stage = _make_stage(config["staging_root"])
+    started = time.monotonic()
+    try:
+        bundle = stage / "bundle.tar.gz"
+        _age_decrypt(backup_archive, bundle, config["identity"], config["age_bin"])
+        ledger_path = None
+        if ledger_archive is not None:
+            ledger_bundle = stage / "ledger.tar.gz"
+            _age_decrypt(ledger_archive, ledger_bundle, config["identity"], config["age_bin"])
+            ledger_path = "/run/helmet-dr/ledger.tar.gz"
+        worker_options = {
+            "bundle": "/run/helmet-dr/bundle.tar.gz",
+            "ledger": ledger_path,
+            "data_dir": config["data_dir"],
+            "central_db_path": config["central_db_path"],
+        }
+        if action == "verify":
+            result = _run_worker(
+                config["container"], config["role"], action, stage,
+                read_only_volume=True, attach_volume=False, **worker_options,
+            )
+        else:
+            result = _run_worker(
+                config["container"], config["role"], action, stage,
+                read_only_volume=False, confirm_service_stopped=True, **worker_options,
+            )
+        return result, time.monotonic() - started
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+
+
 def verify(args: argparse.Namespace) -> dict[str, Any]:
     config = _config(args)
     destination: Path = config["destination"]
@@ -585,47 +706,53 @@ def verify(args: argparse.Namespace) -> dict[str, Any]:
             "selected full backup is older than configured retention; refusing restore drill because "
             "expired deletion tombstones may no longer be present in the latest ledger"
         )
-    stage = _make_stage(config["staging_root"])
-    started = time.monotonic()
-    try:
-        bundle = stage / "bundle.tar.gz"
-        _age_decrypt(backup_archive, bundle, config["identity"], config["age_bin"])
-        ledger_path = None
-        if ledger_archive is not None:
-            ledger_bundle = stage / "ledger.tar.gz"
-            _age_decrypt(ledger_archive, ledger_bundle, config["identity"], config["age_bin"])
-            ledger_path = "/run/helmet-dr/ledger.tar.gz"
-        result = _run_worker(
-            config["container"], config["role"], "verify", stage,
-            read_only_volume=True, attach_volume=False,
-            bundle="/run/helmet-dr/bundle.tar.gz",
-            ledger=ledger_path,
-            data_dir=config["data_dir"], central_db_path=config["central_db_path"],
-        )
-        duration = time.monotonic() - started
-        scratch_candidate_met = duration <= config["scratch_restore_seconds"]
-        report = {
-            "schema_version": 1,
-            "role": config["role"],
-            "status": "ok" if result.get("status") == "verified" and scratch_candidate_met else "degraded",
-            "verification_status": result.get("status"),
-            "created_at": time.time(),
-            "snapshot_created_at": result["snapshot_created_at"],
-            "ledger_created_at": result["ledger_created_at"],
-            "ledger_source": result["ledger_source"],
-            "scratch_restore_duration_seconds": round(duration, 3),
-            "scratch_restore_candidate_seconds": config["scratch_restore_seconds"],
-            "scratch_restore_candidate_met": scratch_candidate_met,
-            "verification": result,
-        }
-        report_path = destination / (
-            config["role"] + "-restore-drill-" + _utc_stamp() + ".json"
-        )
-        _write_json(report_path, report)
-        return report
-    finally:
-        shutil.rmtree(stage, ignore_errors=True)
+    result, duration = _run_recovery_worker(config, backup_archive, ledger_archive, action="verify")
+    scratch_candidate_met = duration <= config["scratch_restore_seconds"]
+    report = {
+        "schema_version": 1,
+        "role": config["role"],
+        "status": "ok" if result.get("status") == "verified" and scratch_candidate_met else "degraded",
+        "verification_status": result.get("status"),
+        "created_at": time.time(),
+        "snapshot_created_at": result["snapshot_created_at"],
+        "ledger_created_at": result["ledger_created_at"],
+        "ledger_source": result["ledger_source"],
+        "scratch_restore_duration_seconds": round(duration, 3),
+        "scratch_restore_candidate_seconds": config["scratch_restore_seconds"],
+        "scratch_restore_candidate_met": scratch_candidate_met,
+        "verification": result,
+    }
+    report_path = destination / (config["role"] + "-restore-drill-" + _utc_stamp() + ".json")
+    _write_json(report_path, report)
+    return report
 
+
+def restore(args: argparse.Namespace) -> dict[str, Any]:
+    config = _config(args)
+    destination: Path = config["destination"]
+    _require_offhost_mount(destination)
+    if not config["identity"].is_file():
+        raise RuntimeError("HELMET_DR_AGE_IDENTITY is required for restore")
+    _, running = _container_info(config["container"])
+    if running:
+        raise RuntimeError("restore refused: stop the service container before recovery")
+    backup_archive, backup_manifest, ledger_archive, ledger_manifest = _latest_recovery_point(
+        destination, config["role"],
+        backup_days=config["backup_days"], ledger_seconds=config["ledger_seconds"],
+        backup_file=args.backup_file,
+    )
+    if time.time() - float(backup_manifest["snapshot_created_at"]) > config["backup_days"] * 86400:
+        raise RuntimeError(
+            "selected full backup is older than configured retention; refusing restore because "
+            "expired deletion tombstones may no longer be present in the latest ledger"
+        )
+    result, duration = _run_recovery_worker(config, backup_archive, ledger_archive, action="restore")
+    result["database_restore_pipeline_duration_seconds"] = round(duration, 3)
+    result["service_started"] = False
+    report_path = destination / (config["role"] + "-restore-result-" + _utc_stamp() + ".json")
+    _write_json(report_path, result)
+    result["report_path"] = str(report_path)
+    return result
 
 def restore(args: argparse.Namespace) -> dict[str, Any]:
     config = _config(args)
@@ -677,6 +804,27 @@ def restore(args: argparse.Namespace) -> dict[str, Any]:
     finally:
         shutil.rmtree(stage, ignore_errors=True)
 
+def _latest_restore_drill(destination: Path, role: str, now: float) -> tuple[dict[str, Any] | None, float]:
+    drill_files = sorted(
+        (
+            item for item in destination.glob(role + "-restore-drill-*.json")
+            if not item.is_symlink() and item.is_file()
+        ),
+        key=lambda item: item.stat().st_mtime,
+        reverse=True,
+    )
+    if not drill_files:
+        return None, float("inf")
+    try:
+        drill = json.loads(drill_files[0].read_text(encoding="utf-8"))
+    except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
+        return None, float("inf")
+    created_at = drill.get("created_at") if isinstance(drill, dict) else None
+    if not valid_timestamp(created_at, upper_bound=now + 300):
+        return None, float("inf")
+    return drill, max(0.0, now - float(created_at))
+
+
 def health(args: argparse.Namespace) -> dict[str, Any]:
     config = _config(args)
     destination: Path = config["destination"]
@@ -688,29 +836,7 @@ def health(args: argparse.Namespace) -> dict[str, Any]:
     now = time.time()
     backup_age = max(0.0, now - float(backup_manifest["snapshot_created_at"]))
     ledger_age = max(0.0, now - float(ledger_manifest["snapshot_created_at"]))
-    drill_files = sorted(
-        (
-            item for item in destination.glob(config["role"] + "-restore-drill-*.json")
-            if not item.is_symlink() and item.is_file()
-        ),
-        key=lambda item: item.stat().st_mtime,
-        reverse=True,
-    )
-    drill = None
-    drill_age = float("inf")
-    if drill_files:
-        try:
-            drill = json.loads(drill_files[0].read_text(encoding="utf-8"))
-            drill_created_at = float(drill["created_at"])
-            if (
-                not math.isfinite(drill_created_at)
-                or drill_created_at < 0
-                or drill_created_at > now + 300
-            ):
-                raise ValueError("restore drill timestamp is invalid")
-            drill_age = max(0.0, now - drill_created_at)
-        except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
-            drill = None
+    drill, drill_age = _latest_restore_drill(destination, config["role"], now)
     status = "ok" if (
         backup_age <= config["rpo_seconds"]
         and ledger_age <= config["ledger_seconds"]
