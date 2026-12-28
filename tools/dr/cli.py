@@ -257,6 +257,8 @@ def _load_encrypted_manifest(path: Path, *, role: str, kind: str) -> dict[str, A
         or manifest.get("kind") != kind
         or not isinstance(manifest.get("file"), str)
         or Path(manifest["file"]).name != manifest["file"]
+        or not manifest["file"].startswith(role + "-" + kind + "-")
+        or not manifest["file"].endswith(".tar.gz.age")
         or type(manifest.get("created_at")) not in (int, float)
         or not (manifest["created_at"] >= 0 and manifest["created_at"] < float("inf"))
         or type(manifest.get("encrypted_size_bytes")) is not int
