@@ -6,9 +6,7 @@ mounted read-only for snapshot/verify and read-write only for an explicit restor
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
-import math
 import os
 import shutil
 import sqlite3
@@ -17,16 +15,12 @@ import time
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from .common import sha256_file as _sha256, valid_timestamp
+
 RPO_CANDIDATE_SECONDS = 1200
 SCRATCH_RESTORE_CANDIDATE_SECONDS = 3600
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _write_json(path: Path, payload: dict[str, Any]) -> None:
@@ -74,6 +68,35 @@ def _write_bundle(payload_dir: Path, output: Path, *, role: str, kind: str,
     return manifest
 
 
+def _safe_archive_member(member: tarfile.TarInfo, *, total_size: int, available_bytes: int) -> bool:
+    relative = PurePosixPath(member.name)
+    return all((
+        member.isfile(),
+        "\\" not in member.name,
+        member.size >= 0,
+        total_size <= max(0, available_bytes - 64 * 1024 * 1024),
+        not relative.is_absolute(),
+        not any(part in {"", ".", ".."} for part in relative.parts),
+        len(relative.parts) == 1,
+    ))
+
+
+def _extract_archive_member(archive: tarfile.TarFile, member: tarfile.TarInfo, root: Path) -> None:
+    relative = PurePosixPath(member.name)
+    target = (root / relative.name).resolve()
+    if not target.is_relative_to(root) or target.exists() or target.is_symlink():
+        raise RuntimeError("recovery archive entry escaped or collided with staging")
+    source = archive.extractfile(member)
+    if source is None:
+        raise RuntimeError("recovery archive entry could not be read")
+    target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    descriptor = os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    with os.fdopen(descriptor, "wb") as output:
+        shutil.copyfileobj(source, output, length=1024 * 1024)
+        output.flush()
+        os.fsync(output.fileno())
+
+
 def _safe_extract(archive_path: Path, destination: Path) -> None:
     destination.mkdir(parents=True, exist_ok=True, mode=0o700)
     root = destination.resolve()
@@ -85,58 +108,47 @@ def _safe_extract(archive_path: Path, destination: Path) -> None:
             total_size = 0
             available_bytes = shutil.disk_usage(destination).free
             for member in members:
-                relative = PurePosixPath(member.name)
                 total_size += member.size
-                if (
-                    not member.isfile()
-                    or "\\" in member.name
-                    or member.size < 0
-                    or total_size > max(0, available_bytes - 64 * 1024 * 1024)
-                    or relative.is_absolute()
-                    or any(part in {"", ".", ".."} for part in relative.parts)
-                    or len(relative.parts) != 1
-                ):
+                if not _safe_archive_member(member, total_size=total_size, available_bytes=available_bytes):
                     raise RuntimeError("recovery archive contains an unsafe entry")
-                target = (root / relative.name).resolve()
-                if not target.is_relative_to(root) or target.exists() or target.is_symlink():
-                    raise RuntimeError("recovery archive entry escaped or collided with staging")
-                source = archive.extractfile(member)
-                if source is None:
-                    raise RuntimeError("recovery archive entry could not be read")
-                target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-                descriptor = os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-                with os.fdopen(descriptor, "wb") as output:
-                    shutil.copyfileobj(source, output, length=1024 * 1024)
-                    output.flush()
-                    os.fsync(output.fileno())
+                _extract_archive_member(archive, member, root)
     except (OSError, tarfile.TarError) as exc:
         raise RuntimeError("recovery archive could not be extracted safely") from exc
 
+def _valid_payload_manifest(manifest: Any, *, role: str, kind: str, now: float) -> bool:
+    if not isinstance(manifest, dict):
+        return False
+    created_at = manifest.get("created_at")
+    snapshot_created_at = manifest.get("snapshot_created_at")
+    if not valid_timestamp(created_at, upper_bound=now + 300):
+        return False
+    if not valid_timestamp(snapshot_created_at, upper_bound=float(created_at)):
+        return False
+    return all((
+        manifest.get("schema_version") == 1,
+        manifest.get("role") == role,
+        manifest.get("kind") == kind,
+        isinstance(manifest.get("files"), dict),
+        isinstance(manifest.get("database_schema_versions"), dict),
+        manifest.get("contains_private_keys") is False,
+        manifest.get("contains_runtime_secrets") is False,
+    ))
 
-def _load_payload(directory: Path, *, role: str, kind: str) -> dict[str, Any]:
-    try:
-        manifest = json.loads((directory / "manifest.json").read_text(encoding="ascii"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise RuntimeError("recovery bundle manifest is missing or invalid") from exc
-    if (
-        not isinstance(manifest, dict)
-        or manifest.get("schema_version") != 1
-        or manifest.get("role") != role
-        or manifest.get("kind") != kind
-        or not isinstance(manifest.get("files"), dict)
-        or type(manifest.get("created_at")) not in (int, float)
-        or not math.isfinite(float(manifest["created_at"]))
-        or manifest["created_at"] < 0
-        or manifest["created_at"] > time.time() + 300
-        or type(manifest.get("snapshot_created_at")) not in (int, float)
-        or not math.isfinite(float(manifest["snapshot_created_at"]))
-        or manifest["snapshot_created_at"] < 0
-        or manifest["snapshot_created_at"] > manifest["created_at"]
-        or not isinstance(manifest.get("database_schema_versions"), dict)
-        or manifest.get("contains_private_keys") is not False
-        or manifest.get("contains_runtime_secrets") is not False
-    ):
-        raise RuntimeError("recovery bundle manifest schema is unsupported")
+
+def _valid_payload_file_metadata(name: Any, metadata: Any) -> bool:
+    if not isinstance(name, str) or not isinstance(metadata, dict):
+        return False
+    return all((
+        PurePosixPath(name).name == name,
+        name not in {"", ".", "..", "manifest.json"},
+        set(metadata) == {"sha256", "size_bytes"},
+        isinstance(metadata.get("sha256"), str),
+        len(metadata.get("sha256", "")) == 64,
+        type(metadata.get("size_bytes")) is int,
+    ))
+
+
+def _verify_payload_inventory(directory: Path, manifest: dict[str, Any]) -> None:
     actual_names = {
         item.name for item in directory.iterdir()
         if item.is_file() and item.name != "manifest.json"
@@ -144,22 +156,22 @@ def _load_payload(directory: Path, *, role: str, kind: str) -> dict[str, Any]:
     if actual_names != set(manifest["files"]):
         raise RuntimeError("recovery bundle file inventory does not match its manifest")
     for name, metadata in manifest["files"].items():
-        if (
-            not isinstance(name, str)
-            or PurePosixPath(name).name != name
-            or name in {"", ".", "..", "manifest.json"}
-            or not isinstance(metadata, dict)
-            or set(metadata) != {"sha256", "size_bytes"}
-            or not isinstance(metadata["sha256"], str)
-            or len(metadata["sha256"]) != 64
-            or type(metadata["size_bytes"]) is not int
-        ):
+        if not _valid_payload_file_metadata(name, metadata):
             raise RuntimeError("recovery bundle manifest contains invalid file metadata")
         item = directory / name
         if item.stat().st_size != metadata["size_bytes"] or _sha256(item) != metadata["sha256"]:
             raise RuntimeError("recovery bundle checksum or size verification failed")
-    return manifest
 
+
+def _load_payload(directory: Path, *, role: str, kind: str) -> dict[str, Any]:
+    try:
+        manifest = json.loads((directory / "manifest.json").read_text(encoding="ascii"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RuntimeError("recovery bundle manifest is missing or invalid") from exc
+    if not _valid_payload_manifest(manifest, role=role, kind=kind, now=time.time()):
+        raise RuntimeError("recovery bundle manifest schema is unsupported")
+    _verify_payload_inventory(directory, manifest)
+    return manifest
 
 def _copy_sqlite(source_path: Path, destination_path: Path) -> None:
     source_path = source_path.resolve(strict=True)
@@ -443,17 +455,7 @@ def _embedded_ledger_created_at(bundle_dir: Path, role: str, snapshot_created_at
     return min(timestamps)
 
 
-def run_worker(action: str, role: str, staging: Path, *, output: Path | None = None,
-               bundle: Path | None = None, ledger: Path | None = None,
-               confirm_service_stopped: bool = False) -> dict[str, Any]:
-    staging = staging.resolve()
-    if action in {"snapshot", "ledger"}:
-        if output is None:
-            raise RuntimeError("worker output path is required")
-        kind = "full" if action == "snapshot" else "ledger"
-        return _create_payload(role, kind, output, staging)
-    if bundle is None or ledger is None:
-        raise RuntimeError("worker verification and restore require a full bundle and a newer independent recovery ledger")
+def _load_recovery_inputs(staging: Path, bundle: Path, ledger: Path, role: str):
     bundle_dir = staging / "bundle-extracted"
     _safe_extract(bundle, bundle_dir)
     bundle_manifest = _load_payload(bundle_dir, role=role, kind="full")
@@ -466,29 +468,68 @@ def run_worker(action: str, role: str, staging: Path, *, output: Path | None = N
     ledger_created_at = float(ledger_manifest["snapshot_created_at"])
     if ledger_created_at < float(bundle_manifest["snapshot_created_at"]):
         raise RuntimeError("independent recovery ledger is older than the selected full snapshot")
-    ledger_source = "separate"
+    return bundle_dir, ledger_dir, bundle_manifest, ledger_created_at, embedded_ledger_created_at
+
+
+def _verify_role_bundle(role: str, bundle_dir: Path, ledger_dir: Path, staging: Path,
+                        *, restore_live: bool) -> dict[str, Any]:
+    if role == "gateway":
+        return _verify_gateway_bundle(bundle_dir, ledger_dir, staging, restore_live=restore_live)
+    return _verify_central_bundle(bundle_dir, ledger_dir, staging, restore_live=restore_live)
+
+
+def _verify_recovery_action(role: str, staging: Path, bundle_dir: Path, ledger_dir: Path,
+                            bundle_manifest: dict[str, Any], ledger_created_at: float,
+                            embedded_ledger_created_at: float) -> dict[str, Any]:
+    result = _verify_role_bundle(role, bundle_dir, ledger_dir, staging, restore_live=False)
+    result.update({
+        "snapshot_created_at": bundle_manifest["snapshot_created_at"],
+        "ledger_created_at": ledger_created_at,
+        "ledger_source": "separate",
+        "embedded_ledger_created_at": embedded_ledger_created_at,
+    })
+    return result
+
+
+def _restore_recovery_action(role: str, staging: Path, bundle_dir: Path, ledger_dir: Path,
+                             bundle_manifest: dict[str, Any], ledger_created_at: float,
+                             confirm_service_stopped: bool) -> dict[str, Any]:
+    if not confirm_service_stopped or os.getpid() != 1:
+        raise RuntimeError("restore requires explicit stopped-service confirmation in a one-off PID 1 container")
+    result = _verify_role_bundle(role, bundle_dir, ledger_dir, staging, restore_live=True)
+    result.update({
+        "service_started": False,
+        "snapshot_created_at": bundle_manifest["snapshot_created_at"],
+        "ledger_created_at": ledger_created_at,
+        "ledger_source": "separate",
+    })
+    return result
+
+
+def run_worker(action: str, role: str, staging: Path, *, output: Path | None = None,
+               bundle: Path | None = None, ledger: Path | None = None,
+               confirm_service_stopped: bool = False) -> dict[str, Any]:
+    staging = staging.resolve()
+    if action in {"snapshot", "ledger"}:
+        if output is None:
+            raise RuntimeError("worker output path is required")
+        kind = "full" if action == "snapshot" else "ledger"
+        return _create_payload(role, kind, output, staging)
+    if bundle is None or ledger is None:
+        raise RuntimeError("worker verification and restore require a full bundle and a newer independent recovery ledger")
+    bundle_dir, ledger_dir, bundle_manifest, ledger_created_at, embedded_created_at = _load_recovery_inputs(
+        staging, bundle, ledger, role
+    )
     if action == "verify":
-        if role == "gateway":
-            result = _verify_gateway_bundle(bundle_dir, ledger_dir, staging, restore_live=False)
-        else:
-            result = _verify_central_bundle(bundle_dir, ledger_dir, staging, restore_live=False)
-        result["snapshot_created_at"] = bundle_manifest["snapshot_created_at"]
-        result["ledger_created_at"] = ledger_created_at
-        result["ledger_source"] = ledger_source
-        result["embedded_ledger_created_at"] = embedded_ledger_created_at
-        return result
+        return _verify_recovery_action(
+            role, staging, bundle_dir, ledger_dir, bundle_manifest,
+            ledger_created_at, embedded_created_at,
+        )
     if action == "restore":
-        if not confirm_service_stopped or os.getpid() != 1:
-            raise RuntimeError("restore requires explicit stopped-service confirmation in a one-off PID 1 container")
-        if role == "gateway":
-            result = _verify_gateway_bundle(bundle_dir, ledger_dir, staging, restore_live=True)
-        else:
-            result = _verify_central_bundle(bundle_dir, ledger_dir, staging, restore_live=True)
-        result["service_started"] = False
-        result["snapshot_created_at"] = bundle_manifest["snapshot_created_at"]
-        result["ledger_created_at"] = ledger_created_at
-        result["ledger_source"] = ledger_source
-        return result
+        return _restore_recovery_action(
+            role, staging, bundle_dir, ledger_dir, bundle_manifest,
+            ledger_created_at, confirm_service_stopped,
+        )
     raise RuntimeError("unsupported worker action")
 
 def main() -> None:
