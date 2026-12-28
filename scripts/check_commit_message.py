@@ -266,10 +266,16 @@ def validate(
         if expected_branch is None or not GATEWAY_BRANCH_RE.fullmatch(expected_branch):
             return ["expected branch must be a validated lowercase PR head ref"]
         expected = f"Merge branch 'main' into {expected_branch}"
-        if normalized == expected:
+        # git show --format=%B exposes the commit object's single canonical
+        # terminal newline. Accept exactly that newline, but reject extra blank
+        # lines and any change to the message content.
+        message_text = normalized[:-1] if normalized.endswith("\\n") else normalized
+        if message_text.endswith("\\n"):
+            return ["Gateway merge message must exactly match the approved main-into-PR-head format"]
+        if message_text == expected:
             return []
         legacy_refs = LEGACY_GATEWAY_MERGE_BRANCHES.get(expected_branch, frozenset())
-        legacy_match = re.fullmatch(r"Merge branch 'main' into ([a-z0-9][a-z0-9._/-]*)", normalized)
+        legacy_match = re.fullmatch(r"Merge branch 'main' into ([a-z0-9][a-z0-9._/-]*)", message_text)
         if legacy_match and legacy_match.group(1) in legacy_refs:
             return []
         return ["Gateway merge message must exactly match the approved main-into-PR-head format"]
