@@ -811,7 +811,8 @@
         "M4-DRIVER-CATALOG",
         "M4-DRIVER-CONFORMANCE",
         "M4-S12-GNSS-M10",
-        "M4-S6-WIZARD-SIM-ACTIVATION"
+        "M4-S6-WIZARD-SIM-ACTIVATION",
+        "M4-S4-BSP-NRF-DONGLE"
       ],
       "acceptance": [
         "test_bme680_identity_and_register_layout_match_pinned_datasheet",
