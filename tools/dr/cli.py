@@ -648,13 +648,18 @@ def _require_fresh_backup(
 
 
 def _restore_preflight(
-    args: argparse.Namespace, *, action: str, identity_error: str
+    args: argparse.Namespace, *, action: str, identity_error: str,
+    require_stopped_service: bool = False,
 ) -> tuple[dict[str, Any], Path, Path, Path]:
     config = _config(args)
     destination: Path = config["destination"]
     _require_offhost_mount(destination)
     if not config["identity"].is_file():
         raise RuntimeError(identity_error)
+    if require_stopped_service:
+        _, running = _container_info(config["container"])
+        if running:
+            raise RuntimeError("restore refused: stop the service container before recovery")
     backup_archive, backup_manifest, ledger_archive, _ = _latest_recovery_point(
         destination, config["role"],
         backup_days=config["backup_days"], ledger_seconds=config["ledger_seconds"],
@@ -696,10 +701,8 @@ def restore(args: argparse.Namespace) -> dict[str, Any]:
         args,
         action="restore",
         identity_error="HELMET_DR_AGE_IDENTITY is required for restore",
+        require_stopped_service=True,
     )
-    _, running = _container_info(config["container"])
-    if running:
-        raise RuntimeError("restore refused: stop the service container before recovery")
     result, duration = _run_recovery_worker(config, backup_archive, ledger_archive, action="restore")
     result["database_restore_pipeline_duration_seconds"] = round(duration, 3)
     result["service_started"] = False
