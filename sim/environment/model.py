@@ -79,7 +79,6 @@ class RawGasResistance:
         return self.gas_valid and self.heater_stable
 
 
-@dataclass(frozen=True)
 def _require_int(value: object, minimum: int, maximum: int, message: str) -> None:
     if type(value) is not int or not minimum <= value <= maximum:
         raise ValueError(message)
@@ -225,6 +224,7 @@ def _validate_driver_provenance(
         raise ValueError("fixture datasheet revision must match the pinned sensor source")
 
 
+@dataclass(frozen=True)
 class EnvironmentalSample:
     """Raw `helmet_hal::EnvironmentalSample` mirror; ADC counts remain uncompensated."""
 
