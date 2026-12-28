@@ -67,16 +67,17 @@ class OperationalMetricsTests(unittest.TestCase):
         self.registry.record_alert_feedback("live")
 
         exposition = self.registry.render()
-        for metric in (
-            "imenegar_ingest_events_total",
-            "imenegar_stage_latency_seconds_bucket",
-            "imenegar_devices",
-            "imenegar_outbox_depth",
-            "imenegar_schema_errors_total",
-            "imenegar_alert_feedback_total",
-        ):
+        metric_families = (
+            ("imenegar_ingest_events_total", "imenegar_ingest_events_total counter"),
+            ("imenegar_stage_latency_seconds_bucket", "imenegar_stage_latency_seconds histogram"),
+            ("imenegar_devices", "imenegar_devices gauge"),
+            ("imenegar_outbox_depth", "imenegar_outbox_depth gauge"),
+            ("imenegar_schema_errors_total", "imenegar_schema_errors_total counter"),
+            ("imenegar_alert_feedback_total", "imenegar_alert_feedback_total counter"),
+        )
+        for metric, family in metric_families:
             with self.subTest(metric=metric):
-                self.assertIn(f"# TYPE {metric}", exposition)
+                self.assertIn(f"# TYPE {family}", exposition)
                 self.assertIn(metric, exposition)
 
     def test_metric_labels_are_bounded_and_do_not_leak_identifiers(self) -> None:
