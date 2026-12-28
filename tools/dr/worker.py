@@ -461,7 +461,7 @@ def run_worker(action: str, role: str, staging: Path, *, output: Path | None = N
         ledger_dir = staging / "ledger-extracted"
         _safe_extract(ledger, ledger_dir)
         ledger_manifest = _load_payload(ledger_dir, role=role, kind="ledger")
-        ledger_created_at = float(ledger_manifest["created_at"])
+        ledger_created_at = float(ledger_manifest["snapshot_created_at"])
         if ledger_created_at < float(bundle_manifest["snapshot_created_at"]):
             raise RuntimeError("separate recovery ledger is older than the selected full snapshot")
         ledger_source = "separate"
