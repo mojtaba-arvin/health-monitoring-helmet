@@ -94,6 +94,20 @@ updated-dependencies:
 ...
 
 Signed-off-by: dependabot[bot] <support@github.com>""",
+            """chore(actions): bump subosito/flutter-action
+
+Bumps the actions-patch-minor group with 1 update: [subosito/flutter-action](https://github.com/subosito/flutter-action).
+
+---
+updated-dependencies:
+- dependency-name: subosito/flutter-action
+  dependency-version: 2.24.0
+  dependency-type: direct:production
+  update-type: version-update:semver-minor
+  dependency-group: actions-patch-minor
+...
+
+Signed-off-by: dependabot[bot] <support@github.com>""",
         )
         for message in samples:
             with self.subTest(subject=message.splitlines()[0]):
