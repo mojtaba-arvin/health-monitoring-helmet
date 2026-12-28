@@ -257,8 +257,11 @@ def _load_encrypted_manifest(path: Path, *, role: str, kind: str) -> dict[str, A
         or not isinstance(manifest.get("file"), str)
         or Path(manifest["file"]).name != manifest["file"]
         or type(manifest.get("created_at")) not in (int, float)
+        or not (manifest["created_at"] >= 0 and manifest["created_at"] < float("inf"))
         or type(manifest.get("encrypted_size_bytes")) is not int
+        or manifest["encrypted_size_bytes"] <= 0
         or not isinstance(manifest.get("encrypted_sha256"), str)
+        or len(manifest["encrypted_sha256"]) != 64
     ):
         raise RuntimeError("encrypted DR manifest schema is unsupported")
     archive = path.parent / manifest["file"]
@@ -273,6 +276,8 @@ def _load_encrypted_manifest(path: Path, *, role: str, kind: str) -> dict[str, A
 
 def _latest_full(destination: Path, role: str, backup_file: str | None = None) -> tuple[Path, dict[str, Any]]:
     if backup_file:
+        if Path(backup_file).name != backup_file:
+            raise RuntimeError("backup file must be a filename inside the configured destination")
         archive = destination / backup_file
         manifest_path = _manifest_path(archive)
         return archive, _load_encrypted_manifest(manifest_path, role=role, kind="full")
@@ -308,7 +313,11 @@ def _latest_ledger(destination: Path, role: str) -> tuple[Path, dict[str, Any]]:
     manifest = _load_encrypted_manifest(
         destination / pointer["manifest"], role=role, kind="ledger"
     )
-    if manifest["file"] != pointer["file"]:
+    if (
+        manifest["file"] != pointer["file"]
+        or manifest["encrypted_sha256"] != pointer.get("encrypted_sha256")
+        or float(manifest["created_at"]) != float(pointer.get("created_at", -1))
+    ):
         raise RuntimeError("latest recovery-ledger pointer does not match its manifest")
     return destination / pointer["file"], manifest
 
@@ -324,10 +333,19 @@ def _prune(destination: Path, role: str, *, backup_days: int, ledger_days: int) 
             latest_ledger = json.loads(pointer.read_text(encoding="utf-8")).get("file")
         except (OSError, json.JSONDecodeError):
             latest_ledger = None
+    latest_full = None
+    try:
+        _, latest_manifest = _latest_full(destination, role, None)
+        latest_full = latest_manifest.get("file")
+    except RuntimeError:
+        latest_full = None
     for manifest_path in destination.glob(role + "-full-*.tar.gz.age.manifest.json"):
         try:
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-            if now - float(manifest["created_at"]) > backup_days * 86400:
+            if (
+                manifest.get("file") != latest_full
+                and now - float(manifest["created_at"]) > backup_days * 86400
+            ):
                 (destination / manifest["file"]).unlink(missing_ok=True)
                 manifest_path.unlink(missing_ok=True)
                 removed_full += 1
@@ -352,7 +370,7 @@ def _config(args: argparse.Namespace) -> dict[str, Any]:
     values = {
         "role": args.role or os.environ.get("HELMET_DR_ROLE", "gateway"),
         "container": args.container or os.environ.get("HELMET_DR_CONTAINER_NAME", ""),
-        "destination": Path(args.destination or os.environ.get("HELMET_DR_DESTINATION", "")),
+        "destination_raw": args.destination or os.environ.get("HELMET_DR_DESTINATION", ""),
         "staging_root": Path(args.staging_root or os.environ.get("HELMET_DR_STAGING_ROOT", "/run/helmet-dr")),
         "recipient": args.recipient or os.environ.get("HELMET_DR_AGE_RECIPIENT", ""),
         "identity": Path(args.identity or os.environ.get("HELMET_DR_AGE_IDENTITY", "")),
@@ -367,8 +385,9 @@ def _config(args: argparse.Namespace) -> dict[str, Any]:
         raise RuntimeError("HELMET_DR_ROLE must be gateway or central")
     if not values["container"]:
         raise RuntimeError("HELMET_DR_CONTAINER_NAME is required")
-    if not str(values["destination"]):
+    if not values["destination_raw"]:
         raise RuntimeError("HELMET_DR_DESTINATION is required")
+    values["destination"] = Path(values.pop("destination_raw")).expanduser().resolve()
     if values["backup_days"] <= 0 or values["ledger_days"] <= 0:
         raise RuntimeError("DR retention periods must be positive")
     if values["ledger_days"] < 90:
@@ -521,6 +540,13 @@ def restore(args: argparse.Namespace) -> dict[str, Any]:
         result["rto_candidate_seconds"] = config["rto_seconds"]
         result["rto_candidate_met"] = result["restore_duration_seconds"] <= config["rto_seconds"]
         result["service_started"] = False
+        result["snapshot_created_at"] = backup_manifest["created_at"]
+        result["ledger_created_at"] = ledger_manifest["created_at"]
+        report_path = destination / (
+            config["role"] + "-restore-result-" + _utc_stamp() + ".json"
+        )
+        _write_json(report_path, result)
+        result["report_path"] = str(report_path)
         return result
     finally:
         shutil.rmtree(stage, ignore_errors=True)
