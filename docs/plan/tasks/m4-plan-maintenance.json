@@ -468,7 +468,8 @@
         "tests/test_task_graph.py"
       ],
       "depends_on": [
-        "M0-MERGE"
+        "M0-MERGE",
+        "M0-PLAN"
       ],
       "acceptance": [
         "Existing maintainer PR admission and linked-task-Issue requirements remain unchanged.",
