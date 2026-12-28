@@ -146,11 +146,29 @@ sudo journalctl -u helmet-dr-backup.service -u helmet-dr-ledger.service -u helme
 
 ## 6. Recovery runbook
 
+### Detection
+
+- Alert when the `health` command exits non-zero, a service health check fails, the off-host mount is unavailable, or backup/ledger freshness exceeds its candidate.
+- Declare the affected role (Gateway, Central, or both), record the incident start time, and preserve the failed host/volume where possible.
+- A successful scratch drill is not evidence that production service-to-healthy RTO has been met.
+
+### Recovery-point decision
+
+- Use the newest full snapshot for which a fresh independent recovery ledger was captured after the database snapshot.
+- If the newest full snapshot is newer than the latest independent ledger, select the previous full snapshot within retention. Do not substitute the embedded baseline ledger for post-snapshot deletion/replay state.
+- If no safe snapshot/ledger pair exists within retention, fail closed and keep the service stopped.
+
+### Validation and return to service
+
+- Keep the service stopped until schema, SQLite integrity, foreign-key, tombstone, replay-watermark, and read-back checks pass.
+- After starting the service, verify the health endpoint, mTLS identity, Gateway/Central reconnect, outbox drain, and audit/deletion invariants.
+- Record production restore-to-healthy duration from incident declaration through successful health and reconnect; do not report scratch restore duration as production RTO.
+
 ### Gateway host or volume loss
 
 1. Declare the Gateway service unavailable and stop the service container. Preserve the failed host/volume for forensic analysis where possible.
 2. On the replacement or recovered host, mount the off-host backup destination and provision the same Gateway image and the existing Gateway/Central identity bundle separately.
-3. Confirm that the latest full backup manifest and encrypted checksum verify. The restore command prefers an independent Gateway recovery ledger captured after the snapshot; if it is older or absent, the checksum-verified ledger embedded in the full snapshot is used.
+3. Confirm that the full backup manifest and encrypted checksum verify. The CLI selects the newest Gateway full snapshot with a fresh independent recovery ledger captured after it; if the newest snapshot is newer than the ledger, it selects the previous full snapshot within retention. The embedded baseline ledger is verified but is not a substitute for post-snapshot deletion/replay state.
 4. Run `tools/dr/cli.py restore` with `HELMET_DR_ROLE=gateway` and the stopped service container name. The worker restores the verified volume archive, then merges the selected Gateway ledger and any Central ledger present in that volume.
 5. Keep the service stopped until the restore result reports successful schema, SQLite integrity, foreign-key, tombstone, replay-watermark, and read-back checks.
 6. Start the Gateway service. Confirm health and that pending outbox deliveries replay idempotently to Central. Check audit/deletion invariants before returning the service to normal operation.
