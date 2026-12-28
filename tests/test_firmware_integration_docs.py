@@ -20,6 +20,9 @@ class FirmwareIntegrationDocsTests(unittest.TestCase):
         cls.sensor = SENSOR_GUIDE.read_text(encoding="utf-8")
         cls.catalog = BOARD_CATALOG.read_text(encoding="utf-8")
         cls.matrix_source = (ROOT / "tools" / "firmware_matrix.py").read_text(encoding="utf-8")
+        cls.build_matrix = json.loads(
+            (ROOT / "firmware" / "build-matrix.yaml").read_text(encoding="utf-8")
+        )
         cls.workflow = (ROOT / ".github" / "workflows" / "firmware-matrix.yml").read_text(
             encoding="utf-8"
         )
@@ -39,7 +42,8 @@ class FirmwareIntegrationDocsTests(unittest.TestCase):
         )
         for profile_id in profile_ids:
             with self.subTest(profile_id=profile_id):
-                self.assertIn(f'"profile_id": "{profile_id}"', self.matrix_source)
+                configured_ids = {item["profile_id"] for item in self.build_matrix["profiles"]}
+                self.assertIn(profile_id, configured_ids)
                 self.assertIn(profile_id, self.catalog)
                 self.assertIn(profile_id, self.board)
 
@@ -51,8 +55,9 @@ class FirmwareIntegrationDocsTests(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertIn(command, self.board)
 
-        self.assertIn('"target_triple": "thumbv7em-none-eabihf"', self.matrix_source)
-        self.assertIn('"target_triple": "thumbv8m.main-none-eabihf"', self.matrix_source)
+        target_triples = {item["target_triple"] for item in self.build_matrix["profiles"]}
+        self.assertIn("thumbv7em-none-eabihf", target_triples)
+        self.assertIn("thumbv8m.main-none-eabihf", target_triples)
         self.assertIn("firmware-matrix", self.workflow)
         self.assertIn("tools/firmware_matrix.py", self.workflow)
         self.assertIn('test "$SOURCE_SHA" = "$EXPECTED_SHA"', self.workflow)
