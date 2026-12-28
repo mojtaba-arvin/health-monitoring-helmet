@@ -44,14 +44,15 @@ def _is_git_ancestor(candidate_sha: str, descendant_sha: str) -> bool:
     return result.returncode == 0
 
 
-def _current_main_sha() -> str | None:
-    """Fetch complete live main history and return its verified SHA."""
+def _current_main_sha(cwd: str | Path | None = None) -> str | None:
+    """Fetch and verify the live main SHA, replacing any stale local tracking ref."""
     try:
         shallow = subprocess.run(
             ["git", "rev-parse", "--is-shallow-repository"],
             capture_output=True,
             text=True,
             check=False,
+            cwd=cwd,
         )
         if shallow.returncode != 0:
             return None
@@ -60,7 +61,7 @@ def _current_main_sha() -> str | None:
             "fetch",
             "--no-tags",
             "origin",
-            "refs/heads/main:refs/remotes/origin/main",
+            "+refs/heads/main:refs/remotes/origin/main",
         ]
         if shallow.stdout.strip() == "true":
             fetch_args.insert(2, "--unshallow")
@@ -69,6 +70,7 @@ def _current_main_sha() -> str | None:
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             check=False,
+            cwd=cwd,
         )
         if fetch.returncode != 0:
             return None
@@ -77,13 +79,30 @@ def _current_main_sha() -> str | None:
             capture_output=True,
             text=True,
             check=False,
+            cwd=cwd,
+        )
+        remote = subprocess.run(
+            ["git", "ls-remote", "--heads", "origin", "refs/heads/main"],
+            capture_output=True,
+            text=True,
+            check=False,
+            cwd=cwd,
         )
     except OSError:
         return None
-    if result.returncode != 0:
+    if result.returncode != 0 or remote.returncode != 0:
         return None
     sha = result.stdout.strip()
-    return sha if re.fullmatch(r"[0-9a-f]{40}", sha) else None
+    remote_rows = [line.split() for line in remote.stdout.splitlines() if line.strip()]
+    if (
+        not re.fullmatch(r"[0-9a-f]{40}", sha)
+        or len(remote_rows) != 1
+        or len(remote_rows[0]) < 2
+        or remote_rows[0][1] != "refs/heads/main"
+        or remote_rows[0][0] != sha
+    ):
+        return None
+    return sha
 
 def gateway_merge_failure_reason(
     author_email: str,
@@ -376,6 +395,8 @@ def main() -> int:
         if main_sha is None:
             print("ERROR: unable to resolve current main SHA", file=sys.stderr)
             return 1
+        print(f"INFO: captured_pr_base_sha={args.base_sha}")
+        print(f"INFO: validated_main_snapshot_sha={main_sha}")
         reason = gateway_merge_failure_reason(
             args.author_email,
             parent_shas,
