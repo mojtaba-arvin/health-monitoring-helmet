@@ -453,6 +453,8 @@ class IncidentManager:
             "version": row["version"], "created_at": row["created_at"],
             "updated_at": row["updated_at"], "history": history,
             "location": history[0].get("location") if history else None,
+            "source_class": history[0].get("source_class") if history else None,
+            "human_data": history[0].get("human_data") if history else None,
         }
 
     def create_incident(self, token: str, payload: dict[str, Any]) -> dict[str, Any]:
@@ -502,7 +504,8 @@ class IncidentManager:
                 raise IncidentError("location source is unsupported")
         history = [{"version": 1, "action": "created", "actor_role": "operator",
                     "actor_subject_id": actor_subject_id, "reason": payload["reason"],
-                    "at": now, "location": location}]
+                    "at": now, "location": location,
+                    "source_class": payload["source_class"], "human_data": payload["human_data"]}]
         try:
             with closing(self._connect()) as db:
                 db.execute("BEGIN IMMEDIATE")
@@ -555,14 +558,15 @@ class IncidentManager:
             "tenant_id": tenant_id, "site_id": site_id,
             "device_id": event["device_id"], "source_event_id": event["event_id"],
             "category": category, "severity": severity,
-            "reason": f"Gateway event {event['event_id']}: state={state}; fault={fault_code or 'none'}",
+            "reason": f"SIMULATED · Gateway event {event['event_id']}: state={state}; fault={fault_code or 'none'}",
             "source_class": "synthetic", "human_data": False,
         }
         now = float(self._clock())
         incident_id = str(uuid.uuid4())
         history = [{"version": 1, "action": "created", "actor_role": "system",
                     "actor_subject_id": "system", "reason": payload["reason"],
-                    "at": now, "location": None}]
+                    "at": now, "location": None,
+                    "source_class": payload["source_class"], "human_data": payload["human_data"]}]
         try:
             with closing(self._connect()) as db:
                 db.execute("BEGIN IMMEDIATE")
