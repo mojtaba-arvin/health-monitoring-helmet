@@ -1003,7 +1003,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S4-EXAMPLE-FULL-SIM",
             "M4-S5-DASHBOARD-MAP",
             "M4-S5-FUSION",
-            "M4-S7-FULL-E2E",
             "M4-S8-BENCH",
             "M4-S9-DEBUG-PANEL",
             "M4-S9-EMPTY-ONBOARDING",
@@ -1027,6 +1026,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S10-WORKER-APP": 1251,
             "M4-S10-BLE-PAIRING": 1428,
             "M4-S7-SIM-GATEWAY-CLIENT": 946,
+            "M4-S7-FULL-E2E": 1481,
             "M4-S4-BSP-RP2040": 1362,
             "M4-S4-BSP-STM32H753": 1364,
             "M4-S4-BSP-ESP32S3": 1411,
@@ -1425,7 +1425,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
-        for issue_number in (890, 910, 911, 913, 917, 918, 937, 943, 961, 962, 963, 974, 975, 976, 1011, 1039, 1055, 1099, 1167, 1183, 1195, 1197, 1198, 1199, 1200):
+        for issue_number in (890, 910, 911, 913, 917, 918, 937, 943, 950, 961, 962, 963, 974, 975, 976, 1011, 1039, 1055, 1099, 1167, 1183, 1195, 1197, 1198, 1199, 1200):
             with self.subTest(issue=issue_number):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
 
@@ -1433,11 +1433,29 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
-        expected = {890: 1115, 910: 1134, 911: 1132, 912: 1151, 917: 1193, 918: 1213, 937: 937, 943: 1211, 974: 1066, 975: 1102, 976: 1177, 1011: 1430, 1039: 1157, 1099: 1216, 1167: 1170, 1183: 1194, 1195: 1208, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204}
+        expected = {890: 1115, 910: 1134, 911: 1132, 950: 1481, 912: 1151, 917: 1193, 918: 1213, 937: 937, 943: 1211, 974: 1066, 975: 1102, 976: 1177, 1011: 1430, 1039: 1157, 1099: 1216, 1167: 1170, 1183: 1194, 1195: 1208, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204}
         for issue_number, pr_number in expected.items():
             with self.subTest(issue=issue_number):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
                 self.assertEqual(tasks[issue_number]["completed_by_pr"], pr_number)
+
+    def test_simulated_worker_e2e_task_records_verified_completion_provenance(self):
+        plan = load_plan(Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml")
+        task = next(item for item in plan["tasks"] if item["issue"] == 950)
+        self.assertEqual(task["status"], "verified")
+        self.assertEqual(task["execution_readiness"], "COMPLETE")
+        self.assertFalse(task["agent_executable"])
+        self.assertEqual(task["completed_by_pr"], 1481)
+        self.assertEqual(
+            task["completed_by_sha"],
+            "c06ef35346a6409d499608939b4e4e1f8e4c5ce9",
+        )
+        self.assertIn(
+            "test_full_flow_runs_with_local_service_composition_and_no_hardware_or_external_services",
+            task["acceptance"],
+        )
+        self.assertIn("ci-responder-e2e #52227239016", task["next_action"])
+        self.assertIn("T1 #52227239017", task["next_action"])
 
     def test_requirement_traceability_task_records_verified_completion_provenance(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
