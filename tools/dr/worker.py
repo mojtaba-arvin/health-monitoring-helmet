@@ -44,7 +44,7 @@ def _write_json(path: Path, payload: dict[str, Any]) -> None:
 
 
 def _write_bundle(payload_dir: Path, output: Path, *, role: str, kind: str,
-                  schema_versions: dict[str, int]) -> dict[str, Any]:
+                  schema_versions: dict[str, int], snapshot_created_at: float) -> dict[str, Any]:
     files: dict[str, dict[str, Any]] = {}
     for item in sorted(payload_dir.iterdir()):
         if item.name == "manifest.json":
@@ -57,6 +57,7 @@ def _write_bundle(payload_dir: Path, output: Path, *, role: str, kind: str,
         "role": role,
         "kind": kind,
         "created_at": time.time(),
+        "snapshot_created_at": snapshot_created_at,
         "files": files,
         "database_schema_versions": schema_versions,
         "rpo_candidate_seconds": RPO_CANDIDATE_SECONDS,
@@ -127,6 +128,10 @@ def _load_payload(directory: Path, *, role: str, kind: str) -> dict[str, Any]:
         or not math.isfinite(float(manifest["created_at"]))
         or manifest["created_at"] < 0
         or manifest["created_at"] > time.time() + 300
+        or type(manifest.get("snapshot_created_at")) not in (int, float)
+        or not math.isfinite(float(manifest["snapshot_created_at"]))
+        or manifest["snapshot_created_at"] < 0
+        or manifest["snapshot_created_at"] > manifest["created_at"]
         or not isinstance(manifest.get("database_schema_versions"), dict)
         or manifest.get("contains_private_keys") is not False
         or manifest.get("contains_runtime_secrets") is not False
@@ -240,6 +245,7 @@ def _create_payload(role: str, kind: str, output: Path, staging: Path) -> dict[s
     payload.mkdir(parents=True, mode=0o700)
     data_root = Path(os.environ.get("HELMET_DATA_DIR", "/data")).resolve()
     schema_versions: dict[str, int] = {}
+    snapshot_created_at = time.time()
     if role == "gateway":
         from container import volume
         from gateway.data_lifecycle import export_recovery_ledger_from_path
@@ -259,6 +265,7 @@ def _create_payload(role: str, kind: str, output: Path, staging: Path) -> dict[s
                     raise RuntimeError("Gateway volume archive manifest is missing")
                 inner_manifest = json.load(manifest_file)
             schema_versions = dict(inner_manifest.get("database_schema_versions", {}))
+            snapshot_created_at = time.time()
         export_recovery_ledger_from_path(
             data_root / "gateway.sqlite3", payload / "gateway-recovery-ledger.json"
         )
@@ -283,10 +290,14 @@ def _create_payload(role: str, kind: str, output: Path, staging: Path) -> dict[s
                 schema_versions["central.sqlite3"] = int(connection.execute("PRAGMA user_version").fetchone()[0])
             finally:
                 connection.close()
+            snapshot_created_at = time.time()
         export_recovery_state_from_path(
             central_db, payload / "central-recovery-state.json"
         )
-    manifest = _write_bundle(payload, output, role=role, kind=kind, schema_versions=schema_versions)
+    manifest = _write_bundle(
+        payload, output, role=role, kind=kind,
+        schema_versions=schema_versions, snapshot_created_at=snapshot_created_at,
+    )
     shutil.rmtree(payload, ignore_errors=True)
     return manifest
 
