@@ -158,6 +158,8 @@ def _copy_sqlite(source_path: Path, destination_path: Path) -> None:
     destination_path.parent.mkdir(parents=True, exist_ok=True)
     if destination_path.exists() or destination_path.resolve() == source_path:
         raise RuntimeError("SQLite restore destination must be a new file")
+    descriptor = os.open(destination_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    os.close(descriptor)
     source = None
     target = None
     try:
@@ -171,6 +173,7 @@ def _copy_sqlite(source_path: Path, destination_path: Path) -> None:
         target.execute("PRAGMA journal_mode=DELETE")
         target.close()
         target = None
+        os.chmod(destination_path, 0o600)
         source.close()
         source = None
     except Exception:
