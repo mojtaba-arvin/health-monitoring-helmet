@@ -1,6 +1,8 @@
 import importlib.util
 from pathlib import Path
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 def load(name, path):
     spec = importlib.util.spec_from_file_location(name, ROOT / path)
@@ -83,63 +85,129 @@ class CommitMessageTests(unittest.TestCase):
         )
 
     def test_gateway_merge_metadata_requires_exact_bot_and_two_parents(self):
+        main_sha = "b" * 40
+        ancestry = lambda ancestor, descendant: ancestor == descendant
         self.assertTrue(
             commit.is_gateway_merge_commit(
                 commit.GATEWAY_BOT_EMAIL,
-                ["a" * 40, "b" * 40],
-                "b" * 40,
+                ["a" * 40, main_sha],
+                main_sha,
+                main_sha=main_sha,
+                is_ancestor=ancestry,
             )
         )
         self.assertFalse(
             commit.is_gateway_merge_commit(
                 "human@example.com",
-                ["a" * 40, "b" * 40],
-                "b" * 40,
+                ["a" * 40, main_sha],
+                main_sha,
+                main_sha=main_sha,
+                is_ancestor=ancestry,
             )
-        )
-        self.assertFalse(
-            commit.is_gateway_merge_commit(commit.GATEWAY_BOT_EMAIL, ["a" * 40], "a" * 40)
         )
         self.assertFalse(
             commit.is_gateway_merge_commit(
                 commit.GATEWAY_BOT_EMAIL,
-                ["a" * 40, "b" * 40, "c" * 40],
-                "b" * 40,
+                ["a" * 40],
+                main_sha,
+                main_sha=main_sha,
+                is_ancestor=ancestry,
+            )
+        )
+        self.assertFalse(
+            commit.is_gateway_merge_commit(
+                commit.GATEWAY_BOT_EMAIL,
+                ["a" * 40, main_sha, "c" * 40],
+                main_sha,
+                main_sha=main_sha,
+                is_ancestor=ancestry,
             )
         )
 
-    def test_gateway_merge_requires_current_base_or_historical_main_ancestor(self):
-        self.assertFalse(
+    def test_gateway_merge_requires_second_parent_on_current_main_history(self):
+        base_sha = "a" * 40
+        historical_main = "b" * 40
+        main_sha = "c" * 40
+        feature_sha = "d" * 40
+        main_ancestry = {
+            (base_sha, main_sha),
+            (historical_main, main_sha),
+            (main_sha, main_sha),
+        }
+        is_ancestor = lambda ancestor, descendant: (ancestor, descendant) in main_ancestry
+
+        self.assertTrue(
             commit.is_gateway_merge_commit(
                 commit.GATEWAY_BOT_EMAIL,
-                ["a" * 40, "b" * 40],
-                "c" * 40,
+                ["e" * 40, main_sha],
+                base_sha,
+                main_sha=main_sha,
+                is_ancestor=is_ancestor,
             )
         )
         self.assertTrue(
             commit.is_gateway_merge_commit(
                 commit.GATEWAY_BOT_EMAIL,
-                ["a" * 40, "b" * 40],
-                "c" * 40,
-                is_ancestor=lambda ancestor, descendant: ancestor == "b" * 40 and descendant == "c" * 40,
+                ["e" * 40, historical_main],
+                base_sha,
+                main_sha=main_sha,
+                is_ancestor=is_ancestor,
             )
         )
         self.assertFalse(
             commit.is_gateway_merge_commit(
                 commit.GATEWAY_BOT_EMAIL,
-                ["a" * 40, "b" * 40],
-                "c" * 40,
-                is_ancestor=lambda _ancestor, _descendant: False,
+                ["e" * 40, feature_sha],
+                base_sha,
+                main_sha=main_sha,
+                is_ancestor=is_ancestor,
+            )
+        )
+        self.assertFalse(
+            commit.is_gateway_merge_commit(
+                commit.GATEWAY_BOT_EMAIL,
+                ["e" * 40, main_sha],
+                feature_sha,
+                main_sha=main_sha,
+                is_ancestor=is_ancestor,
             )
         )
 
+    def test_current_main_sha_fetches_and_verifies_remote_ref(self):
+        main_sha = "f" * 40
+        with patch.object(commit.subprocess, "run") as run:
+            run.side_effect = [
+                SimpleNamespace(returncode=0, stdout="", stderr=""),
+                SimpleNamespace(returncode=0, stdout=main_sha + "\n", stderr=""),
+            ]
+            self.assertEqual(commit._current_main_sha(), main_sha)
+        self.assertEqual(
+            run.call_args_list[0].args[0],
+            ["git", "fetch", "--no-tags", "origin", "refs/heads/main:refs/remotes/origin/main"],
+        )
+        self.assertEqual(
+            run.call_args_list[1].args[0],
+            ["git", "rev-parse", "--verify", "refs/remotes/origin/main"],
+        )
+
+    def test_current_main_sha_fails_closed_when_fetch_fails(self):
+        with patch.object(
+            commit.subprocess,
+            "run",
+            return_value=SimpleNamespace(returncode=128, stdout="", stderr="fetch failed"),
+        ):
+            self.assertIsNone(commit._current_main_sha())
+
     def test_gateway_merge_requires_main_parent_in_second_position(self):
+        base_sha = "c" * 40
+        main_sha = "c" * 40
         self.assertFalse(
             commit.is_gateway_merge_commit(
                 commit.GATEWAY_BOT_EMAIL,
-                ["b" * 40, "a" * 40],
-                "c" * 40,
-                is_ancestor=lambda ancestor, descendant: ancestor == "b" * 40 and descendant == "c" * 40,
+                [main_sha, "a" * 40],
+                base_sha,
+                main_sha=main_sha,
+                is_ancestor=lambda ancestor, descendant: ancestor == descendant,
             )
         )
 
