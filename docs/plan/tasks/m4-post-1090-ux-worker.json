@@ -147,13 +147,17 @@
       "tier": "T1",
       "paths": [
         "crates/helmet-location/src/fusion.rs",
-        "tests/test_location_fusion.py"
+        "tests/test_location_fusion.py",
+        "crates/helmet-location/src/lib.rs"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-S5-LOCATION-CONTRACT",
         "M4-S5-SELECTOR",
-        "M4-SIM-SIGNAL-MODELS"
+        "M4-SIM-SIGNAL-MODELS",
+        "M4-S5-UWB-SIM",
+        "M4-S5-BLE-WIFI-SIM",
+        "M4-S5-LOCATION-CONST-CLEANUP"
       ],
       "acceptance": [
         "test_fusion_replays_for_same_inputs_and_seed",
@@ -167,7 +171,7 @@
       "research": false,
       "parallel_group": "E",
       "issue": 941,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Implement deterministic location smoothing and GNSS-loss dead reckoning using location estimates and IMU samples, with uncertainty growth and a hard stop when configured confidence/time bounds expire.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -175,7 +179,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the declared typed provider, simulator, selector, fusion, or Dashboard slice with reproducible tests",
+      "next_action": "Run exact-head T1 and all path-applicable checks on the replacement PR; after merge verify Main Guard and record the final merge evidence.",
       "external_prerequisites": [],
       "parent_issue": 900
     },
