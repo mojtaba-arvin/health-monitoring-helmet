@@ -257,7 +257,7 @@ pub const BUILTIN_DRIVER_CATALOG: &[DriverManifest] = &[
         source_redistribution_allowed: true,
         firmware_redistribution_allowed: true,
         dependencies: &[],
-        conformance: DriverConformance::HostTested,
+        conformance: DriverConformance::InterfaceContract,
         known_limitations: &[
             "BME680 low-gas variant only (chip ID 0x61, variant ID 0x00); BME688/high-gas variants are rejected.",
             "Samples preserve raw ADC channels and all 42 factory calibration bytes; no compensated values or gas calibration accuracy is claimed.",
