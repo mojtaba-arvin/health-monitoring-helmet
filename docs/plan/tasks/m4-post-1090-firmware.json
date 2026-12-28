@@ -81,7 +81,8 @@
         "M4-S4-BSP-RP2040",
         "M4-S4-BSP-STM32H753",
         "M4-S4-BSP-STM32WL55",
-        "M4-SIGNED-RELEASE-CI"
+        "M4-SIGNED-RELEASE-CI",
+        "M4-S5-LOCATION-CONST-CLEANUP"
       ],
       "acceptance": [
         "test_firmware_matrix_covers_every_supported_proposal_board",
