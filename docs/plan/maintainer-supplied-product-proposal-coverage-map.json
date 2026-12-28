@@ -1225,9 +1225,10 @@
       "plan_status": "planned",
       "readiness": "READY",
       "dependencies": [
-        "M4-ENTRY",
-        "M4-DATA-LIFECYCLE",
         "M4-CENTRAL-SERVICE",
+        "M4-DATA-LIFECYCLE",
+        "M4-ENTRY",
+        "M4-PULL-AND-RUN",
         "M4-S11-RESILIENCE"
       ],
       "work_class": "CORE_IMPLEMENTATION",
