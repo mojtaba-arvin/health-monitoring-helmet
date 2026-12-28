@@ -18,10 +18,6 @@ from typing import Any
 
 RPO_CANDIDATE_SECONDS = 1200
 SCRATCH_RESTORE_CANDIDATE_SECONDS = 3600
-CENTRAL_REQUIRED_IDENTITY_FILES = (
-    "secrets/ca.crt", "secrets/central-server.crt", "secrets/central-server.key",
-    "secrets/central-operator-token", "secrets/central-responder-token",
-)
 
 
 def _sha256(path: Path) -> str:
@@ -372,13 +368,6 @@ def _verify_central_bundle(bundle_dir: Path, ledger_dir: Path, staging: Path, *,
 
     data_root = Path(os.environ.get("HELMET_DATA_DIR", "/data")).resolve()
     live_db = Path(os.environ.get("CENTRAL_DB_PATH", str(data_root / "central.sqlite3"))).resolve()
-    if restore_live:
-        missing_identity = [
-            relative for relative in CENTRAL_REQUIRED_IDENTITY_FILES
-            if not (data_root / relative).is_file()
-        ]
-        if missing_identity:
-            raise RuntimeError("Central restore requires its separately provisioned original identity bundle")
     scratch = staging / "scratch-central.sqlite3"
     target = scratch
     if target.exists():
