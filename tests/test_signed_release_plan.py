@@ -23,14 +23,21 @@ class SignedReleasePlanTests(unittest.TestCase):
         self.assertEqual(task["completed_by_pr"], 1418)
         self.assertEqual(task["completed_by_sha"], MERGE_SHA)
 
-    def test_workflow_integration_is_a_distinct_agent_executable_task(self):
+    def test_workflow_integration_records_verified_completion_provenance(self):
         task = self.tasks["M4-SIGNED-RELEASE-CI"]
         self.assertEqual(task["issue"], 1419)
-        self.assertEqual(task["status"], "planned")
-        self.assertTrue(task["agent_executable"])
-        self.assertEqual(task["execution_readiness"], "READY")
+        self.assertEqual(task["status"], "verified")
+        self.assertFalse(task["agent_executable"])
+        self.assertEqual(task["execution_readiness"], "COMPLETE")
         self.assertFalse(task["human_gate"])
         self.assertFalse(task["mandatory_gate"])
+        self.assertEqual(task["completed_by_pr"], 1422)
+        self.assertEqual(
+            task["completed_by_sha"],
+            "8188a64192bf740d46f88f147d5a6f5baa28758",
+        )
+        self.assertIn("PR #1468", task["next_action"])
+        self.assertIn("52172424044", task["next_action"])
         self.assertIn(".github/workflows/product-release.yml", task["paths"])
         self.assertIn(".github/workflows/firmware-matrix.yml", task["paths"])
         self.assertIn("M4-FND-SIGNED-RELEASES", task["depends_on"])

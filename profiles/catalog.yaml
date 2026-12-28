@@ -44,14 +44,14 @@
       "id": "hardware-sim-plan",
       "kind": "repository_document",
       "path": "docs/plan/tasks/m4-post-1090-hardware-sim.json",
-      "git_blob_sha": "91d09ca81df4ecd2dcf90b9a38bf2e9a56a54386",
+      "git_blob_sha": "91516f4e0ababaa8024f8fc7891e722eb3ba76c0",
       "purpose": "Planned GNSS, UWB, LoRa, LTE, MPU6050, BME680, and KiCad reference-design acceptance gates."
     },
     {
       "id": "requirements-plan",
       "kind": "repository_document",
       "path": "docs/plan/tasks/m4-requirements.json",
-      "git_blob_sha": "a5160467b105d0f0324cb94b7085187ac1b0748f",
+      "git_blob_sha": "e31383f3c1bfb9e637beedcad86059b0f0dd8c9a",
       "purpose": "M4 task ownership, dependencies and catalog scope."
     },
     {
