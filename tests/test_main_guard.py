@@ -157,6 +157,24 @@ class MainGuardTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("has no Issue reference", result.stderr)
 
+    def test_accepts_dependabot_dependency_pr_without_issue_reference(self) -> None:
+        pr = self.valid_pr()
+        pr[0]["body"] = "Bump a pinned dependency."
+        pr[0]["user"] = {"login": "dependabot[bot]"}
+        pr[0]["labels"] = [{"name": "dependencies"}]
+        result = self.run_guard(pr)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("validated Dependabot dependency updates", result.stdout)
+
+    def test_rejects_dependabot_pr_without_dependencies_label(self) -> None:
+        pr = self.valid_pr()
+        pr[0]["body"] = "Bump a pinned dependency."
+        pr[0]["user"] = {"login": "dependabot[bot]"}
+        pr[0]["labels"] = [{"name": "github_actions"}]
+        result = self.run_guard(pr)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("has no Issue reference", result.stderr)
+
     def test_accepts_github_appended_pull_request_number_suffix(self) -> None:
         """GitHub may append the PR number to a valid squash-merge title."""
         self.git("commit", "--allow-empty", "--quiet", "-m", "ci(guard): validate merge title (#223)")
