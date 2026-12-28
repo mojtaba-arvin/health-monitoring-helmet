@@ -1,4 +1,6 @@
 import importlib.util
+import subprocess
+import tempfile
 from pathlib import Path
 import unittest
 from types import SimpleNamespace
@@ -317,6 +319,7 @@ Signed-off-by: dependabot[bot] <support@github.com>"""
                 SimpleNamespace(returncode=0, stdout="false\n", stderr=""),
                 SimpleNamespace(returncode=0, stdout="", stderr=""),
                 SimpleNamespace(returncode=0, stdout=main_sha + "\n", stderr=""),
+                SimpleNamespace(returncode=0, stdout=main_sha + "\trefs/heads/main\n", stderr=""),
             ]
             self.assertEqual(commit._current_main_sha(), main_sha)
         self.assertEqual(
@@ -325,11 +328,15 @@ Signed-off-by: dependabot[bot] <support@github.com>"""
         )
         self.assertEqual(
             run.call_args_list[1].args[0],
-            ["git", "fetch", "--no-tags", "origin", "refs/heads/main:refs/remotes/origin/main"],
+            ["git", "fetch", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main"],
         )
         self.assertEqual(
             run.call_args_list[2].args[0],
             ["git", "rev-parse", "--verify", "refs/remotes/origin/main"],
+        )
+        self.assertEqual(
+            run.call_args_list[3].args[0],
+            ["git", "ls-remote", "--heads", "origin", "refs/heads/main"],
         )
 
     def test_current_main_sha_fails_closed_when_fetch_fails(self):
@@ -339,6 +346,80 @@ Signed-off-by: dependabot[bot] <support@github.com>"""
             return_value=SimpleNamespace(returncode=128, stdout="", stderr="fetch failed"),
         ):
             self.assertIsNone(commit._current_main_sha())
+
+    def test_current_main_sha_unshallows_and_forces_remote_ref(self):
+        main_sha = "f" * 40
+        with patch.object(commit.subprocess, "run") as run:
+            run.side_effect = [
+                SimpleNamespace(returncode=0, stdout="true\n", stderr=""),
+                SimpleNamespace(returncode=0, stdout="", stderr=""),
+                SimpleNamespace(returncode=0, stdout=main_sha + "\n", stderr=""),
+                SimpleNamespace(returncode=0, stdout=main_sha + "\trefs/heads/main\n", stderr=""),
+            ]
+            self.assertEqual(commit._current_main_sha(), main_sha)
+        self.assertEqual(
+            run.call_args_list[1].args[0],
+            ["git", "fetch", "--unshallow", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main"],
+        )
+
+    def test_current_main_sha_rejects_mismatched_live_remote_ref(self):
+        local_sha = "f" * 40
+        remote_sha = "e" * 40
+        with patch.object(commit.subprocess, "run") as run:
+            run.side_effect = [
+                SimpleNamespace(returncode=0, stdout="false\n", stderr=""),
+                SimpleNamespace(returncode=0, stdout="", stderr=""),
+                SimpleNamespace(returncode=0, stdout=local_sha + "\n", stderr=""),
+                SimpleNamespace(returncode=0, stdout=remote_sha + "\trefs/heads/main\n", stderr=""),
+            ]
+            self.assertIsNone(commit._current_main_sha())
+
+    def test_current_main_sha_refreshes_diverged_remote_tracking_ref(self):
+        def git(*args, cwd=None):
+            result = subprocess.run(
+                ["git", *args],
+                cwd=cwd,
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            return result.stdout.strip()
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            remote = root / "remote.git"
+            writer = root / "writer"
+            local = root / "local"
+            git("init", "--bare", "--initial-branch=main", str(remote))
+            git("init", "--initial-branch=main", str(writer))
+            git("config", "user.name", "CI test", cwd=writer)
+            git("config", "user.email", "ci-test@example.com", cwd=writer)
+            (writer / "base.txt").write_text("base\n", encoding="utf-8")
+            git("add", "base.txt", cwd=writer)
+            git("commit", "-m", "base", cwd=writer)
+            git("remote", "add", "origin", str(remote), cwd=writer)
+            git("push", "-u", "origin", "main", cwd=writer)
+            git("clone", str(remote), str(local))
+            git("config", "user.name", "CI test", cwd=local)
+            git("config", "user.email", "ci-test@example.com", cwd=local)
+            (local / "local-only.txt").write_text("stale local ref\n", encoding="utf-8")
+            git("add", "local-only.txt", cwd=local)
+            git("commit", "-m", "local divergence", cwd=local)
+            stale_sha = git("rev-parse", "HEAD", cwd=local)
+            git("update-ref", "refs/remotes/origin/main", stale_sha, cwd=local)
+
+            (writer / "remote-only.txt").write_text("remote advance\n", encoding="utf-8")
+            git("add", "remote-only.txt", cwd=writer)
+            git("commit", "-m", "remote advance", cwd=writer)
+            git("push", "origin", "main", cwd=writer)
+            live_sha = git("rev-parse", "HEAD", cwd=writer)
+
+            self.assertNotEqual(stale_sha, live_sha)
+            self.assertEqual(commit._current_main_sha(cwd=local), live_sha)
+            self.assertEqual(
+                git("rev-parse", "refs/remotes/origin/main", cwd=local),
+                live_sha,
+            )
 
     def test_gateway_merge_requires_main_parent_in_second_position(self):
         base_sha = "c" * 40
@@ -401,7 +482,10 @@ Signed-off-by: dependabot[bot] <support@github.com>"""
         self.assertIn('--parent-shas "$parent1,$parent2"', workflow)
         self.assertIn('--base-sha "$BASE_SHA"', workflow)
         self.assertIn('--main-sha "$MAIN_SHA"', workflow)
-        self.assertIn('git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main', workflow)
+        self.assertIn('git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main', workflow)
+        self.assertIn('git ls-remote --heads origin refs/heads/main', workflow)
+        self.assertIn('captured_pr_base_sha=', workflow)
+        self.assertIn('validated_main_snapshot_sha=', workflow)
         self.assertIn('git merge-base --is-ancestor "$BASE_SHA" "$MAIN_SHA"', workflow)
         self.assertIn('--allow-dependabot-commit', workflow)
         self.assertIn('49699333+dependabot[bot]@users.noreply.github.com', workflow)
