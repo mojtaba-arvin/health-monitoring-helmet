@@ -2,7 +2,7 @@
 
 ## Product and version identity
 
-This repository publishes one product: the Health Monitoring Helmet software platform. Its product version is independent of telemetry protocol, schema, firmware profile, driver, and database schema versions; those contracts retain their own version identities.
+This repository publishes one product: the Amin-Negar (سامانه ایمن‌نگر) occupational safety monitoring platform. Its product version is independent of telemetry protocol, schema, firmware profile, driver, and database schema versions; those contracts retain their own version identities.
 
 - **Canonical version source:** root `VERSION`, containing exactly `MAJOR.MINOR.PATCH[-PRERELEASE]` without a leading `v`.
 - **Mirrored package metadata:** `pyproject.toml [project].version`. CI validates the PEP 440 equivalent of the canonical SemVer value: `0.2.0-dev.3` maps to `0.2.0.dev3`, `0.2.0-alpha.1` to `0.2.0a1`, `0.2.0-beta.1` to `0.2.0b1`, and `0.2.0-rc.1` to `0.2.0rc1`. Stable versions are identical. CI rejects any mismatch.
