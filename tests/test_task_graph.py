@@ -1329,6 +1329,7 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(task["status"], "verified")
         self.assertEqual(task["completed_by_pr"], 1516)
         self.assertEqual(task["execution_readiness"], "READY")
+        self.assertEqual(task["depends_on"], ["M0-MERGE"])
         self.assertIn("tools/merge.sh", task["paths"])
         self.assertIn("docs/spec/AGENT-READINESS.md", task["paths"])
         self.assertIn("tests/test_task_graph.py", task["paths"])
