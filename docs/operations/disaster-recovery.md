@@ -34,7 +34,7 @@ The host-side scheduler is Linux-specific and expects:
 
 Backups may contain sensitive operational and worker telemetry in a real deployment. Treat the encrypted artifacts and recovery ledgers as sensitive. The public sidecar manifests contain artifact hashes, sizes, timestamps, role, and candidate objectives; the database payload and identifiers remain inside the age-encrypted archive.
 
-The Gateway identity bundle includes the CA private key, server/client certificates and keys, and operator/responder tokens. The Gateway volume restore refuses to proceed if the original identity bundle is missing. For a Central-only restore, the database file is replaced without modifying the separately provisioned identity files; preserve those files and verify them before starting Central.
+The Gateway identity bundle includes the CA certificate and private key, server/client certificates and keys, and operator/responder tokens. The Gateway volume restore refuses to proceed if any required original identity file is missing. For a Central-only restore, the database file is replaced without modifying the separately provisioned identity files; preserve those files and verify them before starting Central.
 
 The tool does not create cloud accounts, remote mounts, private GitHub repositories, or backup credentials. It does not publish backups as GitHub Releases. Plaintext snapshot/decryption/restore staging is restricted to tmpfs and is removed when each command exits.
 
@@ -68,6 +68,8 @@ sudo install -m 0600 tools/dr/systemd/dr.env.example /etc/helmet/dr.env
 # On the separate verification runner:
 sudo install -m 0600 tools/dr/systemd/dr-verify.env.example /etc/helmet/dr-verify.env
 sudoedit /etc/helmet/dr.env
+# On the separate verification runner:
+sudoedit /etc/helmet/dr-verify.env
 ```
 
 Set the role and container name for the host:
@@ -75,7 +77,7 @@ Set the role and container name for the host:
 - Gateway host: `HELMET_DR_ROLE=gateway`, `HELMET_DR_CONTAINER_NAME` set to the running Gateway service container.
 - Central host: `HELMET_DR_ROLE=central`, `HELMET_DR_CONTAINER_NAME` set to the Central service container.
 
-Set `HELMET_DR_AGE_RECIPIENT` to the public recipient, `HELMET_DR_DESTINATION=/mnt/helmet-backups`, and `HELMET_DR_AGE_IDENTITY` to the restricted private identity path on the verification/recovery runner. The backup and ledger commands use only the public recipient; verify and restore require the private identity.
+Set `HELMET_DR_AGE_RECIPIENT` to the public recipient, `HELMET_DR_DESTINATION=/mnt/helmet-backups`, and `HELMET_DR_AGE_IDENTITY` to the restricted private identity path on the verification/recovery runner. The backup and ledger commands use only the public recipient; verify and restore require the private identity. A manual restore runs on the host that owns the stopped service container and its Docker volume; if the private identity is held only on a separate verification runner, transfer it to that service host through an approved secure mechanism for the restore, then remove it.
 
 For a separate verification runner, create a stopped container from the same service image (for example, `docker create --name helmet-dr-worker <the-deployed-image>`) and set `HELMET_DR_CONTAINER_NAME=helmet-dr-worker` in the verification runner's environment. The verify worker does not attach that container's volumes. It only uses the image to run the scratch restore. Keep the actual service container name in the backup/ledger host configuration.
 
