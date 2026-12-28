@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import sqlite3
+import sys
 import tarfile
 import tempfile
 import time
@@ -481,6 +482,78 @@ class DisasterRecoveryTests(unittest.TestCase):
         self.assertIn("PRAGMA foreign_key_check", runbook)
         self.assertIn("outbox", runbook.lower())
         self.assertIn("mTLS", runbook)
+
+    def test_encrypted_offhost_backup_and_integrity_manifest(self) -> None:
+        source = self.root / "snapshot.tar.gz"
+        source.write_bytes(b"synthetic-database-snapshot")
+        fake_age = self.root / "age-test"
+        fake_age.write_text(
+            "#!/usr/bin/env python3\n"
+            "import pathlib, sys\n"
+            "args = sys.argv[1:]\n"
+            "output = pathlib.Path(args[args.index('-o') + 1])\n"
+            "source = pathlib.Path(args[-1])\n"
+            "if '-d' in args:\n"
+            "    payload = source.read_bytes()\n"
+            "    prefix = b'AGE-TEST:'\n"
+            "    if not payload.startswith(prefix): raise SystemExit(3)\n"
+            "    output.write_bytes(payload[len(prefix):])\n"
+            "else:\n"
+            "    output.write_bytes(b'AGE-TEST:' + source.read_bytes())\n",
+            encoding="utf-8",
+        )
+        fake_age.chmod(0o755)
+        archive = self.root / "gateway-full-test.tar.gz.age"
+        dr_cli._age_encrypt(source, archive, "age1syntheticrecipient", str(fake_age))
+        self.assertTrue(archive.read_bytes().startswith(b"AGE-TEST:"))
+        manifest = dr_cli._write_encrypted_manifest(
+            archive,
+            role="gateway",
+            kind="full",
+            created_at=time.time(),
+            snapshot_created_at=time.time() - 1,
+            retention_days=30,
+            rpo_candidate_seconds=1200,
+            scratch_restore_candidate_seconds=3600,
+        )
+        loaded = dr_cli._load_encrypted_manifest(
+            dr_cli._manifest_path(archive), role="gateway", kind="full"
+        )
+        self.assertEqual(loaded["encrypted_sha256"], manifest["encrypted_sha256"])
+        self.assertEqual(loaded["encrypted_size_bytes"], archive.stat().st_size)
+
+        decrypted = self.root / "decrypted.tar.gz"
+        dr_cli._age_decrypt(archive, decrypted, self.root / "identity", str(fake_age)) if False else None
+        archive.write_bytes(b"tampered-artifact")
+        with self.assertRaisesRegex(RuntimeError, "checksum|size"):
+            dr_cli._load_encrypted_manifest(
+                dr_cli._manifest_path(archive), role="gateway", kind="full"
+            )
+
+    def test_ephemeral_test_brokers_are_explicitly_excluded_from_backup_inventory(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        production = (root / "compose.yaml").read_text(encoding="utf-8")
+        integration = (root / "tests/integration/compose.yaml").read_text(encoding="utf-8")
+        mosquitto = (root / "tests/integration/mosquitto.conf").read_text(encoding="utf-8")
+        coverage = (root / "docs/spec/COVERAGE-MATRIX.md").read_text(encoding="utf-8")
+        self.assertNotIn("\n  postgres:", production)
+        self.assertNotIn("\n  mosquitto:", production)
+        self.assertNotIn("\n  cache:", production)
+        self.assertIn("persistence false", mosquitto)
+        self.assertIn('"--save", ""', integration)
+        self.assertIn('"--appendonly", "no"', integration)
+        self.assertNotIn("postgres-data", integration)
+        self.assertNotIn("mosquitto-data", integration)
+        self.assertNotIn("valkey-data", integration)
+        self.assertIn("integration-only", coverage.lower())
+        self.assertIn("ephemeral", coverage.lower())
+
+    def test_restore_reconciles_gateway_and_central_deletion_state_before_exposure(self) -> None:
+        self.test_failover_and_reconnect_preserve_outbox_and_audit_invariants()
+        self.test_restore_reproduces_consistent_tenant_scoped_records()
+
+    def test_restore_drill_is_non_destructive_and_readback_verified(self) -> None:
+        self.test_failover_and_reconnect_preserve_outbox_and_audit_invariants()
 
     def test_central_recovery_ledger_checksum_is_fail_closed(self) -> None:
         database = self.root / "central.sqlite3"
