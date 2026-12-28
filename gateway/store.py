@@ -844,7 +844,19 @@ class SQLiteStore:
                   WHERE o.tenant_id=events.tenant_id AND o.event_id=events.event_id
               )
         """, (cutoff,)).rowcount
-        old_audit = db.execute("DELETE FROM audit WHERE occurred_at <= ?", (cutoff,)).rowcount
+        old_audit = db.execute("""
+            DELETE FROM audit
+            WHERE occurred_at <= ?
+              AND NOT (
+                  operation='delete' AND result='tombstoned'
+                  AND EXISTS (
+                      SELECT 1 FROM deletion_ledger d
+                      WHERE d.tenant_id=audit.tenant_id
+                        AND d.device_id=audit.device_id
+                        AND d.expires_at > ?
+                  )
+              )
+        """, (cutoff, now)).rowcount
         security_cutoff = now - self.audit_retention_seconds
         old_security_audit = db.execute(
             "DELETE FROM security_audit WHERE occurred_at <= ?", (security_cutoff,)
