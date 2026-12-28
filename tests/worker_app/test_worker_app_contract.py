@@ -19,7 +19,7 @@ class WorkerAppContractTests(unittest.TestCase):
         self.assertIn("flutter build ios --simulator --no-codesign", workflow)
         self.assertIn("runs-on: macos-latest", workflow)
         self.assertIn(
-            "subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2",
+            "subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc",
             workflow,
         )
 
