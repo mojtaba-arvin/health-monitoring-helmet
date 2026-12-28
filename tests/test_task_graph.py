@@ -960,7 +960,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-FND-DATA-CATALOG",
             "M4-FND-DESIGN-SYSTEM",
             "M4-FND-DEVICE-LIFECYCLE",
-            "M4-FND-FEATURE-FLAGS",
             "M4-FND-FHIR",
             "M4-FND-FMEA",
             "M4-FND-IEEE11073",
@@ -1022,6 +1021,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S13-SIGNAL-INTEGRITY",
             "M4-UX-USABILITY-RUN",
         }
+        expected_blocked = {"M4-FND-FEATURE-FLAGS"}
         completed_tasks = {
             "M4-FND-MAINTAINABILITY": 1344,
             "M4-S10-WORKER-APP": 1251,
@@ -1187,9 +1187,29 @@ class TaskGraphTests(unittest.TestCase):
             expected_agent,
         )
         self.assertEqual(
-            {task_id for task_id, task in remaining.items() if not task["agent_executable"] and not task["mandatory_gate"]},
+            {
+                task_id
+                for task_id, task in remaining.items()
+                if not task["agent_executable"]
+                and not task["mandatory_gate"]
+                and task["execution_readiness"] == "READY"
+            },
             expected_plan_waiting,
         )
+        self.assertEqual(
+            {
+                task_id
+                for task_id, task in remaining.items()
+                if not task["agent_executable"]
+                and not task["mandatory_gate"]
+                and task["execution_readiness"] == "BLOCKED"
+            },
+            expected_blocked,
+        )
+        feature_flags = remaining["M4-FND-FEATURE-FLAGS"]
+        self.assertEqual(feature_flags["issue"], 1019)
+        self.assertEqual(feature_flags["status"], "implemented")
+        self.assertTrue(feature_flags["external_prerequisites"])
         registration = next(item for item in plan["tasks"] if item["id"] == "M4-PRODUCT-PLAN-REGISTRATION")
         self.assertEqual(registration["status"], "verified")
         self.assertEqual(registration["execution_readiness"], "COMPLETE")
