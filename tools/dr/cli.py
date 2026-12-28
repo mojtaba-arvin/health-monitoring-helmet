@@ -195,8 +195,14 @@ def _age_encrypt(source: Path, destination: Path, recipient: str, age_bin: str) 
 
 
 def _age_decrypt(source: Path, destination: Path, identity: Path, age_bin: str) -> None:
-    if not identity.is_file() or stat.S_IMODE(identity.stat().st_mode) & 0o077:
-        raise RuntimeError("age identity must be a separate private file with mode 0600 or stricter")
+    if identity.is_symlink() or not identity.is_file():
+        raise RuntimeError("age identity must be a regular private file")
+    identity_stat = identity.stat()
+    if (
+        stat.S_IMODE(identity_stat.st_mode) & 0o077
+        or identity_stat.st_uid not in {0, os.geteuid()}
+    ):
+        raise RuntimeError("age identity must be owned by root/current runner and have mode 0600 or stricter")
     if destination.exists():
         raise RuntimeError("decryption destination already exists")
     temporary = destination.with_name("." + destination.name + ".tmp")
