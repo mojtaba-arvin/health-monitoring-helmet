@@ -219,7 +219,7 @@ jobs:
             ${{ runner.os }}-cargo-rust-1.88.0-${{ hashFiles('Cargo.lock') }}-
 
       - name: Install Rust
-        if: steps.reuse.outputs.reuse != 'true' && (needs.classify.outputs.suite == 'rust' || needs.classify.outputs.suite == 'full')
+        if: steps.reuse.outputs.reuse != 'true' && (needs.classify.outputs.suite == 'python' || needs.classify.outputs.suite == 'rust' || needs.classify.outputs.suite == 'full')
         run: |
           rustup toolchain install 1.88.0 --profile minimal --component rustfmt --component clippy
           rustup default 1.88.0
