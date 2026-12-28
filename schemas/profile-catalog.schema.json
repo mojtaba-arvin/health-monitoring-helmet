@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/main/schemas/profile-catalog.schema.json",
-  "title": "Health Monitoring Helmet sensor and transport profile catalog",
+  "title": "Amin-Negar sensor and transport profile catalog",
   "description": "Strict metadata-only catalog. profiles/catalog.yaml is JSON, a valid YAML 1.2 subset, so consumers can parse it without adding a YAML runtime dependency.",
   "type": "object",
   "additionalProperties": false,
