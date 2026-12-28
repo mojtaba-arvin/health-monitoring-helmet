@@ -44,10 +44,10 @@ These entries are metadata/conformance records, not proof that a physical device
 
 The BSP contract uses distinct evidence levels:
 
-- HostTest: host-side tests passed.
-- CompileOnly: the exact declared target compiled.
-- TargetRuntime: code executed on the declared target.
-- PhysicalHil: the exact identified physical assembly passed its HIL procedure.
+- `HostTest`: host-side tests passed.
+- `CompileOnly`: the exact declared target compiled.
+- `TargetRuntime`: code executed on the declared target.
+- `PhysicalHil`: the exact identified physical assembly passed its HIL procedure.
 
 These levels are not interchangeable. In particular:
 
