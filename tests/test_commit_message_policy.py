@@ -193,9 +193,16 @@ class GatewayMergeCommitPolicyTests(unittest.TestCase):
         self.assertIn("git rev-parse --is-shallow-repository", workflow)
         self.assertIn(
             "git fetch --unshallow --no-tags origin "
-            "refs/heads/main:refs/remotes/origin/main",
+            "+refs/heads/main:refs/remotes/origin/main",
             workflow,
         )
+        self.assertIn(
+            "git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main",
+            workflow,
+        )
+        self.assertIn("git ls-remote --heads origin refs/heads/main", workflow)
+        self.assertIn("captured_pr_base_sha=", workflow)
+        self.assertIn("validated_main_snapshot_sha=", workflow)
         self.assertIn('git cat-file -p "$commit_sha"', workflow)
         self.assertIn('git cat-file -e "$parent2^{commit}"', workflow)
         self.assertIn('parent1="${parents[0]:-}"', workflow)
