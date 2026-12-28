@@ -123,7 +123,9 @@ def _load_payload(directory: Path, *, role: str, kind: str) -> dict[str, Any]:
         or manifest.get("kind") != kind
         or not isinstance(manifest.get("files"), dict)
         or type(manifest.get("created_at")) not in (int, float)
-        or not (manifest["created_at"] >= 0 and manifest["created_at"] < float("inf"))
+        or not math.isfinite(float(manifest["created_at"]))
+        or manifest["created_at"] < 0
+        or manifest["created_at"] > time.time() + 300
         or not isinstance(manifest.get("database_schema_versions"), dict)
         or manifest.get("contains_private_keys") is not False
         or manifest.get("contains_runtime_secrets") is not False
