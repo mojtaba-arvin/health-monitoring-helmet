@@ -354,7 +354,7 @@ def export_recovery_ledger_from_path(
         raise GatewayError("recovery ledger requires a finite export timestamp")
     connection = None
     try:
-        connection = sqlite3.connect("file:" + str(source) + "?mode=ro", uri=True, timeout=5.0)
+        connection = sqlite3.connect(source.as_uri() + "?mode=ro", uri=True, timeout=5.0)
         connection.row_factory = sqlite3.Row
         tables = {
             row[0] for row in connection.execute(
