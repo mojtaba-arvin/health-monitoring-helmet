@@ -3,7 +3,7 @@ global:
   evaluation_interval: 15s
 
 scrape_configs:
-  - job_name: helmet-operational
+  - job_name: imenegar-operational
     metrics_path: /metrics
     static_configs:
       - targets:

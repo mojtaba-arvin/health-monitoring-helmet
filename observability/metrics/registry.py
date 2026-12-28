@@ -181,18 +181,18 @@ class MetricsRegistry:
         lines: list[str] = []
         with self._lock:
             lines.extend((
-                "# HELP helmet_ingest_events_total Total ingested events by source class.",
-                "# TYPE helmet_ingest_events_total counter",
+                "# HELP imenegar_ingest_events_total Total ingested events by source class.",
+                "# TYPE imenegar_ingest_events_total counter",
             ))
             for source in SOURCE_CLASSES:
                 labels = _labels({"source_class": source})
                 lines.append(
-                    f"helmet_ingest_events_total{labels} {self._ingest_events[source]}"
+                    f"imenegar_ingest_events_total{labels} {self._ingest_events[source]}"
                 )
 
             lines.extend((
-                "# HELP helmet_stage_latency_seconds Observed lifecycle latency in seconds.",
-                "# TYPE helmet_stage_latency_seconds histogram",
+                "# HELP imenegar_stage_latency_seconds Observed lifecycle latency in seconds.",
+                "# TYPE imenegar_stage_latency_seconds histogram",
             ))
             for source in SOURCE_CLASSES:
                 for stage in STAGES:
@@ -204,7 +204,7 @@ class MetricsRegistry:
                             "stage": stage,
                         })
                         lines.append(
-                            f"helmet_stage_latency_seconds_bucket{labels} "
+                            f"imenegar_stage_latency_seconds_bucket{labels} "
                             f"{histogram['buckets'][index]}"
                         )
                     labels = _labels({
@@ -213,7 +213,7 @@ class MetricsRegistry:
                         "stage": stage,
                     })
                     lines.append(
-                        f"helmet_stage_latency_seconds_bucket{labels} "
+                        f"imenegar_stage_latency_seconds_bucket{labels} "
                         f"{histogram['count']}"
                     )
                     base_labels = _labels({
@@ -221,38 +221,38 @@ class MetricsRegistry:
                         "stage": stage,
                     })
                     lines.append(
-                        f"helmet_stage_latency_seconds_sum{base_labels} "
+                        f"imenegar_stage_latency_seconds_sum{base_labels} "
                         f"{_number(histogram['sum'])}"
                     )
                     lines.append(
-                        f"helmet_stage_latency_seconds_count{base_labels} "
+                        f"imenegar_stage_latency_seconds_count{base_labels} "
                         f"{histogram['count']}"
                     )
 
             lines.extend((
-                "# HELP helmet_devices Current aggregate device counts by source class and state.",
-                "# TYPE helmet_devices gauge",
+                "# HELP imenegar_devices Current aggregate device counts by source class and state.",
+                "# TYPE imenegar_devices gauge",
             ))
             for source in SOURCE_CLASSES:
                 for state in ("online", "offline"):
                     labels = _labels({"source_class": source, "state": state})
                     lines.append(
-                        f"helmet_devices{labels} {self._devices[(source, state)]}"
+                        f"imenegar_devices{labels} {self._devices[(source, state)]}"
                     )
 
             lines.extend((
-                "# HELP helmet_outbox_depth Current durable outbox depth by component.",
-                "# TYPE helmet_outbox_depth gauge",
+                "# HELP imenegar_outbox_depth Current durable outbox depth by component.",
+                "# TYPE imenegar_outbox_depth gauge",
             ))
             for component in OUTBOX_COMPONENTS:
                 labels = _labels({"component": component})
                 lines.append(
-                    f"helmet_outbox_depth{labels} {self._outbox_depth[component]}"
+                    f"imenegar_outbox_depth{labels} {self._outbox_depth[component]}"
                 )
 
             lines.extend((
-                "# HELP helmet_schema_errors_total Total schema validation errors.",
-                "# TYPE helmet_schema_errors_total counter",
+                "# HELP imenegar_schema_errors_total Total schema validation errors.",
+                "# TYPE imenegar_schema_errors_total counter",
             ))
             for component in COMPONENTS:
                 for source in SOURCE_CLASSES:
@@ -261,18 +261,18 @@ class MetricsRegistry:
                         "source_class": source,
                     })
                     lines.append(
-                        f"helmet_schema_errors_total{labels} "
+                        f"imenegar_schema_errors_total{labels} "
                         f"{self._schema_errors[(component, source)]}"
                     )
 
             lines.extend((
-                "# HELP helmet_alert_feedback_total Total alert feedback events by source class.",
-                "# TYPE helmet_alert_feedback_total counter",
+                "# HELP imenegar_alert_feedback_total Total alert feedback events by source class.",
+                "# TYPE imenegar_alert_feedback_total counter",
             ))
             for source in SOURCE_CLASSES:
                 labels = _labels({"source_class": source})
                 lines.append(
-                    f"helmet_alert_feedback_total{labels} "
+                    f"imenegar_alert_feedback_total{labels} "
                     f"{self._alert_feedback[source]}"
                 )
         return "\n".join(lines) + "\n"

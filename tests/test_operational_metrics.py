@@ -68,12 +68,12 @@ class OperationalMetricsTests(unittest.TestCase):
 
         exposition = self.registry.render()
         for metric in (
-            "helmet_ingest_events_total",
-            "helmet_stage_latency_seconds_bucket",
-            "helmet_devices",
-            "helmet_outbox_depth",
-            "helmet_schema_errors_total",
-            "helmet_alert_feedback_total",
+            "imenegar_ingest_events_total",
+            "imenegar_stage_latency_seconds_bucket",
+            "imenegar_devices",
+            "imenegar_outbox_depth",
+            "imenegar_schema_errors_total",
+            "imenegar_alert_feedback_total",
         ):
             with self.subTest(metric=metric):
                 self.assertIn(f"# TYPE {metric}", exposition)
@@ -113,7 +113,7 @@ class OperationalMetricsTests(unittest.TestCase):
             "text/plain; version=0.0.4; charset=utf-8",
             headers["Content-Type"],
         )
-        self.assertIn(b"# TYPE helmet_ingest_events_total counter", body)
+        self.assertIn(b"# TYPE imenegar_ingest_events_total counter", body)
 
         status, _, _ = call_wsgi(self.app, "GET", "/metrics")
         self.assertEqual("401 Unauthorized", status)
@@ -136,7 +136,7 @@ class OperationalMetricsTests(unittest.TestCase):
         )
         self.assertEqual("204 No Content", status)
         self.assertIn(
-            'helmet_ingest_events_total{source_class="synthetic"} 1',
+            'imenegar_ingest_events_total{source_class="synthetic"} 1',
             self.registry.render(),
         )
 
@@ -258,16 +258,16 @@ class OperationalMetricsTests(unittest.TestCase):
 
         exposition = self.registry.render()
         self.assertIn(
-            'helmet_ingest_events_total{source_class="synthetic"} 1',
+            'imenegar_ingest_events_total{source_class="synthetic"} 1',
             exposition,
         )
         self.assertIn(
-            'helmet_stage_latency_seconds_bucket{le="0.025",'
+            'imenegar_stage_latency_seconds_bucket{le="0.025",'
             'source_class="synthetic",stage="produced_to_gateway_received"} 1',
             exposition,
         )
         self.assertIn(
-            'helmet_stage_latency_seconds_bucket{le="0.25",'
+            'imenegar_stage_latency_seconds_bucket{le="0.25",'
             'source_class="synthetic",stage="end_to_end"} 1',
             exposition,
         )
@@ -289,8 +289,10 @@ class OperationalMetricsTests(unittest.TestCase):
             / "operational-overview.json"
         )
         dashboard_data = json.loads(dashboard_path.read_text(encoding="utf-8"))
-        self.assertEqual("helmet-operational-overview", dashboard_data["uid"])
+        self.assertEqual("imenegar-operational-overview", dashboard_data["uid"])
+        self.assertEqual("سامانه ایمن‌نگر — نمای عملیاتی", dashboard_data["title"])
         self.assertEqual(42, dashboard_data["schemaVersion"])
+        self.assertNotIn("helmet", json.dumps(dashboard_data).lower())
         self.assertGreaterEqual(dashboard_data["version"], 1)
 
         titles = {panel["title"] for panel in dashboard_data["panels"]}
@@ -306,19 +308,19 @@ class OperationalMetricsTests(unittest.TestCase):
             titles,
         )
         for panel in dashboard_data["panels"]:
-            self.assertEqual("helmet-prometheus", panel["datasource"]["uid"])
+            self.assertEqual("imenegar-prometheus", panel["datasource"]["uid"])
         queries = [
             target["expr"]
             for panel in dashboard_data["panels"]
             for target in panel["targets"]
         ]
         for metric in (
-            "helmet_ingest_events_total",
-            "helmet_stage_latency_seconds_bucket",
-            "helmet_devices",
-            "helmet_outbox_depth",
-            "helmet_schema_errors_total",
-            "helmet_alert_feedback_total",
+            "imenegar_ingest_events_total",
+            "imenegar_stage_latency_seconds_bucket",
+            "imenegar_devices",
+            "imenegar_outbox_depth",
+            "imenegar_schema_errors_total",
+            "imenegar_alert_feedback_total",
         ):
             self.assertTrue(any(metric in query for query in queries))
 
@@ -328,6 +330,8 @@ class OperationalMetricsTests(unittest.TestCase):
         self.assertIn("127.0.0.1:9464", prometheus_config)
         self.assertIn("bearer_token_file: secrets/metrics-token", prometheus_config)
         self.assertNotIn("https://", prometheus_config)
+        observability_readme = (ROOT / "deploy" / "observability" / "README.md").read_text(encoding="utf-8")
+        self.assertNotIn("helmet", observability_readme.lower())
 
         manifest = json.loads(
             (ROOT / "deploy" / "observability" / "manifest.json").read_text(
@@ -349,7 +353,7 @@ class OperationalMetricsTests(unittest.TestCase):
             ROOT / "deploy" / "observability" / "grafana" / "provisioning"
             / "datasources" / "prometheus.yml"
         ).read_text(encoding="utf-8")
-        self.assertIn("uid: helmet-prometheus", datasource)
+        self.assertIn("uid: imenegar-prometheus", datasource)
         self.assertIn("url: http://127.0.0.1:9090", datasource)
 
     def test_synthetic_and_live_series_remain_distinguishable(self) -> None:
@@ -367,23 +371,23 @@ class OperationalMetricsTests(unittest.TestCase):
         exposition = self.registry.render()
         for source in ("synthetic", "non_human_bench", "live"):
             self.assertIn(
-                f'helmet_ingest_events_total{{source_class="{source}"}} 1',
+                f'imenegar_ingest_events_total{{source_class="{source}"}} 1',
                 exposition,
             )
         self.assertIn(
-            'helmet_devices{source_class="synthetic",state="online"} 2',
+            'imenegar_devices{source_class="synthetic",state="online"} 2',
             exposition,
         )
         self.assertIn(
-            'helmet_devices{source_class="live",state="online"} 5',
+            'imenegar_devices{source_class="live",state="online"} 5',
             exposition,
         )
         self.assertIn(
-            'helmet_alert_feedback_total{source_class="synthetic"} 1',
+            'imenegar_alert_feedback_total{source_class="synthetic"} 1',
             exposition,
         )
         self.assertIn(
-            'helmet_alert_feedback_total{source_class="live"} 1',
+            'imenegar_alert_feedback_total{source_class="live"} 1',
             exposition,
         )
 
@@ -391,17 +395,17 @@ class OperationalMetricsTests(unittest.TestCase):
         self.registry.observe_stage_latency("live", "end_to_end", 0.1)
         exposition = self.registry.render()
         self.assertIn(
-            'helmet_stage_latency_seconds_bucket{le="0.1",source_class="live",'
+            'imenegar_stage_latency_seconds_bucket{le="0.1",source_class="live",'
             'stage="end_to_end"} 1',
             exposition,
         )
         self.assertIn(
-            'helmet_stage_latency_seconds_bucket{le="0.05",source_class="live",'
+            'imenegar_stage_latency_seconds_bucket{le="0.05",source_class="live",'
             'stage="end_to_end"} 0',
             exposition,
         )
         self.assertIn(
-            'helmet_stage_latency_seconds_bucket{le="+Inf",source_class="live",'
+            'imenegar_stage_latency_seconds_bucket{le="+Inf",source_class="live",'
             'stage="end_to_end"} 1',
             exposition,
         )

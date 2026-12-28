@@ -1,10 +1,10 @@
 {
   "id": null,
-  "uid": "helmet-operational-overview",
-  "title": "Helmet Operational Overview",
+  "uid": "imenegar-operational-overview",
+  "title": "سامانه ایمن‌نگر — نمای عملیاتی",
   "description": "Local aggregate operational metadata. Synthetic, non-human benchmark, and live series remain separate; no health payloads or identifiers are exposed.",
   "tags": [
-    "helmet",
+    "imenegar",
     "operations",
     "local"
   ],
@@ -40,7 +40,7 @@
       "title": "Ingest rate by source class",
       "datasource": {
         "type": "prometheus",
-        "uid": "helmet-prometheus"
+        "uid": "imenegar-prometheus"
       },
       "gridPos": {
         "h": 8,
@@ -66,7 +66,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (source_class) (rate(helmet_ingest_events_total[5m]))",
+          "expr": "sum by (source_class) (rate(imenegar_ingest_events_total[5m]))",
           "legendFormat": "{{source_class}}",
           "refId": "A",
           "format": "time_series"
@@ -79,7 +79,7 @@
       "title": "Lifecycle latency p50 / p95 / p99",
       "datasource": {
         "type": "prometheus",
-        "uid": "helmet-prometheus"
+        "uid": "imenegar-prometheus"
       },
       "gridPos": {
         "h": 8,
@@ -105,19 +105,19 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.50, sum by (le, stage, source_class) (rate(helmet_stage_latency_seconds_bucket[5m])))",
+          "expr": "histogram_quantile(0.50, sum by (le, stage, source_class) (rate(imenegar_stage_latency_seconds_bucket[5m])))",
           "legendFormat": "p50 {{stage}} / {{source_class}}",
           "refId": "A",
           "format": "time_series"
         },
         {
-          "expr": "histogram_quantile(0.95, sum by (le, stage, source_class) (rate(helmet_stage_latency_seconds_bucket[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le, stage, source_class) (rate(imenegar_stage_latency_seconds_bucket[5m])))",
           "legendFormat": "p95 {{stage}} / {{source_class}}",
           "refId": "B",
           "format": "time_series"
         },
         {
-          "expr": "histogram_quantile(0.99, sum by (le, stage, source_class) (rate(helmet_stage_latency_seconds_bucket[5m])))",
+          "expr": "histogram_quantile(0.99, sum by (le, stage, source_class) (rate(imenegar_stage_latency_seconds_bucket[5m])))",
           "legendFormat": "p99 {{stage}} / {{source_class}}",
           "refId": "C",
           "format": "time_series"
@@ -130,7 +130,7 @@
       "title": "Devices online / offline by source class",
       "datasource": {
         "type": "prometheus",
-        "uid": "helmet-prometheus"
+        "uid": "imenegar-prometheus"
       },
       "gridPos": {
         "h": 8,
@@ -156,7 +156,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (source_class, state) (helmet_devices)",
+          "expr": "sum by (source_class, state) (imenegar_devices)",
           "legendFormat": "{{state}} / {{source_class}}",
           "refId": "A",
           "format": "time_series"
@@ -169,7 +169,7 @@
       "title": "Durable outbox depth",
       "datasource": {
         "type": "prometheus",
-        "uid": "helmet-prometheus"
+        "uid": "imenegar-prometheus"
       },
       "gridPos": {
         "h": 8,
@@ -195,7 +195,7 @@
       },
       "targets": [
         {
-          "expr": "helmet_outbox_depth",
+          "expr": "imenegar_outbox_depth",
           "legendFormat": "{{component}}",
           "refId": "A",
           "format": "time_series"
@@ -208,7 +208,7 @@
       "title": "Schema validation error rate",
       "datasource": {
         "type": "prometheus",
-        "uid": "helmet-prometheus"
+        "uid": "imenegar-prometheus"
       },
       "gridPos": {
         "h": 8,
@@ -234,7 +234,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (component, source_class) (rate(helmet_schema_errors_total[5m]))",
+          "expr": "sum by (component, source_class) (rate(imenegar_schema_errors_total[5m]))",
           "legendFormat": "{{component}} / {{source_class}}",
           "refId": "A",
           "format": "time_series"
@@ -247,7 +247,7 @@
       "title": "Alert feedback rate by source class",
       "datasource": {
         "type": "prometheus",
-        "uid": "helmet-prometheus"
+        "uid": "imenegar-prometheus"
       },
       "gridPos": {
         "h": 8,
@@ -273,7 +273,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (source_class) (rate(helmet_alert_feedback_total[5m]))",
+          "expr": "sum by (source_class) (rate(imenegar_alert_feedback_total[5m]))",
           "legendFormat": "{{source_class}}",
           "refId": "A",
           "format": "time_series"

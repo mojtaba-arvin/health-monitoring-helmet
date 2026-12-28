@@ -1,9 +1,9 @@
 apiVersion: 1
 
 providers:
-  - name: Helmet Operational
+  - name: Imenegar Operational
     orgId: 1
-    folder: Helmet Operations
+    folder: سامانه ایمن‌نگر
     type: file
     disableDeletion: true
     editable: false

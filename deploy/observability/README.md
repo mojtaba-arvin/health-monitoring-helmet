@@ -1,7 +1,7 @@
 # Local operational metrics
 
 This optional, self-hosted stack provides a loopback-only Prometheus exporter and a
-versioned Grafana dashboard. It adds no runtime dependency to the helmet core, and
+versioned Grafana dashboard. It adds no runtime dependency to the سامانه ایمن‌نگر, and
 requires no cloud, hospital, MQTT, or third-party provider account.
 
 ## Contract and privacy
@@ -12,13 +12,13 @@ only. The process binds to 127.0.0.1 by default; a non-loopback bind address is 
 
 Only aggregate operational metadata is exposed:
 
-- helmet_ingest_events_total: ingest counts by source class.
-- helmet_stage_latency_seconds: fixed-bucket lifecycle latency histograms by stage
+- imenegar_ingest_events_total: ingest counts by source class.
+- imenegar_stage_latency_seconds: fixed-bucket lifecycle latency histograms by stage
   and source class. Values are seconds; buckets are observation boundaries, not SLOs.
-- helmet_devices: aggregate online/offline device counts by source class.
-- helmet_outbox_depth: aggregate Gateway and Central durable outbox depth.
-- helmet_schema_errors_total: schema validation errors by component and source class.
-- helmet_alert_feedback_total: alert feedback counts by source class.
+- imenegar_devices: aggregate online/offline device counts by source class.
+- imenegar_outbox_depth: aggregate Gateway and Central durable outbox depth.
+- imenegar_schema_errors_total: schema validation errors by component and source class.
+- imenegar_alert_feedback_total: alert feedback counts by source class.
 
 The only source classes are synthetic, non_human_bench, and live. They are never
 combined in the exporter or dashboard. live means non-synthetic runtime data; it
@@ -57,7 +57,7 @@ Start a local Prometheus server in another terminal:
     prometheus \
       --config.file=deploy/observability/prometheus.yml \
       --web.listen-address=127.0.0.1:9090 \
-      --storage.tsdb.path=./var/prometheus-helmet
+      --storage.tsdb.path=./var/prometheus-imenegar
 
 Start Grafana OSS locally with the versioned provisioning files:
 
@@ -67,7 +67,7 @@ Start Grafana OSS locally with the versioned provisioning files:
     export GF_SECURITY_ADMIN_PASSWORD="$(cat deploy/observability/secrets/grafana-admin-password)"
     grafana-server --homepath=/usr/share/grafana
 
-The dashboard is provisioned as Helmet Operational Overview. Grafana's provisioning
+The dashboard is provisioned as سامانه ایمن‌نگر — نمای عملیاتی. Grafana's provisioning
 path and installation-specific homepath may need adjustment for the local package
 manager. Keep both Prometheus and Grafana bound to loopback.
 
