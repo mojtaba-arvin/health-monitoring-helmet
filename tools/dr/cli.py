@@ -307,7 +307,7 @@ def _latest_full(destination: Path, role: str, backup_file: str | None = None) -
     for path in destination.glob(role + "-full-*.tar.gz.age.manifest.json"):
         try:
             manifest = _load_encrypted_manifest(path, role=role, kind="full")
-            candidates.append((float(manifest["created_at"]), destination / manifest["file"], manifest))
+            candidates.append((float(manifest["snapshot_created_at"]), destination / manifest["file"], manifest))
         except RuntimeError:
             continue
     if not candidates:
@@ -496,7 +496,17 @@ def ledger(args: argparse.Namespace) -> dict[str, Any]:
             "created_at": manifest["created_at"],
             "encrypted_sha256": manifest["encrypted_sha256"],
         }
-        _write_json(destination / (config["role"] + "-recovery-ledger.latest.json"), pointer)
+        pointer_path = destination / (config["role"] + "-recovery-ledger.latest.json")
+        if pointer_path.is_symlink():
+            raise RuntimeError("latest recovery-ledger pointer must not be a symlink")
+        if pointer_path.exists():
+            _, current_manifest = _latest_ledger(destination, config["role"])
+            if float(current_manifest["snapshot_created_at"]) > float(manifest["snapshot_created_at"]):
+                pointer = json.loads(pointer_path.read_text(encoding="utf-8"))
+            else:
+                _write_json(pointer_path, pointer)
+        else:
+            _write_json(pointer_path, pointer)
         pruned = _prune(
             destination, config["role"],
             backup_days=config["backup_days"], ledger_days=config["ledger_days"],
