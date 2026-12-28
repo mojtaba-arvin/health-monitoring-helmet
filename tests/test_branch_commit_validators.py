@@ -340,12 +340,13 @@ Signed-off-by: dependabot[bot] <support@github.com>"""
         )
 
     def test_current_main_sha_fails_closed_when_fetch_fails(self):
-        with patch.object(
-            commit.subprocess,
-            "run",
-            return_value=SimpleNamespace(returncode=128, stdout="", stderr="fetch failed"),
-        ):
+        with patch.object(commit.subprocess, "run") as run:
+            run.side_effect = [
+                SimpleNamespace(returncode=0, stdout="false\\n", stderr=""),
+                SimpleNamespace(returncode=128, stdout="", stderr="fetch failed"),
+            ]
             self.assertIsNone(commit._current_main_sha())
+        self.assertEqual(run.call_count, 2)
 
     def test_current_main_sha_unshallows_and_forces_remote_ref(self):
         main_sha = "f" * 40
