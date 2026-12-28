@@ -454,7 +454,7 @@
     {
       "id": "M4-CI-DEPENDABOT-AUTO-MERGE",
       "title": "Add a fail-closed Dependabot admission path to the authorized squash Auto Merge workflow.",
-      "issue_title": "feat(ci): add fail-closed merge path for Dependabot updates",
+      "issue_title": "feat(ci): add fail-closed merge path for dependency updates",
       "milestone": "M4",
       "area": "ci",
       "tier": "T1",
