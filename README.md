@@ -1,6 +1,6 @@
-# Health Monitoring Helmet
+# سامانه ایمن‌نگر (Amin-Negar) — Occupational Safety Monitoring Platform
 
-**A local-first software platform for building and evaluating the software side of an occupational-monitoring helmet.** Run the operator Dashboard, exercise the Gateway API, inspect device and event state, replay a deterministic demonstration, and work with versioned hardware profiles—without a physical helmet or sensor.
+**A local-first occupational safety monitoring platform for industrial worksites.** Run the Operator Dashboard, exercise the Gateway API, inspect device and event state, replay deterministic demonstrations, and work with versioned hardware profiles—without physical sensor hardware.
 
 This repository currently delivers a **software and engineering preview**, not a ready-to-wear monitoring device. The published application lets you explore and test software workflows first. Hardware selection, complete device integration, physical acceptance, physiological validation, and regulatory approval are separate work.
 
