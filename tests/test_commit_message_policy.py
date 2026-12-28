@@ -129,6 +129,10 @@ class GatewayMergeCommitPolicyTests(unittest.TestCase):
         )
         self.assertIn('git cat-file -p "$commit_sha"', workflow)
         self.assertIn('git cat-file -e "$parent2^{commit}"', workflow)
+        self.assertIn('parent1="${parents[0]:-}"', workflow)
+        self.assertIn('parent2="${parents[1]:-}"', workflow)
+        self.assertIn('if [[ "${#parents[@]}" -ne 2 ]]; then', workflow)
+        self.assertNotIn(r"\${parents", workflow)
         self.assertNotIn(
             'git rev-list --parents -n1 "$commit_sha"',
             workflow,

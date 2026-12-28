@@ -276,13 +276,13 @@ jobs:
             git show -s --format=%B "$commit_sha" | python3 -c 'import sys; data=sys.stdin.read(); sys.stdout.write(data[:-1] if data.endswith(chr(10)) else data)' > "$RUNNER_TEMP/commit-message"
             author_email="$(git show -s --format=%ae "$commit_sha")"
             mapfile -t parents < <(git cat-file -p "$commit_sha" | awk '$1 == "parent" { print $2 }')
-            parent1="\${parents[0]:-}"
-            parent2="\${parents[1]:-}"
+            parent1="${parents[0]:-}"
+            parent2="${parents[1]:-}"
             if [[ "$author_email" == "49699333+dependabot[bot]@users.noreply.github.com" ]]; then
               python3 scripts/check_commit_message.py --allow-dependabot-commit --author-email "$author_email" --message-file "$RUNNER_TEMP/commit-message"
             elif [[ "$author_email" == "365439602+mojtaba-repository-automation[bot]@users.noreply.github.com" ]]; then
-              if [[ "\${#parents[@]}" -ne 2 ]]; then
-                echo "ERROR: Gateway merge commit $commit_sha exposes \${#parents[@]} parent(s); expected exactly two."
+              if [[ "${#parents[@]}" -ne 2 ]]; then
+                echo "ERROR: Gateway merge commit $commit_sha exposes ${#parents[@]} parent(s); expected exactly two."
                 exit 1
               fi
               if ! git cat-file -e "$parent2^{commit}" 2>/dev/null; then
