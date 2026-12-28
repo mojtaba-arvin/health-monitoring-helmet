@@ -69,7 +69,7 @@ All notable product changes are documented here. This project follows the versio
 ## [0.1.0] - 2026-12-18
 
 ### Added
-- Initial versioned public-preview distribution of the software-only Health Monitoring Helmet platform.
+- Initial versioned public-preview distribution of the software-only Amin-Negar (سامانه ایمن‌نگر) occupational safety monitoring platform.
 - Docker/OCI installation through GitHub Container Registry, including a local synthetic demonstration dashboard.
 - Guided operator-first dashboard with English as the default language and Persian as an optional language.
 - Version-bound OCI image metadata, SBOM, build provenance, and a release manifest.
