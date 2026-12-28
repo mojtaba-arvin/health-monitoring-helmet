@@ -15,7 +15,10 @@ import time
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from .common import sha256_file as _sha256, valid_timestamp
+if __package__:
+    from .common import sha256_file as _sha256, valid_timestamp
+else:
+    from common import sha256_file as _sha256, valid_timestamp
 
 RPO_CANDIDATE_SECONDS = 1200
 SCRATCH_RESTORE_CANDIDATE_SECONDS = 3600
