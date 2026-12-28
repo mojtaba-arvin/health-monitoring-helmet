@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "catalog_version": "2026-12-28",
+  "catalog_version": "0.1.0",
   "policy": {
     "source": "ADR 0028",
     "physical_support_requires": [
@@ -125,7 +125,6 @@
           "source_sha": "7755e2d30bafed73052f7eef6bd659500360f2d3"
         },
         "target_build_verified": {
-          "run_id": 52172424044,
           "workflow_url": "https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/runs/52172424044",
           "source_sha": "f0a498222f31e04d419614f86381832df8307a79",
           "profile_id": "nrf52840-dongle-compile-only",
@@ -134,7 +133,8 @@
           "build_conclusion": "success",
           "sign_conclusion": "success",
           "signed_artifact_readback": "passed",
-          "physical_status": "UNVERIFIED"
+          "physical_status": "UNVERIFIED",
+          "workflow_run_id": 52172424044
         }
       },
       "physical_status": "UNVERIFIED",
@@ -220,7 +220,6 @@
           "source_sha": "6445d9b65ef5645a5e3d8ac156385b510302c9a0"
         },
         "target_build_verified": {
-          "run_id": 52172424044,
           "workflow_url": "https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/runs/52172424044",
           "source_sha": "f0a498222f31e04d419614f86381832df8307a79",
           "profile_id": "renode-nrf52840-dk-simulator",
@@ -229,7 +228,8 @@
           "build_conclusion": "success",
           "sign_conclusion": "success",
           "signed_artifact_readback": "passed",
-          "physical_status": "UNVERIFIED"
+          "physical_status": "UNVERIFIED",
+          "workflow_run_id": 52172424044
         }
       },
       "physical_status": "UNVERIFIED",
@@ -315,7 +315,6 @@
           "source_sha": "cc11814b88245b262464e312c6e8ddb151e2f736"
         },
         "target_build_verified": {
-          "run_id": 52172424044,
           "workflow_url": "https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/runs/52172424044",
           "source_sha": "f0a498222f31e04d419614f86381832df8307a79",
           "profile_id": "stm32u585ci-compile-only",
@@ -324,7 +323,8 @@
           "build_conclusion": "success",
           "sign_conclusion": "success",
           "signed_artifact_readback": "passed",
-          "physical_status": "UNVERIFIED"
+          "physical_status": "UNVERIFIED",
+          "workflow_run_id": 52172424044
         }
       },
       "physical_status": "UNVERIFIED",
