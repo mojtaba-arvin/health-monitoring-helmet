@@ -18,6 +18,16 @@ DEPENDABOT_SUBJECT_RE = re.compile(
 )
 DEPENDENCY_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9._/-]*$")
 DEPENDENCY_VERSION_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.+_-]*$")
+LOCKFILE_AUTOMATION_COMMIT_SHA = "e04012fd74c7ae146150ce05f42f85d4caccb084"
+LOCKFILE_AUTOMATION_BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com"
+LOCKFILE_AUTOMATION_SUBJECT = "chore(firmware): pin standalone BSP lockfiles"
+LOCKFILE_AUTOMATION_MESSAGE = f"{LOCKFILE_AUTOMATION_SUBJECT}\n\nIssue: #935"
+LOCKFILE_AUTOMATION_PATHS = frozenset({
+    "crates/helmet-bsp-esp32s3/Cargo.lock",
+    "crates/helmet-bsp-rp2040-pico/Cargo.lock",
+    "crates/helmet-bsp-stm32h753zi/Cargo.lock",
+    "crates/helmet-bsp-stm32wl55jc/Cargo.lock",
+})
 
 
 def _is_git_ancestor(candidate_sha: str, descendant_sha: str) -> bool:
@@ -191,6 +201,31 @@ def validate_dependabot_commit(author_email: str, message: str) -> list[str]:
 
 
 
+def validate_lockfile_automation_commit(
+    commit_sha: str,
+    author_email: str,
+    message: str,
+    changed_paths: list[str],
+) -> list[str]:
+    """Accept only the one immutable GitHub Actions firmware lockfile commit."""
+    errors: list[str] = []
+    if commit_sha != LOCKFILE_AUTOMATION_COMMIT_SHA:
+        errors.append("commit SHA is not the exact allowlisted firmware lockfile commit")
+    if author_email != LOCKFILE_AUTOMATION_BOT_EMAIL:
+        errors.append("author email is not the exact allowlisted GitHub Actions bot identity")
+    normalized = message.replace("\r\n", "\n")
+    if normalized.endswith("\n"):
+        errors.append("message must not end with an extra newline")
+    if normalized != LOCKFILE_AUTOMATION_MESSAGE:
+        errors.append("message does not exactly match the allowlisted firmware lockfile commit")
+    if (
+        len(changed_paths) != len(LOCKFILE_AUTOMATION_PATHS)
+        or set(changed_paths) != LOCKFILE_AUTOMATION_PATHS
+    ):
+        errors.append("commit must change exactly the four allowlisted BSP Cargo.lock files")
+    return errors
+
+
 def validate(
     message: str,
     *,
@@ -226,6 +261,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--is-gateway-merge", action="store_true")
     parser.add_argument("--allow-dependabot-commit", action="store_true")
+    parser.add_argument("--allow-lockfile-automation-commit", action="store_true")
+    parser.add_argument("--commit-sha")
     parser.add_argument("--author-email")
     parser.add_argument("--parent-shas")
     parser.add_argument("--base-sha")
@@ -237,6 +274,61 @@ def main() -> int:
     source.add_argument("--message-file", type=Path)
     source.add_argument("--subject", help="PR title or commit subject only")
     args = parser.parse_args()
+
+    if args.allow_lockfile_automation_commit:
+        if (
+            args.commit_sha is None
+            or args.author_email is None
+            or args.message_file is None
+            or args.message is not None
+            or args.subject is not None
+            or args.allow_dependabot_commit
+            or args.is_gateway_merge
+            or args.parent_shas is not None
+            or args.base_sha is not None
+            or args.main_sha is not None
+            or args.allow_gateway_merge
+            or args.expected_branch is not None
+        ):
+            parser.error(
+                "--allow-lockfile-automation-commit requires only --commit-sha, "
+                "--author-email, and --message-file"
+            )
+        try:
+            message = args.message_file.read_text(encoding="utf-8")
+            paths = subprocess.run(
+                [
+                    "git",
+                    "diff-tree",
+                    "--no-commit-id",
+                    "--name-only",
+                    "-r",
+                    args.commit_sha,
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        except (OSError, UnicodeError) as exc:
+            print(f"ERROR: cannot inspect allowlisted lockfile commit: {exc}", file=sys.stderr)
+            return 2
+        if paths.returncode != 0:
+            print("ERROR: cannot read allowlisted lockfile commit paths", file=sys.stderr)
+            return 2
+        errors = validate_lockfile_automation_commit(
+            args.commit_sha,
+            args.author_email,
+            message,
+            paths.stdout.splitlines(),
+        )
+        if errors:
+            for error in errors:
+                print(f"ERROR: {error}", file=sys.stderr)
+            return 1
+        print("OK: exact allowlisted firmware lockfile automation commit")
+        return 0
+    if args.commit_sha is not None:
+        parser.error("--commit-sha requires --allow-lockfile-automation-commit")
 
     if args.allow_dependabot_commit:
         if (

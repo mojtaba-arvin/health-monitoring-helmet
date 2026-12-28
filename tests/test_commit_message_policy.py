@@ -5,6 +5,7 @@ from scripts.check_commit_message import (
     GATEWAY_BOT_EMAIL,
     gateway_merge_failure_reason,
     validate,
+    validate_lockfile_automation_commit,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -117,6 +118,69 @@ class GatewayMergeCommitPolicyTests(unittest.TestCase):
         )
         self.assertTrue(validate("feat(observability): add metrics"))
 
+    def test_accepts_only_the_exact_firmware_lockfile_automation_commit(self):
+        message = (
+            "chore(firmware): pin standalone BSP lockfiles"
+            "\n\nIssue: #935"
+        )
+        paths = [
+            "crates/helmet-bsp-esp32s3/Cargo.lock",
+            "crates/helmet-bsp-rp2040-pico/Cargo.lock",
+            "crates/helmet-bsp-stm32h753zi/Cargo.lock",
+            "crates/helmet-bsp-stm32wl55jc/Cargo.lock",
+        ]
+        self.assertEqual(
+            [],
+            validate_lockfile_automation_commit(
+                "e04012fd74c7ae146150ce05f42f85d4caccb084",
+                "41898282+github-actions[bot]@users.noreply.github.com",
+                message,
+                paths,
+            ),
+        )
+
+    def test_lockfile_automation_exception_rejects_any_identity_message_or_path_change(self):
+        message = (
+            "chore(firmware): pin standalone BSP lockfiles"
+            "\n\nIssue: #935"
+        )
+        paths = [
+            "crates/helmet-bsp-esp32s3/Cargo.lock",
+            "crates/helmet-bsp-rp2040-pico/Cargo.lock",
+            "crates/helmet-bsp-stm32h753zi/Cargo.lock",
+            "crates/helmet-bsp-stm32wl55jc/Cargo.lock",
+        ]
+        rejected = (
+            ("0000000000000000000000000000000000000000",
+             "41898282+github-actions[bot]@users.noreply.github.com", message, paths),
+            ("e04012fd74c7ae146150ce05f42f85d4caccb084",
+             "other-bot@users.noreply.github.com", message, paths),
+            ("e04012fd74c7ae146150ce05f42f85d4caccb084",
+             "41898282+github-actions[bot]@users.noreply.github.com",
+             message + "\nextra", paths),
+            ("e04012fd74c7ae146150ce05f42f85d4caccb084",
+             "41898282+github-actions[bot]@users.noreply.github.com",
+             message, paths + ["README.md"]),
+        )
+        for commit_sha, author_email, commit_message, changed_paths in rejected:
+            with self.subTest(commit_sha=commit_sha, author_email=author_email):
+                self.assertTrue(
+                    validate_lockfile_automation_commit(
+                        commit_sha, author_email, commit_message, changed_paths
+                    )
+                )
+
+    def test_workflow_pins_the_only_github_actions_lockfile_exception(self):
+        workflow = (
+            ROOT / ".github" / "workflows" / "ci-pr.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn(
+            'elif [[ "$commit_sha" == "e04012fd74c7ae146150ce05f42f85d4caccb084" '
+            '&& "$author_email" == "41898282+github-actions[bot]@users.noreply.github.com" ]]',
+            workflow,
+        )
+        self.assertIn("--allow-lockfile-automation-commit", workflow)
+
     def test_t1_fetches_complete_history_and_reads_raw_parent_headers(self):
         workflow = (
             ROOT / ".github" / "workflows" / "ci-pr.yml"
@@ -147,6 +211,7 @@ class GatewayMergeCommitPolicyTests(unittest.TestCase):
             "_current_main_sha",
             "gateway_merge_failure_reason",
             "is_gateway_merge_commit",
+            "validate_lockfile_automation_commit",
         ):
             self.assertEqual(
                 1,
