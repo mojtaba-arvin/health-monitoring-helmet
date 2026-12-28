@@ -26,6 +26,11 @@ DATABASES = ("gateway.sqlite3", "profiles.sqlite3", "devices.sqlite3", "central.
 MAX_ARCHIVE_BYTES = 2 * 1024 * 1024 * 1024
 MAX_FILE_BYTES = 1024 * 1024 * 1024
 ALLOWED_ROOTS = {*DATABASES, "trace-import", "demo-seeded-v1", "central-demo-seeded-v1", "central-demo-sequence", "first-run-credentials.txt", "manifest.json"}
+REQUIRED_IDENTITY_FILES = (
+    "secrets/ca.crt", "secrets/central-server.crt", "secrets/central-server.key",
+    "secrets/gateway-client.crt", "secrets/gateway-client.key",
+    "secrets/central-operator-token", "secrets/central-responder-token",
+)
 SUPPORTED_DB_SCHEMA_VERSIONS = {
     "gateway.sqlite3": SQLiteStore.SCHEMA_VERSION,
     "profiles.sqlite3": SQLiteProfileStore.SCHEMA_VERSION,
@@ -288,12 +293,7 @@ def restore_backup(
         if "gateway.sqlite3" not in actual:
             raise VolumeError("backup does not contain the Gateway database")
         if "central.sqlite3" in actual or "first-run-credentials.txt" in actual:
-            required_identity = (
-                "secrets/ca.crt", "secrets/central-server.crt", "secrets/central-server.key",
-                "secrets/gateway-client.crt", "secrets/gateway-client.key",
-                "secrets/central-operator-token", "secrets/central-responder-token",
-            )
-            missing_identity = [name for name in required_identity if not (data_root / name).is_file()]
+            missing_identity = [name for name in REQUIRED_IDENTITY_FILES if not (data_root / name).is_file()]
             if missing_identity:
                 raise VolumeError(
                     "restoring central state requires the original local identity bundle in /data; "
