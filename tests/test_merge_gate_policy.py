@@ -142,7 +142,7 @@ class MergeGatePolicyTests(unittest.TestCase):
             '== "main"',
         ):
             self.assertIn(fragment, merge_script)
-        self.assertIn('(.user.login == "dependabot[bot]")', workflow)
+        self.assertIn('.user.login == "dependabot[bot]" and', workflow)
         self.assertIn('(.head.ref | startswith("dependabot/"))', workflow)
         self.assertIn('has_label("dependencies")', workflow)
         self.assertIn('has_label("allow-automation-commits")', workflow)
