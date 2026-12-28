@@ -954,28 +954,21 @@ class TaskGraphTests(unittest.TestCase):
             "M5-PREREG",
         }
         expected_agent = {
-            "M4-CI-BRANCH-NAME-RESOLVER",
             "M4-FND-A11Y-APPS",
             "M4-FND-CAPACITY",
-            "M4-FND-CONTRACT-TESTS",
             "M4-FND-COVERAGE",
             "M4-FND-DATA-CATALOG",
             "M4-FND-DESIGN-SYSTEM",
             "M4-FND-DEVICE-LIFECYCLE",
-            "M4-FND-DLQ",
-            "M4-FND-ENCRYPTION",
-            "M4-FND-FEATURE-FLAGS",
             "M4-FND-FHIR",
             "M4-FND-FMEA",
             "M4-FND-IEEE11073",
             "M4-FND-IMMUTABLE-AUDIT",
             "M4-FND-LORAWAN",
             "M4-FND-METRICS-OPS",
-            "M4-FND-MUTATION",
             "M4-FND-ONCALL-GOVERNANCE",
             "M4-FND-SAST-DAST",
             "M4-FND-SECURE-BOOT",
-            "M4-SIGNED-RELEASE-CI",
             "M4-FND-SLO-BUDGET",
             "M4-FND-SPARKPLUG",
             "M4-FND-STAGING-CD",
@@ -988,7 +981,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S10-URGENT-NOTIFY-POLICY",
             "M4-S11-CHAOS",
             "M4-S11-DR",
-            "M4-S11-RESILIENCE",
             "M4-S11-RUNBOOKS",
             "M4-S11-SOAK-LOAD",
             "M4-S12-BG95",
@@ -1000,29 +992,18 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S12-SX1262",
             "M4-S13-BEHAVIORAL-MODELS",
             "M4-S13-FIDELITY",
-            "M4-S13-NRF-MAX86141",
-            "M4-S13-STM32-ICM",
             "M4-S14-COMPOSE-PROFILES",
-            "M4-S14-DIATAXIS",
             "M4-S14-EXPERIMENT-MANAGER",
-            "M4-S14-IMPORT-WIZARD",
             "M4-S14-MOCK-TOOL",
             "M4-S14-OPS-DOCS",
             "M4-S14-README-QUICKSTART",
             "M4-S14-RESEARCH-ENV",
             "M4-S14-RESEARCH-USER-ACCEPT",
             "M4-S4-CI-MATRIX",
-            "M4-S4-EXAMPLE-BLE",
             "M4-S4-EXAMPLE-FULL-SIM",
-            "M4-S4-EXAMPLE-GNSS",
-            "M4-S4-EXAMPLE-IMU",
-            "M4-S4-EXAMPLE-PPG",
             "M4-S5-DASHBOARD-MAP",
             "M4-S5-FUSION",
-            "M4-S7-FULL-E2E",
-            "M4-S8-ADAPTIVE-RATE",
             "M4-S8-BENCH",
-            "M4-S8-CLIENT-OPT",
             "M4-S9-DEBUG-PANEL",
             "M4-S9-EMPTY-ONBOARDING",
             "M4-S9-ERROR-RECOVERY",
@@ -1030,7 +1011,8 @@ class TaskGraphTests(unittest.TestCase):
             "M4-UX-PROGRESSIVE-DISCLOSURE",
             "M4-UX-USABILITY-PREP",
         }
-        expected_plan_waiting = {
+        expected_plan_waiting = set()
+        expected_waiting_dependency = {
             "M4-S13-COMMUNITY",
             "M4-S13-EMC",
             "M4-S13-ESP32-BME680",
@@ -1039,11 +1021,13 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S13-SIGNAL-INTEGRITY",
             "M4-UX-USABILITY-RUN",
         }
+        expected_blocked = {"M4-FND-FEATURE-FLAGS"}
         completed_tasks = {
             "M4-FND-MAINTAINABILITY": 1344,
             "M4-S10-WORKER-APP": 1251,
             "M4-S10-BLE-PAIRING": 1428,
             "M4-S7-SIM-GATEWAY-CLIENT": 946,
+            "M4-S7-FULL-E2E": 1481,
             "M4-S4-BSP-RP2040": 1362,
             "M4-S4-BSP-STM32H753": 1364,
             "M4-S4-BSP-ESP32S3": 1411,
@@ -1204,9 +1188,42 @@ class TaskGraphTests(unittest.TestCase):
             expected_agent,
         )
         self.assertEqual(
-            {task_id for task_id, task in remaining.items() if not task["agent_executable"] and not task["mandatory_gate"]},
+            {
+                task_id
+                for task_id, task in remaining.items()
+                if not task["agent_executable"]
+                and not task["mandatory_gate"]
+                and task["execution_readiness"] == "READY"
+            },
             expected_plan_waiting,
         )
+        self.assertEqual(
+            {
+                task_id
+                for task_id, task in remaining.items()
+                if not task["agent_executable"]
+                and not task["mandatory_gate"]
+                and task["execution_readiness"] == "WAITING_DEPENDENCY"
+            },
+            expected_waiting_dependency,
+        )
+        self.assertTrue(
+            all(remaining[task_id]["depends_on"] for task_id in expected_waiting_dependency)
+        )
+        self.assertEqual(
+            {
+                task_id
+                for task_id, task in remaining.items()
+                if not task["agent_executable"]
+                and not task["mandatory_gate"]
+                and task["execution_readiness"] == "BLOCKED"
+            },
+            expected_blocked,
+        )
+        feature_flags = remaining["M4-FND-FEATURE-FLAGS"]
+        self.assertEqual(feature_flags["issue"], 1019)
+        self.assertEqual(feature_flags["status"], "implemented")
+        self.assertTrue(feature_flags["external_prerequisites"])
         registration = next(item for item in plan["tasks"] if item["id"] == "M4-PRODUCT-PLAN-REGISTRATION")
         self.assertEqual(registration["status"], "verified")
         self.assertEqual(registration["execution_readiness"], "COMPLETE")
@@ -1422,7 +1439,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
-        for issue_number in (890, 910, 911, 913, 917, 918, 937, 943, 961, 962, 963, 974, 975, 976, 1011, 1039, 1055, 1099, 1167, 1183, 1195, 1197, 1198, 1199, 1200):
+        for issue_number in (890, 910, 911, 913, 917, 918, 937, 943, 950, 961, 962, 963, 974, 975, 976, 1011, 1039, 1055, 1099, 1167, 1183, 1195, 1197, 1198, 1199, 1200):
             with self.subTest(issue=issue_number):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
 
@@ -1430,11 +1447,29 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
-        expected = {890: 1115, 910: 1134, 911: 1132, 912: 1151, 917: 1193, 918: 1213, 937: 937, 943: 1211, 974: 1066, 975: 1102, 976: 1177, 1011: 1430, 1039: 1157, 1099: 1216, 1167: 1170, 1183: 1194, 1195: 1208, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204}
+        expected = {890: 1115, 910: 1134, 911: 1132, 950: 1481, 912: 1151, 917: 1193, 918: 1213, 937: 937, 943: 1211, 974: 1066, 975: 1102, 976: 1177, 1011: 1430, 1039: 1157, 1099: 1216, 1167: 1170, 1183: 1194, 1195: 1208, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204}
         for issue_number, pr_number in expected.items():
             with self.subTest(issue=issue_number):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
                 self.assertEqual(tasks[issue_number]["completed_by_pr"], pr_number)
+
+    def test_simulated_worker_e2e_task_records_verified_completion_provenance(self):
+        plan = load_plan(Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml")
+        task = next(item for item in plan["tasks"] if item["issue"] == 950)
+        self.assertEqual(task["status"], "verified")
+        self.assertEqual(task["execution_readiness"], "COMPLETE")
+        self.assertFalse(task["agent_executable"])
+        self.assertEqual(task["completed_by_pr"], 1481)
+        self.assertEqual(
+            task["completed_by_sha"],
+            "c06ef35346a6409d499608939b4e4e1f8e4c5ce9",
+        )
+        self.assertIn(
+            "test_full_flow_runs_with_local_service_composition_and_no_hardware_or_external_services",
+            task["acceptance"],
+        )
+        self.assertIn("ci-responder-e2e #52227239016", task["next_action"])
+        self.assertIn("T1 #52227239017", task["next_action"])
 
     def test_requirement_traceability_task_records_verified_completion_provenance(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
@@ -1494,6 +1529,56 @@ class TaskGraphTests(unittest.TestCase):
                 self.assertEqual(task["completed_by_pr"], pr_number)
         self.assertIn("settlement", tasks[1099]["next_action"].lower())
         self.assertTrue(any("terminal" in item.lower() for item in tasks[1099]["acceptance"]))
+
+    def test_issue_1475_m4_completion_reconciliation_preserves_provenance_and_external_boundaries(self):
+        plan = load_plan(Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml")
+        tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
+        expected = {
+            1000: (1366, "783a1b576377d0b34e4d8af6bd35c99e235cd086"),
+            972: (1417, "d01c33b90bd7c2d3d3a5834080624f13daf603a3"),
+            1002: (1257, "81f8b354555863c4a142b38e1b621867dad106af"),
+            1419: (1422, "8188a64192bf740d46f88f147d5a6f5baa28758"),
+            931: (1369, "3ffbce0a4c035193f55d255402c09515e3d33196"),
+            930: (1370, "743d6c9539b32375d27ae7acd11833f06de6f404"),
+            929: (1371, "b05a8288165290aea338b15464ca29f4901af95c"),
+            928: (1372, "487d3df3234e37f705ac9cfbfdf9dd6f5c07009b"),
+            952: (1459, "14228e4b8b23e4162e1fa60ef282786098010397"),
+            954: (1451, "02559504afafb954c1ad612da4ede16f39119249"),
+            991: (1414, "37da8f63c5912f931844bcc7e1beb4c51bd77217"),
+            990: (1416, "eb9ec2e0778e8ba30085f6c06263db1f915e87c6"),
+            1010: (1435, "dc8844b8b72eb03f8625dea2bb961f5b492dce1e"),
+            1012: (1269, "a642566e4c4d974ca472ef0600e565be79327c9f"),
+            1015: (1436, "89d2dd849f0fbb551be0163a6fdcbadc57ace1b4"),
+            1017: (1268, "bdc704a3d7c3aa12587212cea7a6376bf10c84fd"),
+            1447: (1456, "b807b26eae7cd9c7ec507e1b503d7454c090fe00"),
+        }
+        for issue_number, (pr_number, merge_sha) in expected.items():
+            with self.subTest(issue=issue_number):
+                task = tasks[issue_number]
+                self.assertEqual(task["status"], "verified")
+                self.assertEqual(task["execution_readiness"], "COMPLETE")
+                self.assertFalse(task["agent_executable"])
+                self.assertEqual(task["completed_by_pr"], pr_number)
+                self.assertEqual(task["completed_by_sha"], merge_sha)
+                self.assertIn(merge_sha, task["next_action"])
+
+        for issue_number in (928, 929, 930, 931, 990, 991):
+            with self.subTest(physical_acceptance_issue=issue_number):
+                action = tasks[issue_number]["next_action"].lower()
+                self.assertTrue("physical" in action or "hardware" in action or "hil" in action)
+        for issue_number in (990, 991):
+            action = tasks[issue_number]["next_action"].lower()
+            self.assertIn("unverified", action)
+            self.assertIn("hil", action)
+
+        feature_flags = tasks[1019]
+        self.assertEqual(feature_flags["status"], "implemented")
+        self.assertEqual(feature_flags["execution_readiness"], "BLOCKED")
+        self.assertFalse(feature_flags["agent_executable"])
+        self.assertNotIn("completed_by_pr", feature_flags)
+        self.assertIn("no authenticated device rollout", feature_flags["next_action"].lower())
+
+        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 312)
 
     def test_recently_merged_m4_task_completion_shas_are_exact(self):
         plan = load_plan(Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml")
@@ -1562,11 +1647,17 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(gate["completed_by_pr"], 1409)
         self.assertEqual(gate["completed_by_sha"], "ff66cd65496eec166d0b17cb8689776820eb9497")
         self.assertFalse(gate["human_gate"])
-        for task_id in ("M4-S13-NRF-MAX86141", "M4-S13-STM32-ICM"):
+        for task_id, pr_number, merge_sha in (
+            ("M4-S13-NRF-MAX86141", 1416, "eb9ec2e0778e8ba30085f6c06263db1f915e87c6"),
+            ("M4-S13-STM32-ICM", 1414, "37da8f63c5912f931844bcc7e1beb4c51bd77217"),
+        ):
             task = tasks[task_id]
             self.assertIn("M4-S13-KICAD-CI", task["depends_on"])
-            self.assertEqual(task["execution_readiness"], "READY")
-            self.assertTrue(task["agent_executable"])
+            self.assertEqual(task["status"], "verified")
+            self.assertEqual(task["execution_readiness"], "COMPLETE")
+            self.assertFalse(task["agent_executable"])
+            self.assertEqual(task["completed_by_pr"], pr_number)
+            self.assertEqual(task["completed_by_sha"], merge_sha)
         bsp = tasks["M4-S4-BSP-ESP32S3"]
         self.assertEqual(bsp["status"], "verified")
         self.assertEqual(bsp["completed_by_pr"], 1411)
