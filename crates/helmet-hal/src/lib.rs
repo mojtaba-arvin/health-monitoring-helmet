@@ -92,14 +92,42 @@ pub struct EnvironmentalSample {
     pub raw_pressure: Option<u32>,
     /// Raw humidity ADC count; None when the channel was skipped or absent.
     pub raw_humidity: Option<u16>,
+    /// Optional raw gas ADC and sensor validity flags; None for sensors without gas.
+    /// This field never implies compensated gas resistance, IAQ, or VOC output.
+    pub raw_gas_resistance: Option<RawGasResistance>,
     /// Stable identity of the factory calibration coefficients used by the driver.
     pub calibration_id: u32,
     /// Identifier for the acquisition configuration used for this sample.
     pub configuration_id: u32,
 }
 
+/// Raw gas-resistance ADC observation. No resistance, IAQ, or VOC value is derived.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct RawGasResistance {
+    /// Uncompensated 10-bit gas ADC count.
+    pub adc: u16,
+    /// Uncompensated 4-bit gas range code.
+    pub range: u8,
+    /// Sensor gas-measurement-valid flag.
+    pub gas_valid: bool,
+    /// Sensor heater-stability flag.
+    pub heater_stable: bool,
+}
+
+impl RawGasResistance {
+    /// Whether the raw ADC and range fit their documented register widths.
+    pub const fn is_well_formed(self) -> bool {
+        self.adc <= 1023 && self.range <= 15
+    }
+
+    /// Whether the sensor asserted both gas-validity and heater-stability flags.
+    pub const fn is_valid_and_stable(self) -> bool {
+        self.gas_valid && self.heater_stable
+    }
+}
+
 /// Typed port implemented by physical environmental drivers and the simulator.
-pub trait EnvironmentalPort {
+/// REQ: SYS-02
     /// Current transport/device status for the environmental channels.
     fn status(&self) -> InputStatus;
     /// Read the next raw environmental observation.
