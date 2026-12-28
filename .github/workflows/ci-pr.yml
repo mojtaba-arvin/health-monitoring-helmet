@@ -263,11 +263,20 @@ jobs:
           python3 scripts/check_commit_message.py --subject "$PR_TITLE"
           # Ensure the complete main ancestry is available before validating Gateway parents.
           if [[ "$(git rev-parse --is-shallow-repository)" == "true" ]]; then
-            git fetch --unshallow --no-tags origin refs/heads/main:refs/remotes/origin/main
+            git fetch --unshallow --no-tags origin +refs/heads/main:refs/remotes/origin/main
           else
-            git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+            git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
           fi
           MAIN_SHA="$(git rev-parse --verify refs/remotes/origin/main)"
+          LIVE_MAIN_SHA="$(git ls-remote --heads origin refs/heads/main | awk 'NR == 1 { print $1 }')"
+          if [[ ! "$MAIN_SHA" =~ ^[0-9a-f]{40}$ || "$MAIN_SHA" != "$LIVE_MAIN_SHA" ]]; then
+            echo "ERROR: refreshed origin/main ($MAIN_SHA) does not match live remote main ($LIVE_MAIN_SHA)." >&2
+            exit 1
+          fi
+          {
+            printf 'captured_pr_base_sha=%s\\n' "$BASE_SHA"
+            printf 'validated_main_snapshot_sha=%s\\n' "$MAIN_SHA"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
           if ! git merge-base --is-ancestor "$BASE_SHA" "$MAIN_SHA"; then
             echo "ERROR: captured PR base is not in the current main history; refresh the PR through Gateway."
             exit 1
