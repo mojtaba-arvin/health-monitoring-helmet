@@ -327,7 +327,7 @@ Signed-off-by: dependabot[bot] <support@github.com>"""
             ["git", "rev-parse", "--is-shallow-repository"],
         )
         self.assertEqual(
-            run.call_args_list[2].args[0],
+            run.call_args_list[1].args[0],
             ["git", "fetch", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main"],
         )
         self.assertEqual(
