@@ -215,9 +215,7 @@ def validate_lockfile_automation_commit(
         errors.append("author email is not the exact allowlisted GitHub Actions bot identity")
     normalized = message.replace("\r\n", "\n")
     if normalized.endswith("\n"):
-        normalized = normalized[:-1]
-    if normalized.endswith("\n"):
-        errors.append("message must not end with an extra blank line")
+        errors.append("message must not end with an extra newline")
     if normalized != LOCKFILE_AUTOMATION_MESSAGE:
         errors.append("message does not exactly match the allowlisted firmware lockfile commit")
     if (
