@@ -18,6 +18,7 @@ from typing import Any
 
 RPO_CANDIDATE_SECONDS = 1200
 RTO_CANDIDATE_SECONDS = 3600
+MAX_BUNDLE_BYTES = 2 * 1024 * 1024 * 1024
 
 
 def _sha256(path: Path) -> str:
@@ -83,6 +84,8 @@ def _safe_extract(archive_path: Path, destination: Path) -> None:
                 relative = PurePosixPath(member.name)
                 if (
                     not member.isfile()
+                    or member.size < 0
+                    or member.size > MAX_BUNDLE_BYTES
                     or relative.is_absolute()
                     or any(part in {"", ".", ".."} for part in relative.parts)
                     or len(relative.parts) != 1
@@ -116,6 +119,7 @@ def _load_payload(directory: Path, *, role: str, kind: str) -> dict[str, Any]:
         or manifest.get("kind") != kind
         or not isinstance(manifest.get("files"), dict)
         or type(manifest.get("created_at")) not in (int, float)
+        or not (manifest["created_at"] >= 0 and manifest["created_at"] < float("inf"))
         or not isinstance(manifest.get("database_schema_versions"), dict)
     ):
         raise RuntimeError("recovery bundle manifest schema is unsupported")
@@ -355,10 +359,8 @@ def _verify_central_bundle(bundle_dir: Path, ledger_dir: Path, staging: Path, *,
     data_root = Path(os.environ.get("HELMET_DATA_DIR", "/data")).resolve()
     live_db = Path(os.environ.get("CENTRAL_DB_PATH", str(data_root / "central.sqlite3"))).resolve()
     scratch = staging / "scratch-central.sqlite3"
-    target = live_db if restore_live else scratch
+    target = scratch
     if target.exists():
-        if restore_live:
-            raise RuntimeError("Central restore target already exists; restore uses an atomic new-file swap")
         target.unlink()
     _copy_sqlite(bundle_dir / "central.sqlite3", target)
     ledger_files = _ledger_files(ledger_dir, role="central")
@@ -378,6 +380,8 @@ def _verify_central_bundle(bundle_dir: Path, ledger_dir: Path, staging: Path, *,
         reconciliation = reconcile_recovery_state_from_path(
             temporary, ledger_files["central-recovery-state.json"], now=time.time()
         )
+        for suffix in ("-wal", "-shm"):
+            Path(str(live_db) + suffix).unlink(missing_ok=True)
         os.replace(temporary, live_db)
         check = _verify_sqlite(
             live_db,
