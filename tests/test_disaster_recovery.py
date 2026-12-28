@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import os
@@ -12,6 +13,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from central.service import CentralService
+from container import volume as volume_module
 from central.store import (
     CentralCursorExpiredError,
     CentralStorageError,
@@ -21,12 +23,16 @@ from central.store import (
 )
 from gateway.delivery import BatchOutcome, DeliveryEngine
 from gateway.store import DeliveryPolicy, Event, SQLiteStore
+from tools.dr import cli as dr_cli
 from tools.dr import worker
 
 
 TENANT = "synthetic-lab"
+TENANT_B = "synthetic-lab-b"
 SITE = "synthetic-site"
+SITE_B = "synthetic-site-b"
 CERTIFICATE = "a" * 64
+CERTIFICATE_B = "b" * 64
 
 
 def gateway_policy() -> DeliveryPolicy:
@@ -123,7 +129,7 @@ class DisasterRecoveryTests(unittest.TestCase):
                 ) VALUES (?, ?, ?, ?, ?)
             """, (TENANT, "device-a", "boot-a", 7, self.now))
 
-    def test_gateway_restore_drill_preserves_outbox_and_deletion_invariants(self) -> None:
+    def test_failover_and_reconnect_preserve_outbox_and_audit_invariants(self) -> None:
         database = self.data_root / "gateway.sqlite3"
         store = SQLiteStore(
             database,
@@ -135,8 +141,10 @@ class DisasterRecoveryTests(unittest.TestCase):
         )
         store.append(TENANT, gateway_event("event-a", "device-a"), actor_role="device")
         store.append(TENANT, gateway_event("event-b", "device-b"), actor_role="device")
+        store.append(TENANT_B, gateway_event("event-tenant-b", "device-a"), actor_role="device")
         self._add_sensor_state(database)
         self.assertEqual(store.delivery_metrics(TENANT)["pending"]["routine"]["events"], 2)
+        self.assertEqual(store.delivery_metrics(TENANT_B)["pending"]["routine"]["events"], 1)
 
         environment = {"HELMET_DATA_DIR": str(self.data_root)}
         bundle = self.stage / "bundle.tar.gz"
@@ -164,8 +172,17 @@ class DisasterRecoveryTests(unittest.TestCase):
             )
             self.assertEqual(scratch_store.replay(TENANT, "device-a"), [])
             self.assertEqual(len(scratch_store.replay(TENANT, "device-b")), 1)
+            self.assertEqual(len(scratch_store.replay(TENANT_B, "device-a")), 1)
             metrics = scratch_store.delivery_metrics(TENANT)
             self.assertEqual(metrics["pending"]["routine"]["events"], 1)
+            self.assertEqual(
+                scratch_store.delivery_metrics(TENANT_B)["pending"]["routine"]["events"], 1
+            )
+            self.assertEqual(result["ledger_source"], "separate")
+            self.assertLess(result["snapshot_created_at"], result["ledger_created_at"])
+            self.assertGreaterEqual(
+                result["embedded_ledger_created_at"], result["snapshot_created_at"]
+            )
             self.assertEqual(
                 result["recovery_reconciliation"]["gateway"]["tombstones_reconciled"], 1
             )
@@ -199,10 +216,15 @@ class DisasterRecoveryTests(unittest.TestCase):
             transport = AcceptedTransport()
             delivery = DeliveryEngine(scratch_store, transport, jitter_source=lambda: 0.5)
             delivered = delivery.deliver_once(TENANT)
+            delivered_tenant_b = delivery.deliver_once(TENANT_B)
             self.assertEqual(delivered["accepted"], 1)
-            self.assertEqual(transport.calls, [["event-b"]])
+            self.assertEqual(delivered_tenant_b["accepted"], 1)
+            self.assertEqual(transport.calls, [["event-b"], ["event-tenant-b"]])
             self.assertEqual(
                 scratch_store.delivery_metrics(TENANT)["pending"]["routine"]["events"], 0
+            )
+            self.assertEqual(
+                scratch_store.delivery_metrics(TENANT_B)["pending"]["routine"]["events"], 0
             )
 
             restore_root = self.root / "restored-data"
@@ -227,11 +249,15 @@ class DisasterRecoveryTests(unittest.TestCase):
             )
             self.assertEqual(restored_store.replay(TENANT, "device-a"), [])
             self.assertEqual(len(restored_store.replay(TENANT, "device-b")), 1)
+            self.assertEqual(len(restored_store.replay(TENANT_B, "device-a")), 1)
             self.assertEqual(
                 restored_store.delivery_metrics(TENANT)["pending"]["routine"]["events"], 1
             )
+            self.assertEqual(
+                restored_store.delivery_metrics(TENANT_B)["pending"]["routine"]["events"], 1
+            )
 
-    def test_central_restore_merges_tombstone_and_retention_watermark(self) -> None:
+    def test_restore_reproduces_consistent_tenant_scoped_records(self) -> None:
         database = self.root / "central.sqlite3"
         store = CentralStore(
             database,
@@ -241,10 +267,16 @@ class DisasterRecoveryTests(unittest.TestCase):
         )
         service = CentralService(store)
         service.register_site_gateway(TENANT, SITE, "gateway-a", CERTIFICATE)
+        service.register_site_gateway(TENANT_B, SITE_B, "gateway-b", CERTIFICATE_B)
         service.ingest_envelope(CERTIFICATE, {
             "protocol_version": 1,
             "tenant_id": TENANT,
             "events": [central_event("central-event-a")],
+        })
+        service.ingest_envelope(CERTIFICATE_B, {
+            "protocol_version": 1,
+            "tenant_id": TENANT_B,
+            "events": [central_event("central-event-b")],
         })
 
         backup = self.root / "central-backup.sqlite3"
@@ -265,11 +297,23 @@ class DisasterRecoveryTests(unittest.TestCase):
         self.assertEqual(reconciled["watermarks_reconciled"], 1)
 
         with sqlite3.connect(backup) as db:
-            self.assertEqual(db.execute("SELECT COUNT(*) FROM events").fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM events").fetchone()[0], 1)
+            self.assertEqual(db.execute(
+                "SELECT COUNT(*) FROM events WHERE tenant_id=? AND site_id=?",
+                (TENANT, SITE),
+            ).fetchone()[0], 0)
+            self.assertEqual(db.execute(
+                "SELECT COUNT(*) FROM events WHERE tenant_id=? AND site_id=?",
+                (TENANT_B, SITE_B),
+            ).fetchone()[0], 1)
             self.assertEqual(db.execute(
                 "SELECT COUNT(*) FROM device_tombstones WHERE tenant_id=? AND site_id=?",
                 (TENANT, SITE),
             ).fetchone()[0], 1)
+            self.assertEqual(db.execute(
+                "SELECT COUNT(*) FROM device_tombstones WHERE tenant_id=? AND site_id=?",
+                (TENANT_B, SITE_B),
+            ).fetchone()[0], 0)
             self.assertEqual(db.execute(
                 "SELECT max_deleted_id FROM event_retention_watermarks "
                 "WHERE tenant_id=? AND site_id=?",
@@ -280,6 +324,7 @@ class DisasterRecoveryTests(unittest.TestCase):
         )
         with self.assertRaises(CentralCursorExpiredError):
             restored_store.replay(TENANT, SITE)
+        self.assertEqual(len(restored_store.replay(TENANT_B, SITE_B)), 1)
 
     def test_central_recovery_ledger_checksum_is_fail_closed(self) -> None:
         database = self.root / "central.sqlite3"
