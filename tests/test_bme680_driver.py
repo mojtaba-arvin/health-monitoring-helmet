@@ -75,7 +75,7 @@ class Bme680DriverContractTests(unittest.TestCase):
         self.assertIn("#[test]", RUST_TESTS)
 
     def test_bme680_does_not_claim_iaq_or_voc_without_bsec(self):
-        for phrase in ("No BSEC binary", "IAQ score", "VOC concentration", "air-quality claim"):
+        for phrase in ("does not bundle BSEC", "IAQ, VOC", "does not establish", "health, clinical, occupational-safety"):
             self.assertIn(phrase, CONTRACT)
         self.assertNotIn("bsec", DRIVER.lower())
         self.assertNotIn("iaq", DRIVER.lower())
