@@ -104,6 +104,7 @@ jobs:
         env:
           ESPUP_VERSION: ${{ matrix.toolchain_installer_version }}
           TOOLCHAIN_VERSION: ${{ matrix.toolchain_version }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           sudo apt-get update

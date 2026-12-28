@@ -204,6 +204,16 @@ class FirmwareMatrixTests(unittest.TestCase):
         self.assertEqual(profile["installed_devices"], [])
         self.assertEqual(profile["driver_ids"], [])
 
+    def test_espup_receives_read_only_github_token_for_release_queries(self):
+        workflow = (ROOT / ".github/workflows/firmware-matrix.yml").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("permissions:\n  contents: read", workflow)
+        start = workflow.index("name: Install pinned Espressif toolchain and target")
+        end = workflow.find("\n      - name:", start)
+        step = workflow[start:end if end >= 0 else None]
+        self.assertIn("GITHUB_TOKEN: ${{ github.token }}", step)
+
     def test_firmware_matrix_signing_verification_runs_for_each_release_profile(self):
         workflow = (ROOT / ".github/workflows/firmware-matrix.yml").read_text(encoding="utf-8")
         sign = workflow[workflow.index("  sign:"):]
