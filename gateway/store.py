@@ -844,7 +844,19 @@ class SQLiteStore:
                   WHERE o.tenant_id=events.tenant_id AND o.event_id=events.event_id
               )
         """, (cutoff,)).rowcount
-        old_audit = db.execute("DELETE FROM audit WHERE occurred_at <= ?", (cutoff,)).rowcount
+        old_audit = db.execute("""
+            DELETE FROM audit
+            WHERE occurred_at <= ?
+              AND NOT (
+                  operation='delete' AND result='tombstoned'
+                  AND EXISTS (
+                      SELECT 1 FROM deletion_ledger d
+                      WHERE d.tenant_id=audit.tenant_id
+                        AND d.device_id=audit.device_id
+                        AND d.expires_at > ?
+                  )
+              )
+        """, (cutoff, now)).rowcount
         security_cutoff = now - self.audit_retention_seconds
         old_security_audit = db.execute(
             "DELETE FROM security_audit WHERE occurred_at <= ?", (security_cutoff,)
@@ -1997,6 +2009,24 @@ class SQLiteStore:
                 ORDER BY tenant_id, device_id
             """, (now,)).fetchall()
         return [dict(row) for row in rows]
+
+    def list_replay_watermarks(self) -> dict[str, list[dict[str, Any]]]:
+        """Return monotonic replay watermarks needed to prevent stale data resurrection."""
+        with closing(self._connect()) as db:
+            event_rows = db.execute("""
+                SELECT tenant_id, device_id, max_deleted_sequence, updated_at
+                FROM event_replay_watermarks
+                ORDER BY tenant_id, device_id
+            """).fetchall()
+            sensor_rows = db.execute("""
+                SELECT tenant_id, device_id, boot_id, max_deleted_sequence, updated_at
+                FROM sensor_replay_watermarks
+                ORDER BY tenant_id, device_id, boot_id
+            """).fetchall()
+        return {
+            "event_replay_watermarks": [dict(row) for row in event_rows],
+            "sensor_replay_watermarks": [dict(row) for row in sensor_rows],
+        }
 
     def prune_export_metadata(self, *, now: float | None = None) -> int:
         current = self._clock() if now is None else now
