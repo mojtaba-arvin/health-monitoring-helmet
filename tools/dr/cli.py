@@ -516,19 +516,42 @@ def ledger(args: argparse.Namespace) -> dict[str, Any]:
         shutil.rmtree(stage, ignore_errors=True)
 
 
-def _select_ledger(
-    destination: Path, role: str, backup_manifest: dict[str, Any]
-) -> tuple[Path | None, dict[str, Any] | None]:
-    pointer_path = destination / (role + "-recovery-ledger.latest.json")
-    if pointer_path.is_symlink():
-        raise RuntimeError("latest recovery-ledger pointer must not be a symlink")
-    if not pointer_path.exists():
-        return None, None
-    archive, manifest = _latest_ledger(destination, role)
-    if float(manifest["snapshot_created_at"]) < float(backup_manifest["snapshot_created_at"]):
-        # The full bundle carries a separately hashed ledger exported after its DB snapshot.
-        return None, None
-    return archive, manifest
+def _latest_recovery_point(
+    destination: Path,
+    role: str,
+    *,
+    backup_days: int,
+    ledger_seconds: int,
+    backup_file: str | None = None,
+) -> tuple[Path, dict[str, Any], Path, dict[str, Any]]:
+    ledger_archive, ledger_manifest = _latest_ledger(destination, role)
+    now = time.time()
+    ledger_created_at = float(ledger_manifest["snapshot_created_at"])
+    if now - ledger_created_at > ledger_seconds:
+        raise RuntimeError("latest independent recovery ledger is stale")
+    if backup_file:
+        candidates = [_latest_full(destination, role, backup_file)]
+    else:
+        candidates = []
+        for manifest_path in destination.glob(role + "-full-*.tar.gz.age.manifest.json"):
+            try:
+                manifest = _load_encrypted_manifest(manifest_path, role=role, kind="full")
+                candidates.append((destination / manifest["file"], manifest))
+            except RuntimeError:
+                continue
+        candidates.sort(
+            key=lambda item: float(item[1]["snapshot_created_at"]), reverse=True
+        )
+    for backup_archive, backup_manifest in candidates:
+        snapshot_created_at = float(backup_manifest["snapshot_created_at"])
+        if (
+            snapshot_created_at <= ledger_created_at
+            and now - snapshot_created_at <= backup_days * 86400
+        ):
+            return backup_archive, backup_manifest, ledger_archive, ledger_manifest
+    raise RuntimeError(
+        "no full snapshot within retention has a newer, fresh independent recovery ledger"
+    )
 
 
 def verify(args: argparse.Namespace) -> dict[str, Any]:
@@ -537,8 +560,11 @@ def verify(args: argparse.Namespace) -> dict[str, Any]:
     _require_offhost_mount(destination)
     if not config["identity"].is_file():
         raise RuntimeError("HELMET_DR_AGE_IDENTITY is required for scheduled restore verification")
-    backup_archive, backup_manifest = _latest_full(destination, config["role"], args.backup_file)
-    ledger_archive, _ledger_manifest = _select_ledger(destination, config["role"], backup_manifest)
+    backup_archive, backup_manifest, ledger_archive, ledger_manifest = _latest_recovery_point(
+        destination, config["role"],
+        backup_days=config["backup_days"], ledger_seconds=config["ledger_seconds"],
+        backup_file=args.backup_file,
+    )
     if time.time() - float(backup_manifest["snapshot_created_at"]) > config["backup_days"] * 86400:
         raise RuntimeError(
             "selected full backup is older than configured retention; refusing restore drill because "
@@ -594,8 +620,11 @@ def restore(args: argparse.Namespace) -> dict[str, Any]:
     _, running = _container_info(config["container"])
     if running:
         raise RuntimeError("restore refused: stop the service container before recovery")
-    backup_archive, backup_manifest = _latest_full(destination, config["role"], args.backup_file)
-    ledger_archive, _ledger_manifest = _select_ledger(destination, config["role"], backup_manifest)
+    backup_archive, backup_manifest, ledger_archive, ledger_manifest = _latest_recovery_point(
+        destination, config["role"],
+        backup_days=config["backup_days"], ledger_seconds=config["ledger_seconds"],
+        backup_file=args.backup_file,
+    )
     if time.time() - float(backup_manifest["snapshot_created_at"]) > config["backup_days"] * 86400:
         raise RuntimeError(
             "selected full backup is older than configured retention; refusing restore because "
@@ -639,8 +668,10 @@ def health(args: argparse.Namespace) -> dict[str, Any]:
     config = _config(args)
     destination: Path = config["destination"]
     _require_offhost_mount(destination)
-    _, backup_manifest = _latest_full(destination, config["role"], None)
-    _, ledger_manifest = _latest_ledger(destination, config["role"])
+    _, backup_manifest, _, ledger_manifest = _latest_recovery_point(
+        destination, config["role"],
+        backup_days=config["backup_days"], ledger_seconds=config["ledger_seconds"],
+    )
     now = time.time()
     backup_age = max(0.0, now - float(backup_manifest["snapshot_created_at"]))
     ledger_age = max(0.0, now - float(ledger_manifest["snapshot_created_at"]))
