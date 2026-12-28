@@ -257,7 +257,9 @@ class CommitMessageTests(unittest.TestCase):
         self.assertIn("git show -s --format=%ae", workflow)
         self.assertIn('--parent-shas "$parent1,$parent2"', workflow)
         self.assertIn('--base-sha "$BASE_SHA"', workflow)
-        self.assertIn('--main-sha "$BASE_SHA"', workflow)
+        self.assertIn('--main-sha "$MAIN_SHA"', workflow)
+        self.assertIn('git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main', workflow)
+        self.assertIn('git merge-base --is-ancestor "$BASE_SHA" "$MAIN_SHA"', workflow)
 
     def test_rejects_period(self):
         self.assertTrue(commit.validate("chore(governance): restore validators.\n\nIssue: #741"))
