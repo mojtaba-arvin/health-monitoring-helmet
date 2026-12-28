@@ -17,7 +17,7 @@ REQUIRED = {
         "M1–M5 require",
     ),
     "README.md": (
-        "# Health Monitoring Helmet",
+        "# سامانه ایمن‌نگر (Amin-Negar) — Occupational Safety Monitoring Platform",
         "## What is included today",
         "## Development",
         "## Safety, privacy, and evidence boundaries",
