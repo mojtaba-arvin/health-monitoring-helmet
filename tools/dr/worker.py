@@ -322,13 +322,13 @@ def _verify_gateway_bundle(bundle_dir: Path, ledger_dir: Path, staging: Path, *,
     target = data_root if restore_live else staging / "scratch-data"
     target.mkdir(parents=True, exist_ok=True, mode=0o700)
     if not restore_live:
+        # The scratch drill verifies database recovery only; never copy live private identities.
         for relative in volume.REQUIRED_IDENTITY_FILES:
-            source = data_root / relative
-            if source.is_file():
-                destination = target / relative
-                destination.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-                shutil.copyfile(source, destination)
-                os.chmod(destination, 0o600)
+            destination = target / relative
+            destination.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            descriptor = os.open(destination, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            with os.fdopen(descriptor, "w", encoding="ascii") as stream:
+                stream.write("scratch-only identity placeholder; never start a service from this directory\n")
     volume_archive = bundle_dir / "volume.tar.gz"
     volume.restore_backup(
         str(volume_archive),
