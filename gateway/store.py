@@ -1998,6 +1998,24 @@ class SQLiteStore:
             """, (now,)).fetchall()
         return [dict(row) for row in rows]
 
+    def list_replay_watermarks(self) -> dict[str, list[dict[str, Any]]]:
+        """Return monotonic replay watermarks needed to prevent stale data resurrection."""
+        with closing(self._connect()) as db:
+            event_rows = db.execute("""
+                SELECT tenant_id, device_id, max_deleted_sequence, updated_at
+                FROM event_replay_watermarks
+                ORDER BY tenant_id, device_id
+            """).fetchall()
+            sensor_rows = db.execute("""
+                SELECT tenant_id, device_id, boot_id, max_deleted_sequence, updated_at
+                FROM sensor_replay_watermarks
+                ORDER BY tenant_id, device_id, boot_id
+            """).fetchall()
+        return {
+            "event_replay_watermarks": [dict(row) for row in event_rows],
+            "sensor_replay_watermarks": [dict(row) for row in sensor_rows],
+        }
+
     def prune_export_metadata(self, *, now: float | None = None) -> int:
         current = self._clock() if now is None else now
         if type(current) not in (int, float) or not math.isfinite(current):
