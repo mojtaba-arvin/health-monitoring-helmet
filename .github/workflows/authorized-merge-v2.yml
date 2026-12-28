@@ -54,23 +54,26 @@ jobs:
         run: |
           set -euo pipefail
 
-          ELIGIBLE_PRS="$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/pulls?per_page=100" | \
-            jq -r --arg repo "$GH_REPO" --arg head "$HEAD_SHA" '
-              [.[] |
-                select(.state == "open" and .draft == false and
-                  .head.sha == $head and .head.repo.full_name == $repo and
-                  .base.ref == "main" and
-                  ((.user.login == "mojtaba-arvin") or
-                   (.user.login == "dependabot[bot]" and
-                    (.head.ref | startswith("dependabot/")) and
-                    any(.labels[]?; .name == "dependencies") and
-                    any(.labels[]?; .name == "allow-automation-commits"))))] |
-              if length == 1 then .[0].number else empty end')"
-          if [[ -z "$ELIGIBLE_PRS" ]]; then
-            echo "No unique eligible maintainer or Dependabot PR targets main at this exact head; nothing to merge."
-            exit 0
-          fi
-          PR_NUMBER="$ELIGIBLE_PRS"
+          OPEN_PRS="$(gh api --paginate "repos/$GH_REPO/pulls?state=open&per_page=100" | jq -s 'add')"
+          RESOLUTION="$(printf '%s' "$OPEN_PRS" | python tools/eligible_pr.py --repo "$GH_REPO" --head "$HEAD_SHA")"
+          RESOLUTION_STATUS="$(jq -r '.status' <<< "$RESOLUTION")"
+          case "$RESOLUTION_STATUS" in
+            unique)
+              PR_NUMBER="$(jq -r '.pr_number' <<< "$RESOLUTION")"
+              ;;
+            no_match)
+              echo "No eligible open PR targets this exact head; nothing to merge."
+              exit 0
+              ;;
+            ambiguous)
+              echo "::error::Multiple eligible open PRs target this exact head; refusing to merge."
+              exit 1
+              ;;
+            *)
+              echo "::error::Unknown exact-head PR resolution status; refusing to merge."
+              exit 1
+              ;;
+          esac
 
           PR_DATA="$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER")"
           jq -e --arg repo "$GH_REPO" --arg head "$HEAD_SHA" '
