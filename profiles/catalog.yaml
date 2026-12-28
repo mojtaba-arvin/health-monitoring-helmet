@@ -30,7 +30,7 @@
       "id": "sensor-roadmap",
       "kind": "repository_document",
       "path": "docs/hardware/sensor-ecosystem-roadmap.md",
-      "git_blob_sha": "2bfa9b6ddcec765b587de411bde9823f7259f08b",
+      "git_blob_sha": "e27999bce1ba457e70f6c75199889f40e4f872e3",
       "purpose": "Additional concrete sensor candidates and reviewed manufacturer datasheet revisions."
     },
     {
@@ -44,7 +44,7 @@
       "id": "hardware-sim-plan",
       "kind": "repository_document",
       "path": "docs/plan/tasks/m4-post-1090-hardware-sim.json",
-      "git_blob_sha": "91516f4e0ababaa8024f8fc7891e722eb3ba76c0",
+      "git_blob_sha": "87950891005b03b176cf34c74ceac0ced35796b6",
       "purpose": "Planned GNSS, UWB, LoRa, LTE, MPU6050, BME680, and KiCad reference-design acceptance gates."
     },
     {
