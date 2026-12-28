@@ -34,6 +34,8 @@ The host-side scheduler is Linux-specific and expects:
 
 Backups may contain sensitive operational and worker telemetry in a real deployment. Treat the encrypted artifacts and recovery ledgers as sensitive. The public sidecar manifests contain artifact hashes, sizes, timestamps, role, and candidate objectives; the database payload and identifiers remain inside the age-encrypted archive.
 
+The Gateway identity bundle includes the CA private key, server/client certificates and keys, and operator/responder tokens. The Gateway volume restore refuses to proceed if the original identity bundle is missing. For a Central-only restore, the database file is replaced without modifying the separately provisioned identity files; preserve those files and verify them before starting Central.
+
 The tool does not create cloud accounts, remote mounts, private GitHub repositories, or backup credentials. It does not publish backups as GitHub Releases. Plaintext snapshot/decryption/restore staging is restricted to tmpfs and is removed when each command exits.
 
 ## 3. Install on each service host
@@ -103,7 +105,7 @@ The sample units assume `/opt/health-monitoring-helmet`, `/mnt/helmet-backups`, 
 | Restore verification | Daily at 02:15 | Decrypt latest snapshot and ledger into tmpfs; restore into scratch; verify integrity, schema, watermarks, and read-back |
 | Freshness health | Every 5 minutes | Report observed snapshot age, ledger age, and last successful restore-drill freshness |
 
-Default retention is 30 days for encrypted full snapshots and 90 days for encrypted recovery ledgers. Ledger retention must never be shorter than the configured tombstone-retention window; increase `HELMET_DR_LEDGER_RETENTION_DAYS` if a deployment retains tombstones longer than 90 days. The CLI enforces a 90-day minimum but cannot infer every deployment-specific retention policy.
+Default retention is 30 days for encrypted full snapshots and 90 days for encrypted recovery ledgers. Full-backup retention must not exceed the configured Gateway/Central tombstone-retention window; recovery-ledger retention must be at least as long as both full-backup retention and tombstone retention. The CLI enforces a 90-day minimum for ledgers and requires ledger retention to be no shorter than full-backup retention, but cannot infer every deployment-specific tombstone TTL. Increase `HELMET_DR_LEDGER_RETENTION_DAYS` when tombstones are retained longer, and reduce `HELMET_DR_BACKUP_RETENTION_DAYS` or increase tombstone retention when needed. Restore fails closed if the selected full backup is older than its configured retention, because the newest ledger may no longer contain expired tombstones.
 
 The initial objective candidates are:
 
