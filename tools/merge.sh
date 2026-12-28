@@ -61,6 +61,8 @@ HEAD_REF="$(jq -r '.head.ref // empty' <<<"$PR_REST")"
 HEAD_REPO="$(jq -r '.head.repo.full_name // empty' <<<"$PR_REST")"
 [[ "$AUTHOR" == "$AUTHOR_VIEW" ]] || fail "PR author changed between GraphQL and REST admission reads"
 [[ "$HEAD_REPO" == "$REPO" ]] || fail "PR head must be a branch in the same repository"
+[[ "$(jq -r '.head.sha // empty' <<<"$PR_REST")" == "$HEAD" ]] || fail "REST PR head differs from the exact event head"
+[[ "$(jq -r '.base.ref // empty' <<<"$PR_REST")" == "main" ]] || fail "REST PR base must be main"
 [[ -n "$HEAD_REF" ]] || fail "PR head ref is unavailable"
 IS_DEPENDABOT=0
 case "$AUTHOR" in
@@ -165,10 +167,10 @@ require_workflow() {
   local EVENT="$3"
   local JOB="$4"
   local RUN_ID
-  RUN_ID="$(jq -r --arg path "$WORKFLOW_PATH" --arg head "$HEAD" --arg pr "$PR" --arg base "$BASE_SHA" \
+  RUN_ID="$(jq -r --arg path "$WORKFLOW_PATH" --arg event "$EVENT" --arg head "$HEAD" --arg pr "$PR" --arg base "$BASE_SHA" \
     '([.[] | select(.path == $path and .head_sha == $head and .event == $event and
       any(.pull_requests[]?; .number == ($pr | tonumber) and .base.sha == $base))] | sort_by(.created_at) | last | .id) // empty' \
-    --arg event "$EVENT" <<<"$RUNS")"
+    <<<"$RUNS")"
   [[ -n "$RUN_ID" ]] || fail "required workflow $LABEL has no run for this exact PR/head/base"
   local RUN_STATUS RUN_CONCLUSION
   RUN_STATUS="$(jq -r --argjson id "$RUN_ID" '[.[] | select(.id == $id)][0].status // "missing"' <<<"$RUNS")"
@@ -273,6 +275,8 @@ FINAL_REST="$(gh api "repos/$REPO/pulls/$PR")"
 [[ "$(jq -r '.user.login' <<<"$FINAL_REST")" == "$AUTHOR" ]] || fail "PR author changed during final verification"
 [[ "$(jq -r '.head.repo.full_name // empty' <<<"$FINAL_REST")" == "$REPO" ]] || fail "PR head repository changed during final verification"
 [[ "$(jq -r '.head.ref // empty' <<<"$FINAL_REST")" == "$HEAD_REF" ]] || fail "PR head ref changed during final verification"
+[[ "$(jq -r '.head.sha // empty' <<<"$FINAL_REST")" == "$EXPECTED_HEAD" ]] || fail "REST PR head changed during final verification"
+[[ "$(jq -r '.base.ref // empty' <<<"$FINAL_REST")" == "main" ]] || fail "REST PR base changed during final verification"
 if [[ "$IS_DEPENDABOT" -eq 1 ]]; then
   [[ "$HEAD_REF" == dependabot/* ]] || fail "Dependabot head prefix changed during final verification"
   jq -e '[.labels[]?.name] as $labels |
