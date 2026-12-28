@@ -17,6 +17,35 @@ class ConsumerBranchNamePolicyTests(unittest.TestCase):
         self.assertIs(is_valid_branch_name("feat/issue-1449"), True)
         self.assertIs(is_valid_branch_name("work/issue-1449-execution"), True)
 
+    def test_adapter_accepts_only_configured_dependabot_ecosystems(self):
+        self.assertIs(
+            is_valid_branch_name(
+                "dependabot/cargo/firmware/firmware-cargo-patch-minor-f6f34e6609"
+            ),
+            True,
+        )
+        self.assertIs(
+            is_valid_branch_name("dependabot/docker/rust-1.100-bookworm"),
+            True,
+        )
+        self.assertIs(
+            is_valid_branch_name("dependabot/pip/pyarrow-27.0.0"),
+            True,
+        )
+        self.assertIs(
+            is_valid_branch_name("dependabot/github_actions/actions/checkout-7.0.1"),
+            True,
+        )
+        self.assertIs(
+            is_valid_branch_name("dependabot/github_actions/actions/setup-go-7.1.0"),
+            True,
+        )
+        self.assertIs(
+            is_valid_branch_name("dependabot/github_actions/actions-patch-minor-11186f23a4"),
+            True,
+        )
+        self.assertIs(is_valid_branch_name("dependabot/unknown/package-1.0"), False)
+
     def test_adapter_rejects_noncanonical_human_names(self):
         for name in (
             "main",
