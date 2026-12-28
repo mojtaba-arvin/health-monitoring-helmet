@@ -252,6 +252,8 @@ def _write_encrypted_manifest(
 
 
 def _load_encrypted_manifest(path: Path, *, role: str, kind: str) -> dict[str, Any]:
+    if path.is_symlink() or not path.is_file():
+        raise RuntimeError("encrypted DR manifest must be a regular file")
     try:
         manifest = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -275,7 +277,8 @@ def _load_encrypted_manifest(path: Path, *, role: str, kind: str) -> dict[str, A
         raise RuntimeError("encrypted DR manifest schema is unsupported")
     archive = path.parent / manifest["file"]
     if (
-        not archive.is_file()
+        archive.is_symlink()
+        or not archive.is_file()
         or archive.stat().st_size != manifest["encrypted_size_bytes"]
         or _sha256(archive) != manifest["encrypted_sha256"]
     ):
@@ -305,6 +308,8 @@ def _latest_full(destination: Path, role: str, backup_file: str | None = None) -
 
 def _latest_ledger(destination: Path, role: str) -> tuple[Path, dict[str, Any]]:
     pointer_path = destination / (role + "-recovery-ledger.latest.json")
+    if pointer_path.is_symlink() or not pointer_path.is_file():
+        raise RuntimeError("latest recovery-ledger pointer must be a regular file")
     try:
         pointer = json.loads(pointer_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
