@@ -219,6 +219,7 @@ class CommitMessageTests(unittest.TestCase):
         self.assertIn("git show -s --format=%ae", workflow)
         self.assertIn('--parent-shas "$parent1,$parent2"', workflow)
         self.assertIn('--base-sha "$BASE_SHA"', workflow)
+        self.assertIn('--main-sha "$BASE_SHA"', workflow)
 
     def test_rejects_period(self):
         self.assertTrue(commit.validate("chore(governance): restore validators.\n\nIssue: #741"))
