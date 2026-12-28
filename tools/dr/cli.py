@@ -270,7 +270,9 @@ def _load_encrypted_manifest(path: Path, *, role: str, kind: str) -> dict[str, A
         or not manifest["file"].startswith(role + "-" + kind + "-")
         or not manifest["file"].endswith(".tar.gz.age")
         or type(manifest.get("created_at")) not in (int, float)
-        or not (manifest["created_at"] >= 0 and manifest["created_at"] < float("inf"))
+        or not math.isfinite(float(manifest["created_at"]))
+        or manifest["created_at"] < 0
+        or manifest["created_at"] > time.time() + 300
         or type(manifest.get("encrypted_size_bytes")) is not int
         or manifest["encrypted_size_bytes"] <= 0
         or not isinstance(manifest.get("encrypted_sha256"), str)
@@ -621,7 +623,11 @@ def health(args: argparse.Namespace) -> dict[str, Any]:
         try:
             drill = json.loads(drill_files[0].read_text(encoding="utf-8"))
             drill_created_at = float(drill["created_at"])
-            if not math.isfinite(drill_created_at) or drill_created_at < 0:
+            if (
+                not math.isfinite(drill_created_at)
+                or drill_created_at < 0
+                or drill_created_at > now + 300
+            ):
                 raise ValueError("restore drill timestamp is invalid")
             drill_age = max(0.0, now - drill_created_at)
         except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
