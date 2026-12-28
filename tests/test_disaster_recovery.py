@@ -486,6 +486,17 @@ class DisasterRecoveryTests(unittest.TestCase):
                 destination, "gateway", backup_days=30, ledger_seconds=120,
             )
 
+    def test_backup_freshness_guard_is_shared_and_rejects_expired_snapshots(self) -> None:
+        now = time.time()
+        expired_manifest = {"snapshot_created_at": now - 31 * 86400}
+        fresh_manifest = {"snapshot_created_at": now - 60}
+        with patch.object(dr_cli.time, "time", return_value=now):
+            dr_cli._require_fresh_backup(fresh_manifest, 30, action="restore")
+            with self.assertRaisesRegex(RuntimeError, "refusing restore drill"):
+                dr_cli._require_fresh_backup(expired_manifest, 30, action="restore drill")
+            with self.assertRaisesRegex(RuntimeError, "refusing restore"):
+                dr_cli._require_fresh_backup(expired_manifest, 30, action="restore")
+
     def test_recovery_runbook_contains_detection_decision_validation_steps(self) -> None:
         root = Path(__file__).resolve().parents[1]
         runbook = (root / "docs/operations/disaster-recovery.md").read_text(encoding="utf-8")
