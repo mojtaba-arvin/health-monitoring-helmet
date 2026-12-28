@@ -1,4 +1,4 @@
-# ADR-0036: Encrypted Off-Host Disaster Recovery
+# ADR 0036: Encrypted Off-Host Disaster Recovery
 
 - **Status:** Accepted for implementation; RPO/RTO values remain unvalidated candidates
 - **Date:** 2026-12-28
