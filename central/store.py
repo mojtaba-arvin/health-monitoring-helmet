@@ -698,7 +698,7 @@ def export_recovery_state_from_path(
         raise CentralStorageError("recovery-state export requires a finite timestamp")
     connection = None
     try:
-        connection = sqlite3.connect("file:" + str(source_path) + "?mode=ro", uri=True, timeout=5.0)
+        connection = sqlite3.connect(source_path.as_uri() + "?mode=ro", uri=True, timeout=5.0)
         connection.row_factory = sqlite3.Row
         tables = {
             row[0] for row in connection.execute(
@@ -765,6 +765,7 @@ def _load_central_recovery_state(path: str | Path) -> dict[str, Any]:
             }
             or payload["schema_version"] != 1
             or payload["database_schema_version"] != CentralStore.SCHEMA_VERSION
+            or type(payload["created_at"]) not in (int, float)
             or type(payload["created_at"]) not in (int, float)
             or not (payload["created_at"] >= 0 and payload["created_at"] < float("inf"))
             or not isinstance(payload["device_tombstones"], list)
