@@ -1,4 +1,4 @@
-# Health Monitoring Helmet Data Enablement Adoption Roadmap
+# سامانه ایمن‌نگر (Amin-Negar) Data Enablement Adoption Roadmap
 
 **Decision:** The first user-provided data path is offline validation and deterministic replay of non-human synthetic or bench traces only. Human-subject, worker, patient, or wearer data is not authorized by this roadmap.
 
