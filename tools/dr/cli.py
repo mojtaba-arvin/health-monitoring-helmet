@@ -135,6 +135,8 @@ def _run_worker(
     bundle: str | None = None,
     ledger: str | None = None,
     confirm_service_stopped: bool = False,
+    data_dir: str = "/data",
+    central_db_path: str = "/data/central.sqlite3",
 ) -> dict[str, Any]:
     image, _ = _container_info(container_name)
     volume_ref = container_name + (":ro" if read_only_volume else "")
@@ -146,6 +148,8 @@ def _run_worker(
     if attach_volume:
         command.extend(["--volumes-from", volume_ref])
     command.extend([
+        "--env", "HELMET_DATA_DIR=" + data_dir,
+        *([] if role != "central" else ["--env", "CENTRAL_DB_PATH=" + central_db_path]),
         "--mount", "type=bind,src=" + str(stage) + ",dst=/run/helmet-dr",
         "--entrypoint", "python3", image,
         "-m", "tools.dr.worker", action, "--role", role,
@@ -404,6 +408,11 @@ def _config(args: argparse.Namespace) -> dict[str, Any]:
     values = {
         "role": args.role or os.environ.get("HELMET_DR_ROLE", "gateway"),
         "container": args.container or os.environ.get("HELMET_DR_CONTAINER_NAME", ""),
+        "data_dir": os.environ.get("HELMET_DR_DATA_DIR", "/data"),
+        "central_db_path": os.environ.get(
+            "HELMET_DR_CENTRAL_DB_PATH",
+            os.path.join(os.environ.get("HELMET_DR_DATA_DIR", "/data"), "central.sqlite3"),
+        ),
         "destination_raw": args.destination or os.environ.get("HELMET_DR_DESTINATION", ""),
         "staging_root": Path(args.staging_root or os.environ.get("HELMET_DR_STAGING_ROOT", "/run/helmet-dr")),
         "recipient": args.recipient or os.environ.get("HELMET_DR_AGE_RECIPIENT", ""),
@@ -415,6 +424,10 @@ def _config(args: argparse.Namespace) -> dict[str, Any]:
         "ledger_seconds": args.ledger_candidate_seconds,
         "scratch_restore_seconds": args.scratch_restore_candidate_seconds,
     }
+    if not Path(values["data_dir"]).is_absolute() or ".." in Path(values["data_dir"]).parts:
+        raise RuntimeError("HELMET_DR_DATA_DIR must be an absolute container path without traversal")
+    if not Path(values["central_db_path"]).is_absolute() or ".." in Path(values["central_db_path"]).parts:
+        raise RuntimeError("HELMET_DR_CENTRAL_DB_PATH must be an absolute container path without traversal")
     if values["role"] not in {"gateway", "central"}:
         raise RuntimeError("HELMET_DR_ROLE must be gateway or central")
     if not values["container"]:
