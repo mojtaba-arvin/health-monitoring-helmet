@@ -1011,7 +1011,8 @@ class TaskGraphTests(unittest.TestCase):
             "M4-UX-PROGRESSIVE-DISCLOSURE",
             "M4-UX-USABILITY-PREP",
         }
-        expected_plan_waiting = {
+        expected_plan_waiting = set()
+        expected_waiting_dependency = {
             "M4-S13-COMMUNITY",
             "M4-S13-EMC",
             "M4-S13-ESP32-BME680",
@@ -1195,6 +1196,19 @@ class TaskGraphTests(unittest.TestCase):
                 and task["execution_readiness"] == "READY"
             },
             expected_plan_waiting,
+        )
+        self.assertEqual(
+            {
+                task_id
+                for task_id, task in remaining.items()
+                if not task["agent_executable"]
+                and not task["mandatory_gate"]
+                and task["execution_readiness"] == "WAITING_DEPENDENCY"
+            },
+            expected_waiting_dependency,
+        )
+        self.assertTrue(
+            all(remaining[task_id]["depends_on"] for task_id in expected_waiting_dependency)
         )
         self.assertEqual(
             {
