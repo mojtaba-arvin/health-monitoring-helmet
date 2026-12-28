@@ -37,6 +37,12 @@ class CiWorkflowTests(unittest.TestCase):
             "name: Read pinned Go toolchain version", 1
         )[0]
         self.assertIn("needs.classify.outputs.suite == 'python' || needs.classify.outputs.suite == 'full'", target_step)
+        self.assertIn("rustup toolchain install 1.88.0 --profile minimal --component rustfmt --component clippy", workflow)
+        self.assertIn("needs.classify.outputs.suite == 'python' || needs.classify.outputs.suite == 'rust' || needs.classify.outputs.suite == 'full'", workflow)
+        self.assertLess(
+            workflow.index("name: Install Rust"),
+            workflow.index("name: Install embedded Rust target required by Python contract tests"),
+        )
         self.assertIn("rustup target add --toolchain 1.88.0 thumbv8m.main-none-eabihf", target_step)
         self.assertLess(
             workflow.index("Install embedded Rust target required by Python contract tests"),
