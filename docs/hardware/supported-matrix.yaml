@@ -37,7 +37,7 @@
         "driver_id": "bosch.bme680.environment",
         "version": "0.1.0",
         "source_revision": "b9e3646ac883dc185683a9fc02da47739054d425",
-        "conformance": "HOST_TESTED",
+        "conformance": "UNVERIFIED",
         "image_state": "METADATA_ONLY",
         "target_firmware_included": false,
         "physical_status": "UNVERIFIED"
