@@ -90,7 +90,6 @@ def _safe_extract(archive_path: Path, destination: Path) -> None:
                     or "\\" in member.name
                     or member.size < 0
                     or total_size > max(0, available_bytes - 64 * 1024 * 1024)
-                    or total_size > max(0, available_bytes - 64 * 1024 * 1024)
                     or relative.is_absolute()
                     or any(part in {"", ".", ".."} for part in relative.parts)
                     or len(relative.parts) != 1
