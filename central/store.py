@@ -587,40 +587,7 @@ class CentralStore:
 
     def backup_to(self, destination: str | Path) -> None:
         """Create a read-only-source online backup with integrity and foreign-key validation."""
-        source_path = Path(self.path).resolve(strict=True)
-        target_path = Path(destination).expanduser().resolve()
-        if target_path == source_path or target_path.exists():
-            raise CentralStorageError("backup destination must be a new file separate from the live database")
-        target_path.parent.mkdir(parents=True, exist_ok=True)
-        descriptor = os.open(target_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-        os.close(descriptor)
-        source = None
-        target = None
-        try:
-            source = sqlite3.connect("file:" + str(source_path) + "?mode=ro", uri=True, timeout=5.0)
-            target = sqlite3.connect(str(target_path), timeout=5.0)
-            source.backup(target)
-            version = int(target.execute("PRAGMA user_version").fetchone()[0])
-            if version != self.SCHEMA_VERSION:
-                raise CentralStorageError("backup schema version does not match the running Central service")
-            integrity = target.execute("PRAGMA integrity_check").fetchone()[0]
-            foreign_key_errors = target.execute("PRAGMA foreign_key_check").fetchall()
-            if integrity != "ok" or foreign_key_errors:
-                raise CentralStorageError("database backup failed integrity or foreign-key validation")
-            target.execute("PRAGMA journal_mode=DELETE")
-            target.close()
-            target = None
-            source.close()
-            source = None
-        except Exception as exc:
-            if target is not None:
-                target.close()
-            if source is not None:
-                source.close()
-            target_path.unlink(missing_ok=True)
-            if isinstance(exc, CentralStorageError):
-                raise
-            raise CentralStorageError("database backup failed") from exc
+        backup_database_from_path(self.path, destination)
 
     def export_recovery_state(self, destination: str | Path, *, now: float | None = None) -> dict[str, Any]:
         return export_recovery_state_from_path(self.path, destination, now=now)
@@ -641,6 +608,55 @@ class CentralStore:
             return {"status": "degraded", "storage": "unavailable"}
 
 
+
+
+
+def backup_database_from_path(
+    database_path: str | Path,
+    destination: str | Path,
+) -> dict[str, Any]:
+    """Create a consistent Central SQLite snapshot without opening the live DB for writes."""
+    source_path = Path(database_path).expanduser().resolve(strict=True)
+    target_path = Path(destination).expanduser().resolve()
+    if target_path == source_path or target_path.exists():
+        raise CentralStorageError("backup destination must be a new file separate from the live database")
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor = os.open(target_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    os.close(descriptor)
+    source = None
+    target = None
+    try:
+        source = sqlite3.connect(source_path.as_uri() + "?mode=ro", uri=True, timeout=5.0)
+        target = sqlite3.connect(str(target_path), timeout=5.0)
+        source.backup(target)
+        version = int(target.execute("PRAGMA user_version").fetchone()[0])
+        if version != CentralStore.SCHEMA_VERSION:
+            raise CentralStorageError("backup schema version does not match the running Central service")
+        integrity = target.execute("PRAGMA integrity_check").fetchone()[0]
+        foreign_key_errors = target.execute("PRAGMA foreign_key_check").fetchall()
+        if integrity != "ok" or foreign_key_errors:
+            raise CentralStorageError("database backup failed integrity or foreign-key validation")
+        target.execute("PRAGMA journal_mode=DELETE")
+        target.close()
+        target = None
+        source.close()
+        source = None
+        return {
+            "path": str(target_path),
+            "sha256": _recovery_sha256(target_path),
+            "schema_version": version,
+            "integrity": integrity,
+            "foreign_key_errors": 0,
+        }
+    except Exception as exc:
+        if target is not None:
+            target.close()
+        if source is not None:
+            source.close()
+        target_path.unlink(missing_ok=True)
+        if isinstance(exc, CentralStorageError):
+            raise
+        raise CentralStorageError("database backup failed") from exc
 
 _RECOVERY_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 
