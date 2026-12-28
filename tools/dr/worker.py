@@ -1,0 +1,457 @@
+"""In-container worker for encrypted off-host recovery operations.
+
+The host CLI runs this module in a one-off container with the service data volume
+mounted read-only for snapshot/verify and read-write only for an explicit restore.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import sqlite3
+import tarfile
+import time
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+RPO_CANDIDATE_SECONDS = 1200
+RTO_CANDIDATE_SECONDS = 3600
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _write_json(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    raw = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii")
+    descriptor = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    try:
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+    except Exception:
+        path.unlink(missing_ok=True)
+        raise
+
+
+def _write_bundle(payload_dir: Path, output: Path, *, role: str, kind: str,
+                  schema_versions: dict[str, int]) -> dict[str, Any]:
+    files: dict[str, dict[str, Any]] = {}
+    for item in sorted(payload_dir.iterdir()):
+        if item.name == "manifest.json":
+            continue
+        if not item.is_file() or item.is_symlink():
+            raise RuntimeError("recovery bundles may contain regular files only")
+        files[item.name] = {"sha256": _sha256(item), "size_bytes": item.stat().st_size}
+    manifest = {
+        "schema_version": 1,
+        "role": role,
+        "kind": kind,
+        "created_at": time.time(),
+        "files": files,
+        "database_schema_versions": schema_versions,
+        "rpo_candidate_seconds": RPO_CANDIDATE_SECONDS,
+        "rto_candidate_seconds": RTO_CANDIDATE_SECONDS,
+        "contains_private_keys": False,
+    }
+    _write_json(payload_dir / "manifest.json", manifest)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(output, "w:gz") as archive:
+        for item in sorted(payload_dir.iterdir()):
+            archive.add(item, arcname=item.name, recursive=False)
+    os.chmod(output, 0o600)
+    return manifest
+
+
+def _safe_extract(archive_path: Path, destination: Path) -> None:
+    destination.mkdir(parents=True, exist_ok=True, mode=0o700)
+    root = destination.resolve()
+    try:
+        with tarfile.open(archive_path, "r:gz") as archive:
+            members = archive.getmembers()
+            if not members or len(members) > 16:
+                raise RuntimeError("recovery archive has an invalid member count")
+            for member in members:
+                relative = PurePosixPath(member.name)
+                if (
+                    not member.isfile()
+                    or relative.is_absolute()
+                    or any(part in {"", ".", ".."} for part in relative.parts)
+                    or len(relative.parts) != 1
+                ):
+                    raise RuntimeError("recovery archive contains an unsafe entry")
+                target = (root / relative.name).resolve()
+                if not target.is_relative_to(root) or target.exists() or target.is_symlink():
+                    raise RuntimeError("recovery archive entry escaped or collided with staging")
+                source = archive.extractfile(member)
+                if source is None:
+                    raise RuntimeError("recovery archive entry could not be read")
+                target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+                descriptor = os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+                with os.fdopen(descriptor, "wb") as output:
+                    shutil.copyfileobj(source, output, length=1024 * 1024)
+                    output.flush()
+                    os.fsync(output.fileno())
+    except (OSError, tarfile.TarError) as exc:
+        raise RuntimeError("recovery archive could not be extracted safely") from exc
+
+
+def _load_payload(directory: Path, *, role: str, kind: str) -> dict[str, Any]:
+    try:
+        manifest = json.loads((directory / "manifest.json").read_text(encoding="ascii"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RuntimeError("recovery bundle manifest is missing or invalid") from exc
+    if (
+        not isinstance(manifest, dict)
+        or manifest.get("schema_version") != 1
+        or manifest.get("role") != role
+        or manifest.get("kind") != kind
+        or not isinstance(manifest.get("files"), dict)
+        or type(manifest.get("created_at")) not in (int, float)
+        or not isinstance(manifest.get("database_schema_versions"), dict)
+    ):
+        raise RuntimeError("recovery bundle manifest schema is unsupported")
+    actual_names = {
+        item.name for item in directory.iterdir()
+        if item.is_file() and item.name != "manifest.json"
+    }
+    if actual_names != set(manifest["files"]):
+        raise RuntimeError("recovery bundle file inventory does not match its manifest")
+    for name, metadata in manifest["files"].items():
+        if (
+            not isinstance(name, str)
+            or PurePosixPath(name).name != name
+            or name in {"", ".", "..", "manifest.json"}
+            or not isinstance(metadata, dict)
+            or set(metadata) != {"sha256", "size_bytes"}
+            or not isinstance(metadata["sha256"], str)
+            or len(metadata["sha256"]) != 64
+            or type(metadata["size_bytes"]) is not int
+        ):
+            raise RuntimeError("recovery bundle manifest contains invalid file metadata")
+        item = directory / name
+        if item.stat().st_size != metadata["size_bytes"] or _sha256(item) != metadata["sha256"]:
+            raise RuntimeError("recovery bundle checksum or size verification failed")
+    return manifest
+
+
+def _copy_sqlite(source_path: Path, destination_path: Path) -> None:
+    source_path = source_path.resolve(strict=True)
+    destination_path.parent.mkdir(parents=True, exist_ok=True)
+    if destination_path.exists() or destination_path.resolve() == source_path:
+        raise RuntimeError("SQLite restore destination must be a new file")
+    source = None
+    target = None
+    try:
+        source = sqlite3.connect(source_path.as_uri() + "?mode=ro", uri=True, timeout=10.0)
+        target = sqlite3.connect(str(destination_path), timeout=10.0)
+        source.backup(target)
+        integrity = target.execute("PRAGMA integrity_check").fetchone()[0]
+        foreign_key_errors = target.execute("PRAGMA foreign_key_check").fetchall()
+        if integrity != "ok" or foreign_key_errors:
+            raise RuntimeError("SQLite snapshot failed integrity or foreign-key validation")
+        target.execute("PRAGMA journal_mode=DELETE")
+        target.close()
+        target = None
+        source.close()
+        source = None
+    except Exception:
+        if target is not None:
+            target.close()
+        if source is not None:
+            source.close()
+        destination_path.unlink(missing_ok=True)
+        raise
+
+
+def _verify_sqlite(path: Path, *, expected_version: int | None = None,
+                   required_tables: set[str] | None = None) -> dict[str, Any]:
+    connection = None
+    try:
+        connection = sqlite3.connect(path.resolve(strict=True).as_uri() + "?mode=ro", uri=True, timeout=10.0)
+        version = int(connection.execute("PRAGMA user_version").fetchone()[0])
+        integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
+        foreign_key_errors = connection.execute("PRAGMA foreign_key_check").fetchall()
+        tables = {
+            row[0] for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            ).fetchall()
+        }
+        if integrity != "ok" or foreign_key_errors:
+            raise RuntimeError("SQLite integrity or foreign-key check failed")
+        if expected_version is not None and version != expected_version:
+            raise RuntimeError("SQLite schema version does not match the running service")
+        if required_tables and not required_tables <= tables:
+            raise RuntimeError("SQLite database is missing required recovery tables")
+        row_counts: dict[str, int] = {}
+        for table in sorted(required_tables or set()):
+            row_counts[table] = int(connection.execute('SELECT COUNT(*) FROM "' + table + '"').fetchone()[0])
+        return {
+            "schema_version": version,
+            "integrity": integrity,
+            "foreign_key_errors": 0,
+            "required_table_rows": row_counts,
+        }
+    except sqlite3.Error as exc:
+        raise RuntimeError("SQLite database verification failed") from exc
+    finally:
+        if connection is not None:
+            connection.close()
+
+
+def _ledger_files(directory: Path, *, role: str) -> dict[str, Path]:
+    files = {item.name: item for item in directory.iterdir() if item.is_file() and item.name != "manifest.json"}
+    if role == "gateway":
+        if "gateway-recovery-ledger.json" not in files:
+            raise RuntimeError("Gateway recovery ledger is missing")
+    elif "central-recovery-state.json" not in files:
+        raise RuntimeError("Central recovery ledger is missing")
+    return files
+
+
+def _create_payload(role: str, kind: str, output: Path, staging: Path) -> dict[str, Any]:
+    payload = staging / ("payload-" + str(os.getpid()))
+    if payload.exists():
+        shutil.rmtree(payload)
+    payload.mkdir(parents=True, mode=0o700)
+    data_root = Path(os.environ.get("HELMET_DATA_DIR", "/data")).resolve()
+    schema_versions: dict[str, int] = {}
+    if role == "gateway":
+        from container import volume
+        from gateway.data_lifecycle import export_recovery_ledger_from_path
+        from central.store import export_recovery_state_from_path
+
+        if kind == "full":
+            archive_path = payload / "volume.tar.gz"
+            volume.create_backup(
+                destination=str(archive_path),
+                data_dir=data_root,
+                backup_root=payload,
+                staging_root=staging,
+            )
+            with tarfile.open(archive_path, "r:gz") as archive:
+                manifest_file = archive.extractfile("manifest.json")
+                if manifest_file is None:
+                    raise RuntimeError("Gateway volume archive manifest is missing")
+                inner_manifest = json.load(manifest_file)
+            schema_versions = dict(inner_manifest.get("database_schema_versions", {}))
+        export_recovery_ledger_from_path(
+            data_root / "gateway.sqlite3", payload / "gateway-recovery-ledger.json"
+        )
+        central_db = data_root / "central.sqlite3"
+        if central_db.is_file():
+            export_recovery_state_from_path(
+                central_db, payload / "central-recovery-state.json"
+            )
+            connection = sqlite3.connect(central_db.resolve().as_uri() + "?mode=ro", uri=True)
+            try:
+                schema_versions["central.sqlite3"] = int(connection.execute("PRAGMA user_version").fetchone()[0])
+            finally:
+                connection.close()
+    else:
+        from central.store import backup_database_from_path, export_recovery_state_from_path
+
+        central_db = Path(os.environ.get("CENTRAL_DB_PATH", str(data_root / "central.sqlite3"))).resolve()
+        if kind == "full":
+            backup_database_from_path(central_db, payload / "central.sqlite3")
+            connection = sqlite3.connect((payload / "central.sqlite3").resolve().as_uri() + "?mode=ro", uri=True)
+            try:
+                schema_versions["central.sqlite3"] = int(connection.execute("PRAGMA user_version").fetchone()[0])
+            finally:
+                connection.close()
+        export_recovery_state_from_path(
+            central_db, payload / "central-recovery-state.json"
+        )
+    manifest = _write_bundle(payload, output, role=role, kind=kind, schema_versions=schema_versions)
+    shutil.rmtree(payload, ignore_errors=True)
+    return manifest
+
+
+def _apply_ledgers(role: str, data_root: Path, ledger_files: dict[str, Path], *, now: float) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    if role == "gateway":
+        from gateway.data_lifecycle import reconcile_recovery_ledger
+        from central.store import reconcile_recovery_state_from_path
+
+        gateway_db = data_root / "gateway.sqlite3"
+        result["gateway"] = reconcile_recovery_ledger(
+            gateway_db, ledger_files["gateway-recovery-ledger.json"], now=now
+        )
+        central_db = data_root / "central.sqlite3"
+        if central_db.exists():
+            if "central-recovery-state.json" not in ledger_files:
+                raise RuntimeError("Central recovery ledger is required when the restored Gateway volume contains central.sqlite3")
+            result["central"] = reconcile_recovery_state_from_path(
+                central_db, ledger_files["central-recovery-state.json"], now=now
+            )
+    else:
+        from central.store import reconcile_recovery_state_from_path
+
+        central_db = Path(os.environ.get("CENTRAL_DB_PATH", str(data_root / "central.sqlite3"))).resolve()
+        result["central"] = reconcile_recovery_state_from_path(
+            central_db, ledger_files["central-recovery-state.json"], now=now
+        )
+    return result
+
+
+def _verify_gateway_bundle(bundle_dir: Path, ledger_dir: Path, staging: Path, *, restore_live: bool) -> dict[str, Any]:
+    from container import volume
+    from gateway.data_lifecycle import reconcile_recovery_ledger
+    from central.store import reconcile_recovery_state_from_path
+
+    data_root = Path(os.environ.get("HELMET_DATA_DIR", "/data")).resolve()
+    target = data_root if restore_live else staging / "scratch-data"
+    target.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if not restore_live:
+        for relative in volume.REQUIRED_IDENTITY_FILES:
+            source = data_root / relative
+            if source.is_file():
+                destination = target / relative
+                destination.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+                shutil.copyfile(source, destination)
+                os.chmod(destination, 0o600)
+    volume_archive = bundle_dir / "volume.tar.gz"
+    volume.restore_backup(
+        str(volume_archive),
+        data_dir=target,
+        backup_root=bundle_dir,
+        staging_root=staging,
+    )
+    ledger_files = _ledger_files(ledger_dir, role="gateway")
+    reconciled = _apply_ledgers("gateway", target, ledger_files, now=time.time())
+    from gateway.store import SQLiteStore
+    gateway_check = _verify_sqlite(
+        target / "gateway.sqlite3",
+        expected_version=SQLiteStore.SCHEMA_VERSION,
+        required_tables={
+            "events", "device_cursors", "deletion_ledger",
+            "event_replay_watermarks", "sensor_replay_watermarks",
+        },
+    )
+    database_checks = {"gateway.sqlite3": gateway_check}
+    for name in ("profiles.sqlite3", "devices.sqlite3", "central.sqlite3"):
+        path = target / name
+        if path.is_file():
+            database_checks[name] = _verify_sqlite(path)
+    return {
+        "status": "verified",
+        "role": "gateway",
+        "database_checks": database_checks,
+        "recovery_reconciliation": reconciled,
+    }
+
+
+def _verify_central_bundle(bundle_dir: Path, ledger_dir: Path, staging: Path, *, restore_live: bool) -> dict[str, Any]:
+    from central.store import CentralStore, reconcile_recovery_state_from_path
+
+    data_root = Path(os.environ.get("HELMET_DATA_DIR", "/data")).resolve()
+    live_db = Path(os.environ.get("CENTRAL_DB_PATH", str(data_root / "central.sqlite3"))).resolve()
+    scratch = staging / "scratch-central.sqlite3"
+    target = live_db if restore_live else scratch
+    if target.exists():
+        if restore_live:
+            raise RuntimeError("Central restore target already exists; restore uses an atomic new-file swap")
+        target.unlink()
+    _copy_sqlite(bundle_dir / "central.sqlite3", target)
+    ledger_files = _ledger_files(ledger_dir, role="central")
+    reconciliation = reconcile_recovery_state_from_path(
+        target, ledger_files["central-recovery-state.json"], now=time.time()
+    )
+    check = _verify_sqlite(
+        target,
+        expected_version=CentralStore.SCHEMA_VERSION,
+        required_tables={"events", "device_tombstones", "event_retention_watermarks"},
+    )
+    if restore_live:
+        temporary = live_db.with_name("." + live_db.name + ".recovered")
+        if temporary.exists():
+            temporary.unlink()
+        _copy_sqlite(target, temporary)
+        reconciliation = reconcile_recovery_state_from_path(
+            temporary, ledger_files["central-recovery-state.json"], now=time.time()
+        )
+        os.replace(temporary, live_db)
+        check = _verify_sqlite(
+            live_db,
+            expected_version=CentralStore.SCHEMA_VERSION,
+            required_tables={"events", "device_tombstones", "event_retention_watermarks"},
+        )
+    return {
+        "status": "verified",
+        "role": "central",
+        "database_check": check,
+        "recovery_reconciliation": reconciliation,
+    }
+
+
+def run_worker(action: str, role: str, staging: Path, *, output: Path | None = None,
+               bundle: Path | None = None, ledger: Path | None = None,
+               confirm_service_stopped: bool = False) -> dict[str, Any]:
+    staging = staging.resolve()
+    if action in {"snapshot", "ledger"}:
+        if output is None:
+            raise RuntimeError("worker output path is required")
+        kind = "full" if action == "snapshot" else "ledger"
+        return _create_payload(role, kind, output, staging)
+    if bundle is None or ledger is None:
+        raise RuntimeError("worker verification and restore require both bundle and latest ledger")
+    bundle_dir = staging / "bundle-extracted"
+    ledger_dir = staging / "ledger-extracted"
+    _safe_extract(bundle, bundle_dir)
+    _safe_extract(ledger, ledger_dir)
+    bundle_manifest = _load_payload(bundle_dir, role=role, kind="full")
+    ledger_manifest = _load_payload(ledger_dir, role=role, kind="ledger")
+    if float(ledger_manifest["created_at"]) < float(bundle_manifest["created_at"]):
+        raise RuntimeError("latest recovery ledger is older than the selected full backup")
+    if action == "verify":
+        if role == "gateway":
+            result = _verify_gateway_bundle(bundle_dir, ledger_dir, staging, restore_live=False)
+        else:
+            result = _verify_central_bundle(bundle_dir, ledger_dir, staging, restore_live=False)
+        result["snapshot_created_at"] = bundle_manifest["created_at"]
+        result["ledger_created_at"] = ledger_manifest["created_at"]
+        return result
+    if action == "restore":
+        if not confirm_service_stopped or os.getpid() != 1:
+            raise RuntimeError("restore requires explicit stopped-service confirmation in a one-off PID 1 container")
+        if role == "gateway":
+            result = _verify_gateway_bundle(bundle_dir, ledger_dir, staging, restore_live=True)
+        else:
+            result = _verify_central_bundle(bundle_dir, ledger_dir, staging, restore_live=True)
+        result["service_started"] = False
+        return result
+    raise RuntimeError("unsupported worker action")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="In-container disaster-recovery worker")
+    parser.add_argument("action", choices=("snapshot", "ledger", "verify", "restore"))
+    parser.add_argument("--role", choices=("gateway", "central"), required=True)
+    parser.add_argument("--staging-dir", default="/run/helmet-dr")
+    parser.add_argument("--output")
+    parser.add_argument("--bundle")
+    parser.add_argument("--ledger")
+    parser.add_argument("--confirm-service-stopped", action="store_true")
+    args = parser.parse_args()
+    result = run_worker(
+        args.action,
+        args.role,
+        Path(args.staging_dir),
+        output=Path(args.output) if args.output else None,
+        bundle=Path(args.bundle) if args.bundle else None,
+        ledger=Path(args.ledger) if args.ledger else None,
+        confirm_service_stopped=args.confirm_service_stopped,
+    )
+    print(json.dumps(result, sort_keys=True, separators=(",", ":"), allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()
