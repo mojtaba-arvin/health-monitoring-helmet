@@ -145,6 +145,28 @@ class GatewayMergeCommitPolicyTests(unittest.TestCase):
                 expected_branch="ci/issue-1526",
             )
         )
+        for gateway_message, head_ref in (
+            ("Merge branch 'main' into ci/issue-1526\\n", "ci/issue-1526"),
+            ("Merge branch 'main' into ci/issue-935\\n", "ci/issue-1526"),
+            ("Merge branch 'main' into feat/issue-1528\\n", "feat/issue-1528"),
+            ("Merge branch 'main' into feat/issue-1013\\n", "feat/issue-1528"),
+        ):
+            with self.subTest(gateway_message=repr(gateway_message), head_ref=head_ref):
+                self.assertEqual(
+                    [],
+                    validate(
+                        gateway_message,
+                        allow_gateway_merge=True,
+                        expected_branch=head_ref,
+                    ),
+                )
+        self.assertTrue(
+            validate(
+                "Merge branch 'main' into feat/issue-1013\\n\\n",
+                allow_gateway_merge=True,
+                expected_branch="feat/issue-1528",
+            )
+        )
         self.assertEqual(
             [],
             validate("feat(observability): add metrics\n\nIssue: #1013"),
