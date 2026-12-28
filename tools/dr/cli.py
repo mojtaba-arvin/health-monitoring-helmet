@@ -647,18 +647,29 @@ def _require_fresh_backup(
         )
 
 
-def verify(args: argparse.Namespace) -> dict[str, Any]:
+def _restore_preflight(
+    args: argparse.Namespace, *, action: str, identity_error: str
+) -> tuple[dict[str, Any], Path, Path, Path]:
     config = _config(args)
     destination: Path = config["destination"]
     _require_offhost_mount(destination)
     if not config["identity"].is_file():
-        raise RuntimeError("HELMET_DR_AGE_IDENTITY is required for scheduled restore verification")
-    backup_archive, backup_manifest, ledger_archive, ledger_manifest = _latest_recovery_point(
+        raise RuntimeError(identity_error)
+    backup_archive, backup_manifest, ledger_archive, _ = _latest_recovery_point(
         destination, config["role"],
         backup_days=config["backup_days"], ledger_seconds=config["ledger_seconds"],
         backup_file=args.backup_file,
     )
-    _require_fresh_backup(backup_manifest, config["backup_days"], action="restore drill")
+    _require_fresh_backup(backup_manifest, config["backup_days"], action=action)
+    return config, destination, backup_archive, ledger_archive
+
+
+def verify(args: argparse.Namespace) -> dict[str, Any]:
+    config, destination, backup_archive, ledger_archive = _restore_preflight(
+        args,
+        action="restore drill",
+        identity_error="HELMET_DR_AGE_IDENTITY is required for scheduled restore verification",
+    )
     result, duration = _run_recovery_worker(config, backup_archive, ledger_archive, action="verify")
     scratch_candidate_met = duration <= config["scratch_restore_seconds"]
     report = {
@@ -681,20 +692,14 @@ def verify(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def restore(args: argparse.Namespace) -> dict[str, Any]:
-    config = _config(args)
-    destination: Path = config["destination"]
-    _require_offhost_mount(destination)
-    if not config["identity"].is_file():
-        raise RuntimeError("HELMET_DR_AGE_IDENTITY is required for restore")
+    config, destination, backup_archive, ledger_archive = _restore_preflight(
+        args,
+        action="restore",
+        identity_error="HELMET_DR_AGE_IDENTITY is required for restore",
+    )
     _, running = _container_info(config["container"])
     if running:
         raise RuntimeError("restore refused: stop the service container before recovery")
-    backup_archive, backup_manifest, ledger_archive, ledger_manifest = _latest_recovery_point(
-        destination, config["role"],
-        backup_days=config["backup_days"], ledger_seconds=config["ledger_seconds"],
-        backup_file=args.backup_file,
-    )
-    _require_fresh_backup(backup_manifest, config["backup_days"], action="restore")
     result, duration = _run_recovery_worker(config, backup_archive, ledger_archive, action="restore")
     result["database_restore_pipeline_duration_seconds"] = round(duration, 3)
     result["service_started"] = False
