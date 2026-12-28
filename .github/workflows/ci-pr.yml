@@ -261,10 +261,12 @@ jobs:
         run: |
           python3 scripts/check_branch_name.py "$PR_HEAD_REF"
           python3 scripts/check_commit_message.py --subject "$PR_TITLE"
-          # Fetch the complete current main ancestry explicitly. A PR checkout can
-          # contain merge commits whose historical second parents are not otherwise
-          # available as local refs, even with the PR head checked out at full depth.
-          git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+          # Ensure the complete main ancestry is available before validating Gateway parents.
+          if [[ "$(git rev-parse --is-shallow-repository)" == "true" ]]; then
+            git fetch --unshallow --no-tags origin refs/heads/main:refs/remotes/origin/main
+          else
+            git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+          fi
           MAIN_SHA="$(git rev-parse --verify refs/remotes/origin/main)"
           if ! git merge-base --is-ancestor "$BASE_SHA" "$MAIN_SHA"; then
             echo "ERROR: captured PR base is not in the current main history; refresh the PR through Gateway."
@@ -273,12 +275,24 @@ jobs:
           while IFS= read -r commit_sha; do
             git show -s --format=%B "$commit_sha" | python3 -c 'import sys; data=sys.stdin.read(); sys.stdout.write(data[:-1] if data.endswith(chr(10)) else data)' > "$RUNNER_TEMP/commit-message"
             author_email="$(git show -s --format=%ae "$commit_sha")"
-            parent_line="$(git rev-list --parents -n1 "$commit_sha")"
-            read -r _ parent1 parent2 <<< "$parent_line"
-            # The separate commit-identity gate verifies the approved bot login and PR authorization label.
+            mapfile -t parents < <(git cat-file -p "$commit_sha" | awk '$1 == "parent" { print $2 }')
+            parent1="${parents[0]:-}"
+            parent2="${parents[1]:-}"
             if [[ "$author_email" == "49699333+dependabot[bot]@users.noreply.github.com" ]]; then
               python3 scripts/check_commit_message.py --allow-dependabot-commit --author-email "$author_email" --message-file "$RUNNER_TEMP/commit-message"
-            elif python3 scripts/check_commit_message.py --is-gateway-merge --author-email "$author_email" --parent-shas "$parent1,$parent2" --base-sha "$BASE_SHA" --main-sha "$MAIN_SHA"; then
+            elif [[ "$author_email" == "365439602+mojtaba-repository-automation[bot]@users.noreply.github.com" ]]; then
+              if [[ "${#parents[@]}" -ne 2 ]]; then
+                echo "ERROR: Gateway merge commit $commit_sha exposes ${#parents[@]} parent(s); expected exactly two."
+                exit 1
+              fi
+              if ! git cat-file -e "$parent2^{commit}" 2>/dev/null; then
+                git fetch --no-tags origin "$parent2" || true
+              fi
+              if ! git cat-file -e "$parent2^{commit}" 2>/dev/null; then
+                echo "ERROR: Gateway merge second parent $parent2 is unavailable after full-history fetch."
+                exit 1
+              fi
+              python3 scripts/check_commit_message.py --is-gateway-merge --author-email "$author_email" --parent-shas "$parent1,$parent2" --base-sha "$BASE_SHA" --main-sha "$MAIN_SHA"
               python3 scripts/check_commit_message.py --message-file "$RUNNER_TEMP/commit-message" --allow-gateway-merge --expected-branch "$PR_HEAD_REF"
             else
               python3 scripts/check_commit_message.py --message-file "$RUNNER_TEMP/commit-message"

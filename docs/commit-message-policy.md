@@ -33,7 +33,29 @@ This policy applies prospectively. Do not rewrite merged/public history or anoth
 
 ## Narrow Gateway update-branch merge exception
 
-The Gateway commit-message exception is a two-parent merge commit authored by `mojtaba-repository-automation[bot]`, with the exact subject `Merge branch 'main' into <PR head ref>`. The PR event's captured base SHA must be an ancestor of the live current `main` SHA, and the merge commit's second parent must also be a commit on that live `main` history (the current main SHA or a historical main commit that Git proves is its ancestor). The PR CI gate fetches the complete `origin/main` history explicitly, resolves its SHA, and verifies that the captured PR base is an ancestor of that main snapshot before checking commits. It passes the captured PR base and the fetched main SHA separately to the validator. This ensures historical Gateway merge second parents are checked against a complete, current main history rather than relying only on the PR-head checkout's available refs. The authorized merge gate independently requires the PR's current base SHA to equal live `main` before merging; a stale PR cannot merge merely because its historical update commit is valid. The CI check still verifies the exact bot author email, exactly two parents in the expected order, ancestry to the captured base/main snapshot, and exact branch subject. When a merge is rejected, the validator reports which fail-closed condition failed (allowlisted author, exactly two parents, SHA shape, captured-base ancestry, or second-parent ancestry) without exposing credentials. CI must preserve these diagnostics so an ancestry mismatch is not mistaken for a commit-message-format failure. The separate commit-identity gate still requires the approved bot login and the PR's `allow-automation-commits` authorization label. Human merge commits, non-merge bot commits, divergent second parents, and any other message continue to require the canonical Issue trailer and maintainer marker.
+The Gateway commit-message exception is a two-parent merge commit authored by
+mojtaba-repository-automation[bot], with the exact subject "Merge branch 'main' into <PR head ref>".
+The PR event's captured base SHA must be an ancestor of the live current main SHA,
+and the merge commit's second parent must also be a commit on that live main history.
+Before validating commits, T1 checks whether the checkout is shallow; if so, it
+fetches the complete origin/main history with git fetch --unshallow, then resolves
+the current main SHA. It reads parent headers from the raw commit object with
+git cat-file -p rather than relying on git rev-list --parents, which can omit
+unavailable parents in a shallow checkout. For Gateway-authored commits it requires
+exactly two parent headers and verifies that the second-parent commit object is
+locally available (fetching that exact object from origin if necessary) before
+running the strict ancestry validator. The validator receives the captured PR base
+and fetched live-main SHA separately; it checks the exact bot author, two-parent
+count, full lowercase SHA shape, captured-base ancestry, second-parent ancestry,
+and exact branch subject. Failures report the specific rejected condition, and the
+workflow fails closed rather than falling back to the ordinary Issue-trailer
+validator for a malformed Gateway merge. The authorized merge gate independently
+requires the PR's current base SHA to equal live main; a stale PR cannot merge
+merely because its historical update commit is valid. The separate commit-identity
+gate still requires the approved bot login and the PR's allow-automation-commits
+authorization label. Human merge commits, non-merge bot commits, divergent second
+parents, and any other message continue to require the canonical Issue trailer
+and maintainer marker.
 
 
 ## Narrow Dependabot update-commit exception
