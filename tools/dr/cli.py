@@ -14,9 +14,9 @@ from pathlib import Path
 from typing import Any
 
 if __package__:
-    from .common import sha256_file as _sha256, valid_timestamp
+    from .common import sha256_file as _sha256, valid_manifest_timestamps, valid_timestamp
 else:
-    from common import sha256_file as _sha256, valid_timestamp
+    from common import sha256_file as _sha256, valid_manifest_timestamps, valid_timestamp
 
 DEFAULT_RPO_SECONDS = 1200
 DEFAULT_LEDGER_SECONDS = 120
@@ -257,13 +257,7 @@ def _write_encrypted_manifest(
 
 
 def _valid_encrypted_manifest(manifest: Any, *, role: str, kind: str, now: float) -> bool:
-    if not isinstance(manifest, dict):
-        return False
-    created_at = manifest.get("created_at")
-    snapshot_created_at = manifest.get("snapshot_created_at")
-    if not valid_timestamp(created_at, upper_bound=now + 300):
-        return False
-    if not valid_timestamp(snapshot_created_at, upper_bound=float(created_at)):
+    if not valid_manifest_timestamps(manifest, now=now):
         return False
     filename = manifest.get("file")
     return all((
@@ -572,56 +566,6 @@ def ledger(args: argparse.Namespace) -> dict[str, Any]:
         _write_json(pointer_path, pointer)
     return {"status": "success", "manifest": manifest, "pointer": pointer, "pruned": pruned}
 
-def ledger(args: argparse.Namespace) -> dict[str, Any]:
-    config = _config(args)
-    destination: Path = config["destination"]
-    _require_offhost_mount(destination)
-    stage = _make_stage(config["staging_root"])
-    try:
-        result = _run_worker(
-            config["container"], config["role"], "ledger", stage,
-            read_only_volume=True, output="/run/helmet-dr/ledger.tar.gz",
-            data_dir=config["data_dir"], central_db_path=config["central_db_path"],
-        )
-        stamp = _utc_stamp()
-        archive = destination / (config["role"] + "-ledger-" + stamp + ".tar.gz.age")
-        _age_encrypt(stage / "ledger.tar.gz", archive, config["recipient"], config["age_bin"])
-        manifest = _write_encrypted_manifest(
-            archive, role=config["role"], kind="ledger",
-            created_at=float(result["created_at"]),
-            snapshot_created_at=float(result["snapshot_created_at"]),
-            retention_days=config["ledger_days"],
-            rpo_candidate_seconds=config["ledger_seconds"],
-            scratch_restore_candidate_seconds=config["scratch_restore_seconds"],
-        )
-        pointer = {
-            "schema_version": 1,
-            "role": config["role"],
-            "file": archive.name,
-            "manifest": _manifest_path(archive).name,
-            "created_at": manifest["created_at"],
-            "encrypted_sha256": manifest["encrypted_sha256"],
-        }
-        pointer_path = destination / (config["role"] + "-recovery-ledger.latest.json")
-        if pointer_path.is_symlink():
-            raise RuntimeError("latest recovery-ledger pointer must not be a symlink")
-        if pointer_path.exists():
-            _, current_manifest = _latest_ledger(destination, config["role"])
-            if float(current_manifest["snapshot_created_at"]) > float(manifest["snapshot_created_at"]):
-                pointer = json.loads(pointer_path.read_text(encoding="utf-8"))
-            else:
-                _write_json(pointer_path, pointer)
-        else:
-            _write_json(pointer_path, pointer)
-        pruned = _prune(
-            destination, config["role"],
-            backup_days=config["backup_days"], ledger_days=config["ledger_days"],
-        )
-        return {"status": "success", "manifest": manifest, "pointer": pointer, "pruned": pruned}
-    finally:
-        shutil.rmtree(stage, ignore_errors=True)
-
-
 def _latest_recovery_point(
     destination: Path,
     role: str,
@@ -756,56 +700,6 @@ def restore(args: argparse.Namespace) -> dict[str, Any]:
     _write_json(report_path, result)
     result["report_path"] = str(report_path)
     return result
-
-def restore(args: argparse.Namespace) -> dict[str, Any]:
-    config = _config(args)
-    destination: Path = config["destination"]
-    _require_offhost_mount(destination)
-    if not config["identity"].is_file():
-        raise RuntimeError("HELMET_DR_AGE_IDENTITY is required for restore")
-    _, running = _container_info(config["container"])
-    if running:
-        raise RuntimeError("restore refused: stop the service container before recovery")
-    backup_archive, backup_manifest, ledger_archive, ledger_manifest = _latest_recovery_point(
-        destination, config["role"],
-        backup_days=config["backup_days"], ledger_seconds=config["ledger_seconds"],
-        backup_file=args.backup_file,
-    )
-    if time.time() - float(backup_manifest["snapshot_created_at"]) > config["backup_days"] * 86400:
-        raise RuntimeError(
-            "selected full backup is older than configured retention; refusing restore because "
-            "expired deletion tombstones may no longer be present in the latest ledger"
-        )
-    stage = _make_stage(config["staging_root"])
-    started = time.monotonic()
-    try:
-        bundle = stage / "bundle.tar.gz"
-        _age_decrypt(backup_archive, bundle, config["identity"], config["age_bin"])
-        ledger_path = None
-        if ledger_archive is not None:
-            ledger_bundle = stage / "ledger.tar.gz"
-            _age_decrypt(ledger_archive, ledger_bundle, config["identity"], config["age_bin"])
-            ledger_path = "/run/helmet-dr/ledger.tar.gz"
-        result = _run_worker(
-            config["container"], config["role"], "restore", stage,
-            read_only_volume=False,
-            bundle="/run/helmet-dr/bundle.tar.gz",
-            ledger=ledger_path,
-            confirm_service_stopped=True,
-            data_dir=config["data_dir"], central_db_path=config["central_db_path"],
-        )
-        result["database_restore_pipeline_duration_seconds"] = round(
-            time.monotonic() - started, 3
-        )
-        result["service_started"] = False
-        report_path = destination / (
-            config["role"] + "-restore-result-" + _utc_stamp() + ".json"
-        )
-        _write_json(report_path, result)
-        result["report_path"] = str(report_path)
-        return result
-    finally:
-        shutil.rmtree(stage, ignore_errors=True)
 
 def _latest_restore_drill(destination: Path, role: str, now: float) -> tuple[dict[str, Any] | None, float]:
     drill_files = sorted(
