@@ -281,7 +281,7 @@ def _load_recovery_ledger(path: str | Path) -> dict[str, Any]:
             if payload["schema_version"] == 1
             else {
                 "schema_version", "database_schema_version", "created_at", "tombstones",
-                "event_replay_watermarks", "sensor_replay_watermarks",
+                "event_replay_watermarks", "sensor_replay_watermarks", "deletion_audit",
             }
         )
         if set(payload) != expected or not isinstance(payload.get("tombstones"), list):
@@ -293,6 +293,7 @@ def _load_recovery_ledger(path: str | Path) -> dict[str, Any]:
                 or not math.isfinite(payload["created_at"])
                 or not isinstance(payload["event_replay_watermarks"], list)
                 or not isinstance(payload["sensor_replay_watermarks"], list)
+                or not isinstance(payload["deletion_audit"], list)
             ):
                 raise ValueError("recovery ledger metadata is invalid")
         for row in payload["tombstones"]:
@@ -320,6 +321,20 @@ def _load_recovery_ledger(path: str | Path) -> dict[str, Any]:
                 or not math.isfinite(row["updated_at"])
             ):
                 raise ValueError("recovery ledger contains an invalid event replay watermark")
+        for row in payload.get("deletion_audit", []):
+            if (
+                not isinstance(row, dict)
+                or set(row) != {"tenant_id", "actor_role", "operation", "device_id", "result", "occurred_at"}
+                or not isinstance(row["tenant_id"], str) or not _OPAQUE_ID.fullmatch(row["tenant_id"])
+                or not isinstance(row["device_id"], str) or not _OPAQUE_ID.fullmatch(row["device_id"])
+                or not isinstance(row["actor_role"], str)
+                or re.fullmatch(r"[a-z][a-z0-9_]{0,31}", row["actor_role"]) is None
+                or row["operation"] != "delete"
+                or row["result"] != "tombstoned"
+                or type(row["occurred_at"]) not in (int, float)
+                or not math.isfinite(row["occurred_at"])
+            ):
+                raise ValueError("recovery ledger contains an invalid deletion audit record")
         for row in payload.get("sensor_replay_watermarks", []):
             if (
                 not isinstance(row, dict)
@@ -361,7 +376,7 @@ def export_recovery_ledger_from_path(
                 "SELECT name FROM sqlite_master WHERE type='table'"
             ).fetchall()
         }
-        required = {"deletion_ledger", "event_replay_watermarks", "sensor_replay_watermarks"}
+        required = {"deletion_ledger", "event_replay_watermarks", "sensor_replay_watermarks", "audit"}
         if not required <= tables:
             raise GatewayError("Gateway database does not contain the supported recovery schema")
         tombstones = [
@@ -383,6 +398,19 @@ def export_recovery_ledger_from_path(
                 "FROM sensor_replay_watermarks ORDER BY tenant_id, device_id, boot_id"
             ).fetchall()
         ]
+        deletion_audit = [
+            dict(row) for row in connection.execute("""
+                SELECT a.tenant_id, a.actor_role, a.operation, a.device_id, a.result, a.occurred_at
+                FROM audit a
+                WHERE a.operation='delete' AND a.result='tombstoned'
+                  AND EXISTS (
+                      SELECT 1 FROM deletion_ledger d
+                      WHERE d.tenant_id=a.tenant_id AND d.device_id=a.device_id
+                        AND d.expires_at > ?
+                  )
+                ORDER BY a.tenant_id, a.device_id, a.occurred_at
+            """, (exported_at,)).fetchall()
+        ]
         database_schema_version = int(connection.execute("PRAGMA user_version").fetchone()[0])
     except sqlite3.Error as exc:
         raise GatewayError("Gateway recovery ledger export failed") from exc
@@ -396,6 +424,7 @@ def export_recovery_ledger_from_path(
         "tombstones": tombstones,
         "event_replay_watermarks": event_watermarks,
         "sensor_replay_watermarks": sensor_watermarks,
+        "deletion_audit": deletion_audit,
     }
     canonical = json.dumps(
         payload, sort_keys=True, separators=(",", ":"), allow_nan=False
@@ -411,6 +440,7 @@ def export_recovery_ledger_from_path(
         "tombstone_count": len(tombstones),
         "event_watermark_count": len(event_watermarks),
         "sensor_watermark_count": len(sensor_watermarks),
+        "deletion_audit_count": len(deletion_audit),
         "created_at": exported_at,
     }
 
@@ -426,7 +456,10 @@ def _reconcile_recovery_ledger_db(
             "SELECT name FROM sqlite_master WHERE type='table'"
         ).fetchall()
     }
-    if not {"events", "device_cursors", "deletion_ledger"} <= tables:
+    if not {
+        "events", "device_cursors", "deletion_ledger", "sensor_device_cursors",
+        "sensor_windows", "audit",
+    } <= tables:
         raise GatewayError("database does not contain the supported Gateway lifecycle schema")
     if payload["schema_version"] == 2 and not {
         "event_replay_watermarks", "sensor_replay_watermarks"
@@ -438,6 +471,7 @@ def _reconcile_recovery_ledger_db(
         connection.execute("UPDATE export_ledger SET status='failed' WHERE status='available'")
     reconciled = 0
     events_removed = 0
+    sensor_windows_removed = 0
     for row in payload["tombstones"]:
         if row["expires_at"] <= now:
             continue
@@ -445,6 +479,14 @@ def _reconcile_recovery_ledger_db(
             "DELETE FROM events WHERE tenant_id=? AND device_id=?",
             (row["tenant_id"], row["device_id"]),
         ).rowcount
+        sensor_windows_removed += int(connection.execute(
+            "SELECT COUNT(*) FROM sensor_windows WHERE tenant_id=? AND device_id=?",
+            (row["tenant_id"], row["device_id"]),
+        ).fetchone()[0])
+        connection.execute(
+            "DELETE FROM sensor_device_cursors WHERE tenant_id=? AND device_id=?",
+            (row["tenant_id"], row["device_id"]),
+        )
         connection.execute(
             "DELETE FROM device_cursors WHERE tenant_id=? AND device_id=?",
             (row["tenant_id"], row["device_id"]),
@@ -457,6 +499,25 @@ def _reconcile_recovery_ledger_db(
                 expires_at=MAX(deletion_ledger.expires_at, excluded.expires_at)
         """, (row["tenant_id"], row["device_id"], row["deleted_at"], row["expires_at"]))
         reconciled += 1
+    deletion_audit_reconciled = 0
+    for row in payload.get("deletion_audit", []):
+        exists = connection.execute("""
+            SELECT 1 FROM audit
+            WHERE tenant_id=? AND actor_role=? AND operation=?
+              AND device_id=? AND result=? AND occurred_at=?
+        """, (
+            row["tenant_id"], row["actor_role"], row["operation"],
+            row["device_id"], row["result"], row["occurred_at"],
+        )).fetchone()
+        if exists is None:
+            connection.execute("""
+                INSERT INTO audit(tenant_id, actor_role, operation, device_id, result, occurred_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+            """, (
+                row["tenant_id"], row["actor_role"], row["operation"],
+                row["device_id"], row["result"], row["occurred_at"],
+            ))
+        deletion_audit_reconciled += 1
     event_reconciled = 0
     for row in payload.get("event_replay_watermarks", []):
         connection.execute("""
@@ -494,6 +555,8 @@ def _reconcile_recovery_ledger_db(
     return {
         "tombstones_reconciled": reconciled,
         "events_removed": events_removed,
+        "sensor_windows_removed": sensor_windows_removed,
+        "deletion_audit_reconciled": deletion_audit_reconciled,
         "event_watermarks_reconciled": event_reconciled,
         "sensor_watermarks_reconciled": sensor_reconciled,
     }
