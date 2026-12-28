@@ -56,13 +56,15 @@ sudo chmod 0600 /etc/helmet/dr.agekey
 sudo age-keygen -y /etc/helmet/dr.agekey
 ```
 
-Copy only the public recipient (the `age1...` value) into the backup host configuration. Keep the private identity outside the backup filesystem and repository. The daily verification runner needs access to the private identity; if it is separate from the service host, install the same service image locally and create a stopped image-holder container for the worker. The verification worker does not mount or read the live data volume and uses scratch-only placeholder identity files.
+Copy only the public recipient (the `age1...` value) into the backup host configuration. Keep the private identity outside the backup filesystem and repository. The daily verification runner needs access to the private identity; if it is separate from the service host, install the same service image locally, create a stopped image-holder container for the worker, and use `dr-verify.env.example` as `/etc/helmet/dr-verify.env`. The verification unit reads this separate file. The verification worker does not mount or read the live data volume and uses scratch-only placeholder identity files.
 
 Create the configuration:
 
 ```sh
 sudo install -d -m 0700 /etc/helmet
 sudo install -m 0600 tools/dr/systemd/dr.env.example /etc/helmet/dr.env
+# On the separate verification runner:
+sudo install -m 0600 tools/dr/systemd/dr-verify.env.example /etc/helmet/dr-verify.env
 sudoedit /etc/helmet/dr.env
 ```
 
@@ -132,7 +134,7 @@ sudo python3 tools/dr/cli.py verify
 sudo python3 tools/dr/cli.py restore
 ```
 
-The CLI prints a JSON result and exits non-zero on missing mounts, stale or corrupt artifacts, missing keys, unavailable Docker images, failed integrity checks, or an unmet freshness/RTO candidate. Inspect service logs with:
+The CLI prints a JSON result and exits non-zero on missing mounts, stale or corrupt artifacts, missing keys, unavailable Docker images, failed integrity checks, or an unmet freshness/scratch-restore candidate. Inspect service logs with:
 
 ```sh
 sudo journalctl -u helmet-dr-backup.service -u helmet-dr-ledger.service -u helmet-dr-verify.service -u helmet-dr-health.service
