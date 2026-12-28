@@ -32,6 +32,18 @@ class ConsumerBranchNamePolicyTests(unittest.TestCase):
             is_valid_branch_name("dependabot/pip/pyarrow-27.0.0"),
             True,
         )
+        self.assertIs(
+            is_valid_branch_name("dependabot/github_actions/actions/checkout-7.0.1"),
+            True,
+        )
+        self.assertIs(
+            is_valid_branch_name("dependabot/github_actions/actions/setup-go-7.1.0"),
+            True,
+        )
+        self.assertIs(
+            is_valid_branch_name("dependabot/github_actions/actions-patch-minor-11186f23a4"),
+            True,
+        )
         self.assertIs(is_valid_branch_name("dependabot/unknown/package-1.0"), False)
 
     def test_adapter_rejects_noncanonical_human_names(self):
