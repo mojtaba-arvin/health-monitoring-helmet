@@ -405,6 +405,8 @@ def _config(args: argparse.Namespace) -> dict[str, Any]:
         raise RuntimeError("DR retention periods must be positive")
     if values["ledger_days"] < 90:
         raise RuntimeError("recovery-ledger retention must be at least 90 days")
+    if values["ledger_days"] < values["backup_days"]:
+        raise RuntimeError("recovery-ledger retention must not be shorter than full-backup retention")
     if values["rpo_seconds"] <= 0 or values["ledger_seconds"] <= 0 or values["scratch_restore_seconds"] <= 0:
         raise RuntimeError("DR recovery objective candidates must be positive")
     if args.command in {"backup", "ledger"} and not values["recipient"]:
@@ -491,6 +493,11 @@ def verify(args: argparse.Namespace) -> dict[str, Any]:
     ledger_archive, ledger_manifest = _latest_ledger(destination, config["role"])
     if float(ledger_manifest["created_at"]) < float(backup_manifest["created_at"]):
         raise RuntimeError("latest recovery ledger is older than the selected full backup")
+    if time.time() - float(backup_manifest["created_at"]) > config["backup_days"] * 86400:
+        raise RuntimeError(
+            "selected full backup is older than configured retention; refusing restore because "
+            "expired deletion tombstones may no longer be present in the latest ledger"
+        )
     stage = _make_stage(config["staging_root"])
     started = time.monotonic()
     try:
