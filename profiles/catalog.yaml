@@ -44,7 +44,7 @@
       "id": "hardware-sim-plan",
       "kind": "repository_document",
       "path": "docs/plan/tasks/m4-post-1090-hardware-sim.json",
-      "git_blob_sha": "87950891005b03b176cf34c74ceac0ced35796b6",
+      "git_blob_sha": "43b262831c50cd8e3df0753ddab373bcf72e09b9",
       "purpose": "Planned GNSS, UWB, LoRa, LTE, MPU6050, BME680, and KiCad reference-design acceptance gates."
     },
     {
@@ -58,21 +58,21 @@
       "id": "supported-matrix",
       "kind": "repository_document",
       "path": "docs/hardware/supported-matrix.yaml",
-      "git_blob_sha": "3f095dd41fa879ba8d5b02c29535fec7baa5180c",
+      "git_blob_sha": "d1014db8ce9bdfe3fdf800a5e3169ec379567c96",
       "purpose": "Current built-in driver metadata and reference-profile evidence boundaries."
     },
     {
       "id": "driver-catalog-readme",
       "kind": "repository_document",
       "path": "drivers/catalog/README.md",
-      "git_blob_sha": "3e3e270bd9e457df8f8a7224da5fcaa7cd7785fc",
+      "git_blob_sha": "6e4edd6d8bceab1bf28e5e80f7ad386ab565bb4f",
       "purpose": "Exact built-in resolver driver IDs, versions, buses and limitations."
     },
     {
       "id": "native-driver-catalog",
       "kind": "repository_source",
       "path": "crates/helmet-hal/src/driver_catalog.rs",
-      "git_blob_sha": "c82d3e982486a803f646043e6662a2c95dc71924",
+      "git_blob_sha": "ee3414c57fc22b0bb3a104686f6f67933cbf7702",
       "purpose": "Executable built-in resolver catalog and exact driver pins."
     },
     {
@@ -100,7 +100,7 @@
       "id": "mock-adapters",
       "kind": "repository_source",
       "path": "crates/helmet-mock-adapters/src/lib.rs",
-      "git_blob_sha": "af454a6a8b7d2daa67913f59e17fec3727d4b34c",
+      "git_blob_sha": "b8cd92003f7fa16473996f4ddadfb31c3c5ef7d7",
       "purpose": "Role-level mock adapters and fail-closed exact-driver requirements."
     },
     {
@@ -135,7 +135,7 @@
       "id": "sim-bme280",
       "kind": "simulation_module",
       "path": "sim/environment/model.py",
-      "git_blob_sha": "a3295f829406eb0a167dd625a730ed2e8e3a539e",
+      "git_blob_sha": "e712e026b1825e118640eda0911227143ee331e8",
       "purpose": "BME280 raw-register fixture; no compensation or physical environment model."
     },
     {
