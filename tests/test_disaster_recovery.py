@@ -326,6 +326,162 @@ class DisasterRecoveryTests(unittest.TestCase):
             restored_store.replay(TENANT, SITE)
         self.assertEqual(len(restored_store.replay(TENANT_B, SITE_B)), 1)
 
+    def test_backup_inventory_covers_each_persistent_component(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        production_compose = (root / "compose.yaml").read_text(encoding="utf-8")
+        integration_compose = (root / "tests/integration/compose.yaml").read_text(encoding="utf-8")
+        mosquitto_config = (root / "tests/integration/mosquitto.conf").read_text(encoding="utf-8")
+        central_server = (root / "central/server.py").read_text(encoding="utf-8")
+
+        expected_databases = {
+            "gateway.sqlite3", "profiles.sqlite3", "devices.sqlite3", "central.sqlite3",
+        }
+        self.assertEqual(set(volume_module.DATABASES), expected_databases)
+        self.assertEqual(set(volume_module.SUPPORTED_DB_SCHEMA_VERSIONS), expected_databases)
+        self.assertIn("helmet-data:/data", production_compose)
+        self.assertIn("  helmet-data:", production_compose)
+        self.assertNotIn("\n  postgres:", production_compose)
+        self.assertNotIn("\n  mosquitto:", production_compose)
+        self.assertNotIn("\n  cache:", production_compose)
+
+        self.assertIn('_required("CENTRAL_DB_PATH")', central_server)
+        self.assertIn('_required("CENTRAL_RETENTION_SECONDS")', central_server)
+        self.assertIn('_required("CENTRAL_TOMBSTONE_TTL_SECONDS")', central_server)
+
+        postgres_config = integration_compose.split("  postgres:", 1)[1].split("\n  mosquitto:", 1)[0]
+        mosquitto_service = integration_compose.split("  mosquitto:", 1)[1].split("\n  cache:", 1)[0]
+        cache_service = integration_compose.split("  cache:", 1)[1]
+        self.assertNotIn("volumes:", postgres_config)
+        self.assertIn("./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro", mosquitto_service)
+        self.assertNotIn("mosquitto-data", integration_compose)
+        self.assertIn("persistence false", mosquitto_config)
+        self.assertIn('"--save", ""', cache_service)
+        self.assertIn('"--appendonly", "no"', cache_service)
+        self.assertNotIn("valkey-data", integration_compose)
+
+    def test_rpo_rto_metrics_are_measured_and_source_bound_not_assumed(self) -> None:
+        destination = self.root / "offhost"
+        destination.mkdir()
+        now = time.time()
+        older_snapshot = now - 900
+        newer_snapshot = now - 5
+        ledger_snapshot = now - 10
+
+        def write_artifact(kind: str, stamp: str, snapshot_at: float, created_at: float):
+            archive = destination / f"gateway-{kind}-{stamp}.tar.gz.age"
+            archive.write_bytes(("encrypted-" + stamp).encode("ascii"))
+            manifest = dr_cli._write_encrypted_manifest(
+                archive,
+                role="gateway",
+                kind=kind,
+                created_at=created_at,
+                snapshot_created_at=snapshot_at,
+                retention_days=90 if kind == "ledger" else 30,
+                rpo_candidate_seconds=1200,
+                scratch_restore_candidate_seconds=3600,
+            )
+            return archive, manifest
+
+        older_archive, _ = write_artifact("full", "older", older_snapshot, older_snapshot + 1)
+        _newer_archive, _ = write_artifact("full", "newer", newer_snapshot, newer_snapshot + 1)
+        ledger_archive, ledger_manifest = write_artifact(
+            "ledger", "fresh", ledger_snapshot, ledger_snapshot + 1
+        )
+        pointer_path = destination / "gateway-recovery-ledger.latest.json"
+        dr_cli._write_json(pointer_path, {
+            "schema_version": 1,
+            "role": "gateway",
+            "file": ledger_archive.name,
+            "manifest": dr_cli._manifest_path(ledger_archive).name,
+            "created_at": ledger_manifest["created_at"],
+            "encrypted_sha256": ledger_manifest["encrypted_sha256"],
+        })
+
+        selected_archive, selected_manifest, selected_ledger, _ = dr_cli._latest_recovery_point(
+            destination, "gateway", backup_days=30, ledger_seconds=120,
+        )
+        self.assertEqual(selected_archive, older_archive)
+        self.assertEqual(selected_manifest["snapshot_created_at"], older_snapshot)
+        self.assertEqual(selected_ledger, ledger_archive)
+
+        identity = self.root / "dr.agekey"
+        identity.write_text("test-only-identity", encoding="ascii")
+        args = argparse.Namespace(
+            command="verify",
+            role="gateway",
+            container="health-monitoring-helmet",
+            destination=str(destination),
+            staging_root=str(self.root / "staging-root"),
+            recipient="",
+            identity=str(identity),
+            age_bin="age",
+            backup_retention_days=30,
+            ledger_retention_days=90,
+            rpo_candidate_seconds=1200,
+            ledger_candidate_seconds=120,
+            scratch_restore_candidate_seconds=3600,
+            backup_file=None,
+        )
+
+        def make_stage(_root: Path) -> Path:
+            stage = self.root / "verify-stage"
+            stage.mkdir()
+            return stage
+
+        def decrypt(_source: Path, target: Path, *_args) -> None:
+            target.write_bytes(b"verified-test-payload")
+
+        worker_result = {
+            "status": "verified",
+            "snapshot_created_at": older_snapshot,
+            "ledger_created_at": ledger_snapshot,
+            "ledger_source": "separate",
+            "embedded_ledger_created_at": older_snapshot + 1,
+        }
+        with (
+            patch.object(dr_cli, "_require_offhost_mount"),
+            patch.object(dr_cli, "_make_stage", side_effect=make_stage),
+            patch.object(dr_cli, "_age_decrypt", side_effect=decrypt),
+            patch.object(dr_cli, "_run_worker", return_value=worker_result),
+            patch.object(dr_cli.time, "monotonic", side_effect=[100.0, 101.25]),
+        ):
+            report = dr_cli.verify(args)
+
+        self.assertEqual(report["status"], "ok")
+        self.assertEqual(report["scratch_restore_duration_seconds"], 1.25)
+        self.assertTrue(report["scratch_restore_candidate_met"])
+        self.assertEqual(report["snapshot_created_at"], older_snapshot)
+        self.assertEqual(report["ledger_created_at"], ledger_snapshot)
+        self.assertEqual(report["ledger_source"], "separate")
+        self.assertNotIn("rto_seconds", report)
+
+        stale_archive, stale_manifest = write_artifact(
+            "ledger", "stale", now - 200, now - 199
+        )
+        dr_cli._write_json(pointer_path, {
+            "schema_version": 1,
+            "role": "gateway",
+            "file": stale_archive.name,
+            "manifest": dr_cli._manifest_path(stale_archive).name,
+            "created_at": stale_manifest["created_at"],
+            "encrypted_sha256": stale_manifest["encrypted_sha256"],
+        })
+        with self.assertRaisesRegex(RuntimeError, "stale"):
+            dr_cli._latest_recovery_point(
+                destination, "gateway", backup_days=30, ledger_seconds=120,
+            )
+
+    def test_recovery_runbook_contains_detection_decision_validation_steps(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        runbook = (root / "docs/operations/disaster-recovery.md").read_text(encoding="utf-8")
+        self.assertIn("### Detection", runbook)
+        self.assertIn("### Recovery-point decision", runbook)
+        self.assertIn("### Validation and return to service", runbook)
+        self.assertIn("PRAGMA integrity_check", runbook)
+        self.assertIn("PRAGMA foreign_key_check", runbook)
+        self.assertIn("outbox", runbook.lower())
+        self.assertIn("mTLS", runbook)
+
     def test_central_recovery_ledger_checksum_is_fail_closed(self) -> None:
         database = self.root / "central.sqlite3"
         store = CentralStore(
