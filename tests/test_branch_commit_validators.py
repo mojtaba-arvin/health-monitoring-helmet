@@ -14,6 +14,30 @@ commit = load("commit_validator", "scripts/check_commit_message.py")
 class BranchNameTests(unittest.TestCase):
     def test_valid_branch(self):
         self.assertEqual([], branch.validate("feat/issue-741"))
+
+    def test_accepts_configured_dependabot_automation_branches(self):
+        for name in (
+            "dependabot/cargo/firmware/firmware-cargo-patch-minor-f6f34e6609",
+            "dependabot/docker/rust-1.100-bookworm",
+            "dependabot/pip/pyarrow-27.0.0",
+            "dependabot/github-actions/actions/checkout-7",
+        ):
+            with self.subTest(name=name):
+                self.assertEqual([], branch.validate(name))
+
+    def test_rejects_malformed_or_unconfigured_dependabot_branches(self):
+        for name in (
+            "dependabot/unknown/package-1.0.0",
+            "dependabot/cargo/",
+            "dependabot/cargo//package",
+            "dependabot/cargo/../package",
+            "dependabot/cargo/Package-1.0.0",
+            "dependabot/pip/package name",
+            "dependabot/pip/package/",
+            "dependabot",
+        ):
+            with self.subTest(name=name):
+                self.assertTrue(branch.validate(name))
     def test_accepts_allowlisted_legacy_branch(self):
         self.assertEqual(
             [], branch.validate("feat/issue-919-priority-preserving-transport-failover")
