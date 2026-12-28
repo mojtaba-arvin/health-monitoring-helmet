@@ -17,7 +17,7 @@ LEGACY_BRANCH_RE = re.compile(
 )
 # Dependabot refs are bot-generated automation branches, not task branches.
 # Keep the namespace limited to ecosystems configured in .github/dependabot.yml.
-DEPENDABOT_ECOSYSTEMS = frozenset({"cargo", "docker", "pip", "github-actions"})
+DEPENDABOT_ECOSYSTEMS = frozenset({"cargo", "docker", "pip", "github-actions", "github_actions"})
 DEPENDABOT_SEGMENT_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 LEGACY_BRANCH_FILE = (
     Path(__file__).resolve().parents[1]
