@@ -546,40 +546,7 @@ def restore_backup(
         raise GatewayError("restore destination must be a new file separate from its sources")
     if type(now) not in (int, float) or not math.isfinite(now):
         raise GatewayError("restore requires a finite explicit reconciliation time")
-    try:
-        envelope = json.loads(ledger_path.read_text(encoding="ascii"))
-        payload = envelope["payload"]
-        canonical = json.dumps(
-            payload, sort_keys=True, separators=(",", ":"), allow_nan=False
-        ).encode("ascii")
-        if (
-            not isinstance(envelope, dict)
-            or not isinstance(payload, dict)
-            or set(envelope) != {"payload", "sha256"}
-            or set(payload) != {"schema_version", "tombstones"}
-            or not isinstance(envelope["sha256"], str)
-            or hashlib.sha256(canonical).hexdigest() != envelope["sha256"]
-            or payload.get("schema_version") != 1
-            or not isinstance(payload.get("tombstones"), list)
-        ):
-            raise ValueError("tombstone ledger checksum or schema is invalid")
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
-        raise GatewayError("tombstone ledger is invalid or corrupt") from exc
-
-    tombstones = payload["tombstones"]
-    for row in tombstones:
-        if (
-            not isinstance(row, dict)
-            or set(row) != {"tenant_id", "device_id", "deleted_at", "expires_at"}
-            or not isinstance(row["tenant_id"], str) or not _OPAQUE_ID.fullmatch(row["tenant_id"])
-            or not isinstance(row["device_id"], str) or not _OPAQUE_ID.fullmatch(row["device_id"])
-            or type(row["deleted_at"]) not in (int, float)
-            or type(row["expires_at"]) not in (int, float)
-            or not math.isfinite(row["deleted_at"])
-            or not math.isfinite(row["expires_at"])
-            or row["expires_at"] <= row["deleted_at"]
-        ):
-            raise GatewayError("tombstone ledger contains an invalid scope or lifetime")
+    payload = _load_recovery_ledger(ledger_path)
 
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary = target.with_name(f".{target.name}.{uuid.uuid4().hex}.restore")
@@ -591,45 +558,10 @@ def restore_backup(
         source = sqlite3.connect(str(backup), timeout=5.0)
         restored = sqlite3.connect(str(temporary), timeout=5.0)
         source.backup(restored)
-        restored.execute("PRAGMA foreign_keys=ON")
-        tables = {
-            row[0] for row in restored.execute(
-                "SELECT name FROM sqlite_master WHERE type='table'"
-            ).fetchall()
-        }
-        if not {"events", "device_cursors", "deletion_ledger"} <= tables:
-            raise GatewayError("backup does not contain the supported Gateway lifecycle schema")
-        restored.execute("BEGIN IMMEDIATE")
-        if "export_ledger" in tables:
-            restored.execute(
-                "UPDATE export_ledger SET status='failed' WHERE status='available'"
-            )
-        reconciled = 0
-        events_removed = 0
-        for row in tombstones:
-            if row["expires_at"] <= now:
-                continue
-            events_removed += restored.execute(
-                "DELETE FROM events WHERE tenant_id=? AND device_id=?",
-                (row["tenant_id"], row["device_id"]),
-            ).rowcount
-            restored.execute(
-                "DELETE FROM device_cursors WHERE tenant_id=? AND device_id=?",
-                (row["tenant_id"], row["device_id"]),
-            )
-            restored.execute("""
-                INSERT INTO deletion_ledger(tenant_id, device_id, deleted_at, expires_at)
-                VALUES (?, ?, ?, ?)
-                ON CONFLICT(tenant_id, device_id) DO UPDATE SET
-                    deleted_at=MAX(deletion_ledger.deleted_at, excluded.deleted_at),
-                    expires_at=MAX(deletion_ledger.expires_at, excluded.expires_at)
-            """, (row["tenant_id"], row["device_id"], row["deleted_at"], row["expires_at"]))
-            reconciled += 1
-        restored.commit()
+        recovery = _reconcile_recovery_ledger_db(restored, payload, now=float(now))
         integrity = restored.execute("PRAGMA integrity_check").fetchone()[0]
-        foreign_key_errors = restored.execute("PRAGMA foreign_key_check").fetchall()
-        if integrity != "ok" or foreign_key_errors:
-            raise GatewayError("restored database failed integrity or foreign-key validation")
+        if integrity != "ok":
+            raise GatewayError("restored database failed integrity validation")
         restored.execute("PRAGMA journal_mode=DELETE")
         restored.close()
         restored = None
@@ -640,8 +572,7 @@ def restore_backup(
             "path": str(target),
             "sha256": _sha256(target),
             "integrity": integrity,
-            "tombstones_reconciled": reconciled,
-            "events_removed": events_removed,
+            **recovery,
         }
     except Exception:
         if restored is not None:
