@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import shutil
 import stat
@@ -607,7 +608,10 @@ def health(args: argparse.Namespace) -> dict[str, Any]:
     backup_age = max(0.0, now - float(backup_manifest["created_at"]))
     ledger_age = max(0.0, now - float(ledger_manifest["created_at"]))
     drill_files = sorted(
-        destination.glob(config["role"] + "-restore-drill-*.json"),
+        (
+            item for item in destination.glob(config["role"] + "-restore-drill-*.json")
+            if not item.is_symlink() and item.is_file()
+        ),
         key=lambda item: item.stat().st_mtime,
         reverse=True,
     )
@@ -616,7 +620,10 @@ def health(args: argparse.Namespace) -> dict[str, Any]:
     if drill_files:
         try:
             drill = json.loads(drill_files[0].read_text(encoding="utf-8"))
-            drill_age = max(0.0, now - float(drill["created_at"]))
+            drill_created_at = float(drill["created_at"])
+            if not math.isfinite(drill_created_at) or drill_created_at < 0:
+                raise ValueError("restore drill timestamp is invalid")
+            drill_age = max(0.0, now - drill_created_at)
         except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
             drill = None
     status = "ok" if (
