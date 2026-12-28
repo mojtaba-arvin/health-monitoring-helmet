@@ -62,6 +62,7 @@ def _write_bundle(payload_dir: Path, output: Path, *, role: str, kind: str,
         "rpo_candidate_seconds": RPO_CANDIDATE_SECONDS,
         "rto_candidate_seconds": RTO_CANDIDATE_SECONDS,
         "contains_private_keys": False,
+        "contains_runtime_secrets": False,
     }
     _write_json(payload_dir / "manifest.json", manifest)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -80,11 +81,15 @@ def _safe_extract(archive_path: Path, destination: Path) -> None:
             members = archive.getmembers()
             if not members or len(members) > 16:
                 raise RuntimeError("recovery archive has an invalid member count")
+            total_size = 0
             for member in members:
                 relative = PurePosixPath(member.name)
+                total_size += member.size
                 if (
                     not member.isfile()
+                    or "\\" in member.name
                     or member.size < 0
+                    or total_size > MAX_BUNDLE_BYTES
                     or member.size > MAX_BUNDLE_BYTES
                     or relative.is_absolute()
                     or any(part in {"", ".", ".."} for part in relative.parts)
@@ -121,6 +126,8 @@ def _load_payload(directory: Path, *, role: str, kind: str) -> dict[str, Any]:
         or type(manifest.get("created_at")) not in (int, float)
         or not (manifest["created_at"] >= 0 and manifest["created_at"] < float("inf"))
         or not isinstance(manifest.get("database_schema_versions"), dict)
+        or manifest.get("contains_private_keys") is not False
+        or manifest.get("contains_runtime_secrets") is not False
     ):
         raise RuntimeError("recovery bundle manifest schema is unsupported")
     actual_names = {
