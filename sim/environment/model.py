@@ -137,7 +137,8 @@ def _validate_fixture_identity_values(
     seed: int, timestamp_step_us: int, configuration_id: int, clock_drift_ppm: int
 ) -> None:
     _require_int(seed, 0, _MASK64, "fixture seed must be an unsigned 64-bit integer")
-    _require_int(timestamp_step_us, 1, _MASK64, "fixture timestamp_step_us must be positive")
+    if type(timestamp_step_us) is not int or timestamp_step_us <= 0:
+        raise ValueError("fixture timestamp_step_us must be positive")
     _require_int(configuration_id, 0, 0xFFFFFFFF, "configuration_id must be an unsigned 32-bit integer")
     _require_int(clock_drift_ppm, -100_000, 100_000, "clock_drift_ppm must be between -100000 and 100000")
 
@@ -199,15 +200,16 @@ def _validate_fixture_common(
 
 def _validate_raw_sample(
     sample: EnvironmentalSample, temperature: int, pressure: int, humidity: int,
-    gas: RawGasResistance | None = None,
+    gas: RawGasResistance | None = None, *, require_all_channels: bool = False,
+    check_gas: bool = False,
 ) -> None:
-    if sample.raw_temperature is not None and sample.raw_temperature != temperature:
+    if (require_all_channels or sample.raw_temperature is not None) and sample.raw_temperature != temperature:
         raise ValueError("raw temperature sample does not match the register image")
-    if sample.raw_pressure is not None and sample.raw_pressure != pressure:
+    if (require_all_channels or sample.raw_pressure is not None) and sample.raw_pressure != pressure:
         raise ValueError("raw pressure sample does not match the register image")
-    if sample.raw_humidity is not None and sample.raw_humidity != humidity:
+    if (require_all_channels or sample.raw_humidity is not None) and sample.raw_humidity != humidity:
         raise ValueError("raw humidity sample does not match the register image")
-    if sample.raw_gas_resistance != gas:
+    if check_gas and sample.raw_gas_resistance != gas:
         raise ValueError("raw gas sample does not match the register image")
 
 
@@ -459,7 +461,10 @@ class Bme680FixtureFrame:
         calibration = Bme680FixtureConfig(calibration_bytes=self.calibration_bytes)
         _validate_sample_identity(self.sample, self.metadata, self.configuration_id, calibration.calibration_id)
         if self.sample is not None:
-            _validate_raw_sample(self.sample, *unpack_bme680_field0(self.raw_registers))
+            _validate_raw_sample(
+                self.sample, *unpack_bme680_field0(self.raw_registers),
+                require_all_channels=True, check_gas=True,
+            )
         _validate_driver_provenance(
             self.driver_id, self.driver_version, self.source_revision, self.datasheet_revision,
             BME680_DRIVER_ID, BME680_DRIVER_VERSION, BME680_SOURCE_REVISION, BME680_DATASHEET_REVISION,
