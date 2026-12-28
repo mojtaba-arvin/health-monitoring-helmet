@@ -459,6 +459,7 @@ def backup(args: argparse.Namespace) -> dict[str, Any]:
         result = _run_worker(
             config["container"], config["role"], "snapshot", stage,
             read_only_volume=True, output="/run/helmet-dr/bundle.tar.gz",
+            data_dir=config["data_dir"], central_db_path=config["central_db_path"],
         )
         stamp = _utc_stamp()
         archive = destination / (config["role"] + "-full-" + stamp + ".tar.gz.age")
@@ -489,6 +490,7 @@ def ledger(args: argparse.Namespace) -> dict[str, Any]:
         result = _run_worker(
             config["container"], config["role"], "ledger", stage,
             read_only_volume=True, output="/run/helmet-dr/ledger.tar.gz",
+            data_dir=config["data_dir"], central_db_path=config["central_db_path"],
         )
         stamp = _utc_stamp()
         archive = destination / (config["role"] + "-ledger-" + stamp + ".tar.gz.age")
@@ -598,6 +600,7 @@ def verify(args: argparse.Namespace) -> dict[str, Any]:
             read_only_volume=True, attach_volume=False,
             bundle="/run/helmet-dr/bundle.tar.gz",
             ledger=ledger_path,
+            data_dir=config["data_dir"], central_db_path=config["central_db_path"],
         )
         duration = time.monotonic() - started
         scratch_candidate_met = duration <= config["scratch_restore_seconds"]
@@ -659,6 +662,7 @@ def restore(args: argparse.Namespace) -> dict[str, Any]:
             bundle="/run/helmet-dr/bundle.tar.gz",
             ledger=ledger_path,
             confirm_service_stopped=True,
+            data_dir=config["data_dir"], central_db_path=config["central_db_path"],
         )
         result["database_restore_pipeline_duration_seconds"] = round(
             time.monotonic() - started, 3
