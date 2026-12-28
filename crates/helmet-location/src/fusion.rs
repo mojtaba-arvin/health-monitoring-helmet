@@ -7,8 +7,8 @@
 
 use crate::{
     sqrt_nonnegative, CoordinateReference, EvidenceClass, GeographicPosition, LocationEstimate,
-    LocationFreshness, LocationPosition, LocationProvider, LocationSource, UtcTimestampMicros,
-    UnknownReason,
+    LocationFreshness, LocationPosition, LocationProvider, LocationSource, UnknownReason,
+    UtcTimestampMicros,
 };
 
 const MICROS_PER_SECOND: f64 = 1_000_000.0;
@@ -171,20 +171,16 @@ impl LocationFusion {
     /// coordinates or recursively feeding this provider into itself. A fix
     /// arriving after expiry, a long gap, or a projection discontinuity
     /// reanchors the state with an explicit uncertainty floor and confidence cap.
-    pub fn update_location_fix(
-        &mut self,
-        fix: LocationEstimate,
-    ) -> Result<(), FusionError> {
-        fix.validate().map_err(|_| FusionError::InvalidLocationFix)?;
+    pub fn update_location_fix(&mut self, fix: LocationEstimate) -> Result<(), FusionError> {
+        fix.validate()
+            .map_err(|_| FusionError::InvalidLocationFix)?;
         if fix.freshness != LocationFreshness::Fresh
             || fix.source == LocationSource::Unknown
             || fix.source == LocationSource::Fused
         {
             return Err(FusionError::InvalidLocationFix);
         }
-        let timestamp = fix
-            .timestamp_utc
-            .ok_or(FusionError::InvalidLocationFix)?;
+        let timestamp = fix.timestamp_utc.ok_or(FusionError::InvalidLocationFix)?;
         let position = match fix.position {
             LocationPosition::Geographic(position) => position,
             LocationPosition::Indoor(_) | LocationPosition::Unknown(_) => {
@@ -197,9 +193,7 @@ impl LocationFusion {
             return Ok(());
         }
 
-        let last_update = self
-            .last_update_timestamp
-            .ok_or(FusionError::NoAnchor)?;
+        let last_update = self.last_update_timestamp.ok_or(FusionError::NoAnchor)?;
         let last_fix = self.last_fix_timestamp.ok_or(FusionError::NoAnchor)?;
         if timestamp < last_update {
             return Err(FusionError::TimestampRegression);
@@ -252,8 +246,7 @@ impl LocationFusion {
     /// Exceeding either bound expires the state instead of extrapolating without
     /// evidence.
     pub fn update_imu_sample(&mut self, sample: ImuSample) -> Result<(), FusionError> {
-        if !sample.acceleration_east_mps2.is_finite()
-            || !sample.acceleration_north_mps2.is_finite()
+        if !sample.acceleration_east_mps2.is_finite() || !sample.acceleration_north_mps2.is_finite()
         {
             return Err(FusionError::InvalidImuSample);
         }
@@ -263,9 +256,7 @@ impl LocationFusion {
         if self.expired {
             return Err(FusionError::DeadReckoningExpired);
         }
-        let last_update = self
-            .last_update_timestamp
-            .ok_or(FusionError::NoAnchor)?;
+        let last_update = self.last_update_timestamp.ok_or(FusionError::NoAnchor)?;
         let last_fix = self.last_fix_timestamp.ok_or(FusionError::NoAnchor)?;
         if sample.timestamp_utc <= last_update {
             return Err(FusionError::TimestampRegression);
@@ -377,12 +368,7 @@ impl LocationFusion {
         reason: UnknownReason,
     ) -> LocationEstimate {
         self.expired = true;
-        LocationEstimate::unknown(
-            LocationSource::Fused,
-            self.evidence_class,
-            reason,
-            now_utc,
-        )
+        LocationEstimate::unknown(LocationSource::Fused, self.evidence_class, reason, now_utc)
     }
 
     fn reset_from_fix(
@@ -394,13 +380,12 @@ impl LocationFusion {
     ) {
         let previously_simulated =
             self.initialized && self.evidence_class == EvidenceClass::Simulated;
-        self.evidence_class = if previously_simulated
-            || fix.evidence_class == EvidenceClass::Simulated
-        {
-            EvidenceClass::Simulated
-        } else {
-            EvidenceClass::Physical
-        };
+        self.evidence_class =
+            if previously_simulated || fix.evidence_class == EvidenceClass::Simulated {
+                EvidenceClass::Simulated
+            } else {
+                EvidenceClass::Physical
+            };
 
         let mut sigma = fix
             .accuracy_m
@@ -473,8 +458,7 @@ impl LocationFusion {
         for row in 0..4 {
             for column in 0..4 {
                 for index in 0..4 {
-                    predicted[row][column] +=
-                        intermediate[row][index] * transition[column][index];
+                    predicted[row][column] += intermediate[row][index] * transition[column][index];
                 }
             }
         }
@@ -496,8 +480,7 @@ impl LocationFusion {
         predicted[3][3] += velocity_noise;
 
         self.covariance = symmetrize(predicted);
-        if !self.state.iter().all(|value| value.is_finite())
-            || !matrix_is_finite(&self.covariance)
+        if !self.state.iter().all(|value| value.is_finite()) || !matrix_is_finite(&self.covariance)
         {
             return Err(FusionError::NumericalFailure);
         }
@@ -540,8 +523,7 @@ impl LocationFusion {
         let innovation_east = measured_east_m - self.state[0];
         let innovation_north = measured_north_m - self.state[1];
         for row in 0..4 {
-            self.state[row] += gain[row][0] * innovation_east
-                + gain[row][1] * innovation_north;
+            self.state[row] += gain[row][0] * innovation_east + gain[row][1] * innovation_north;
         }
 
         // Joseph covariance update keeps the symmetric positive-semidefinite
@@ -565,17 +547,14 @@ impl LocationFusion {
         for row in 0..4 {
             for column in 0..4 {
                 for index in 0..4 {
-                    updated[row][column] +=
-                        intermediate[row][index] * residual[column][index];
+                    updated[row][column] += intermediate[row][index] * residual[column][index];
                 }
                 updated[row][column] += measurement_variance
-                    * (gain[row][0] * gain[column][0]
-                        + gain[row][1] * gain[column][1]);
+                    * (gain[row][0] * gain[column][0] + gain[row][1] * gain[column][1]);
             }
         }
         self.covariance = symmetrize(updated);
-        if !self.state.iter().all(|value| value.is_finite())
-            || !matrix_is_finite(&self.covariance)
+        if !self.state.iter().all(|value| value.is_finite()) || !matrix_is_finite(&self.covariance)
         {
             return Err(FusionError::NumericalFailure);
         }
@@ -654,7 +633,9 @@ fn symmetrize(matrix: [[f64; 4]; 4]) -> [[f64; 4]; 4] {
 }
 
 fn matrix_is_finite(matrix: &[[f64; 4]; 4]) -> bool {
-    matrix.iter().all(|row| row.iter().all(|value| value.is_finite()))
+    matrix
+        .iter()
+        .all(|row| row.iter().all(|value| value.is_finite()))
 }
 
 fn cosine_approximation(angle_radians: f64) -> f64 {
@@ -666,9 +647,7 @@ fn cosine_approximation(angle_radians: f64) -> f64 {
 }
 
 fn longitude_scale(anchor_latitude_deg: f64) -> Option<f64> {
-    if !anchor_latitude_deg.is_finite()
-        || !(-90.0..=90.0).contains(&anchor_latitude_deg)
-    {
+    if !anchor_latitude_deg.is_finite() || !(-90.0..=90.0).contains(&anchor_latitude_deg) {
         return None;
     }
     let cosine = cosine_approximation(anchor_latitude_deg * DEGREES_TO_RADIANS);
@@ -680,10 +659,7 @@ fn longitude_scale(anchor_latitude_deg: f64) -> Option<f64> {
     }
 }
 
-fn to_local(
-    anchor: GeographicPosition,
-    position: GeographicPosition,
-) -> Option<(f64, f64)> {
+fn to_local(anchor: GeographicPosition, position: GeographicPosition) -> Option<(f64, f64)> {
     let latitude_delta = position.latitude_deg - anchor.latitude_deg;
     let mut longitude_delta = position.longitude_deg - anchor.longitude_deg;
     if longitude_delta > 180.0 {
@@ -706,11 +682,7 @@ fn to_local(
     }
 }
 
-fn from_local(
-    anchor: GeographicPosition,
-    east_m: f64,
-    north_m: f64,
-) -> Option<GeographicPosition> {
+fn from_local(anchor: GeographicPosition, east_m: f64, north_m: f64) -> Option<GeographicPosition> {
     if !east_m.is_finite() || !north_m.is_finite() {
         return None;
     }
@@ -877,10 +849,7 @@ mod tests {
             })
             .unwrap();
         let expired = fusion.fused_estimate(timestamp(2_000_000));
-        assert!(matches!(
-            expired.position,
-            LocationPosition::Unknown(_)
-        ));
+        assert!(matches!(expired.position, LocationPosition::Unknown(_)));
         assert_eq!(expired.accuracy_m, None);
         assert_eq!(expired.confidence, None);
         assert_eq!(expired.source, LocationSource::Fused);
