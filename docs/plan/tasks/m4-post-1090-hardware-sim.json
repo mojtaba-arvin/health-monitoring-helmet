@@ -815,12 +815,15 @@
         "M4-S4-BSP-NRF-DONGLE"
       ],
       "acceptance": [
-        "test_bme680_identity_and_register_layout_match_pinned_datasheet",
-        "test_bme680_raw_calibration_identity_is_preserved",
+        "test_bme680_chip_identity_and_interface_tuple_are_exact",
+        "test_bme680_rejects_bme688_variant_id",
+        "test_bme680_calibration_block_and_calibration_id_are_stable",
         "test_bme680_temperature_pressure_humidity_and_raw_gas_channels_are_typed",
-        "test_bme680_fault_timeout_and_recovery_cases_are_fail_visible",
-        "test_bme680_host_conformance_does_not_claim_hardware_or_gas_accuracy",
-        "test_bme680_catalog_metadata_pins_revision_driver_source_and_license"
+        "test_bme680_gas_validity_and_heater_stability_are_preserved",
+        "test_bme680_timeout_transport_fault_and_reset_recovery_are_fail_visible",
+        "test_bme680_driver_catalog_pins_source_revision_license_and_roles",
+        "test_bme680_is_distinct_from_bme280_in_catalog_and_supported_matrix",
+        "test_bme680_does_not_claim_iaq_or_voc_without_bsec"
       ],
       "evidence_required": false,
       "human_gate": false,
