@@ -17,7 +17,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 RPO_CANDIDATE_SECONDS = 1200
-RTO_CANDIDATE_SECONDS = 3600
+SCRATCH_RESTORE_CANDIDATE_SECONDS = 3600
 
 
 def _sha256(path: Path) -> str:
@@ -59,7 +59,7 @@ def _write_bundle(payload_dir: Path, output: Path, *, role: str, kind: str,
         "files": files,
         "database_schema_versions": schema_versions,
         "rpo_candidate_seconds": RPO_CANDIDATE_SECONDS,
-        "rto_candidate_seconds": RTO_CANDIDATE_SECONDS,
+        "scratch_restore_candidate_seconds": SCRATCH_RESTORE_CANDIDATE_SECONDS,
         "contains_private_keys": False,
         "contains_runtime_secrets": False,
     }
