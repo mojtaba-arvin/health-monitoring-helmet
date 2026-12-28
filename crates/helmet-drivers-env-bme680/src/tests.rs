@@ -196,3 +196,279 @@ fn reset_and_recovery_failures_are_explicit() {
     assert_eq!(driver.recover(), Err(DriverFault::RecoveryFailed));
     assert_eq!(driver.last_recovery_cause(), Some(DriverFault::ResetFailed));
 }
+
+
+#[derive(Default)]
+struct FakeDelay {
+    elapsed_us: u64,
+}
+impl DelayUs for FakeDelay {
+    fn delay_us(&mut self, delay_us: u32) {
+        self.elapsed_us += u64::from(delay_us);
+    }
+}
+
+struct FakeI2cBus {
+    registers: [u8; 256],
+    write_read_count: u8,
+}
+impl FakeI2cBus {
+    fn new() -> Self {
+        let mut registers = [0u8; 256];
+        registers[REG_CHIP_ID as usize] = EXPECTED_CHIP_ID;
+        Self { registers, write_read_count: 0 }
+    }
+    fn check_address(address: I2cAddress) -> Result<(), BusError<()>> {
+        if address == I2cAddress::SevenBit(0x76) {
+            Ok(())
+        } else {
+            Err(BusError::InvalidArgument)
+        }
+    }
+}
+impl I2cBus for FakeI2cBus {
+    type Error = ();
+
+    fn write(
+        &mut self,
+        address: I2cAddress,
+        bytes: &[u8],
+        bounds: OperationBounds,
+    ) -> Result<(), BusError<()>> {
+        Self::check_address(address)?;
+        if bytes.len() > bounds.max_bytes {
+            return Err(BusError::TransferTooLarge);
+        }
+        if bytes.len() != 2 {
+            return Err(BusError::InvalidArgument);
+        }
+        self.registers[bytes[0] as usize] = bytes[1];
+        Ok(())
+    }
+
+    fn read(
+        &mut self,
+        address: I2cAddress,
+        output: &mut [u8],
+        bounds: OperationBounds,
+    ) -> Result<(), BusError<()>> {
+        Self::check_address(address)?;
+        if output.len() > bounds.max_bytes {
+            return Err(BusError::TransferTooLarge);
+        }
+        output.copy_from_slice(&self.registers[..output.len()]);
+        Ok(())
+    }
+
+    fn write_read(
+        &mut self,
+        address: I2cAddress,
+        write: &[u8],
+        read: &mut [u8],
+        bounds: OperationBounds,
+    ) -> Result<(), BusError<()>> {
+        Self::check_address(address)?;
+        if write.len() != 1 {
+            return Err(BusError::InvalidArgument);
+        }
+        if write.len() > bounds.max_bytes || read.len() > bounds.max_bytes {
+            return Err(BusError::TransferTooLarge);
+        }
+        self.write_read_count += 1;
+        let start = write[0] as usize;
+        read.copy_from_slice(&self.registers[start..start + read.len()]);
+        Ok(())
+    }
+}
+
+struct FakeSpiBus {
+    memory: [u8; 256],
+    page: u8,
+    page_switches: u8,
+    configured_mode: Option<SpiMode>,
+    configured_frequency_hz: u32,
+    chip_select_seen: Option<u16>,
+}
+impl FakeSpiBus {
+    fn new() -> Self {
+        let mut memory = [0u8; 256];
+        memory[REG_CHIP_ID as usize] = EXPECTED_CHIP_ID;
+        memory[REG_VARIANT_ID as usize] = EXPECTED_VARIANT_ID;
+        memory[REG_COEFF3 as usize] = 0xA5;
+        Self {
+            memory,
+            page: 0,
+            page_switches: 0,
+            configured_mode: None,
+            configured_frequency_hz: 0,
+            chip_select_seen: None,
+        }
+    }
+}
+impl SpiBus for FakeSpiBus {
+    type Error = ();
+
+    fn configure(
+        &mut self,
+        config: SpiConfig,
+        _bounds: OperationBounds,
+    ) -> Result<(), BusError<()>> {
+        self.configured_mode = Some(config.mode);
+        self.configured_frequency_hz = config.frequency_hz;
+        Ok(())
+    }
+
+    fn transfer(
+        &mut self,
+        chip_select: u16,
+        tx: &[u8],
+        rx: &mut [u8],
+        bounds: OperationBounds,
+    ) -> Result<(), BusError<()>> {
+        if tx.len() != rx.len() || tx.len() < 2 {
+            return Err(BusError::InvalidArgument);
+        }
+        if bounds.validate_transfer(tx.len(), rx.len()).is_err() {
+            return Err(BusError::TransferTooLarge);
+        }
+        self.chip_select_seen = Some(chip_select);
+        rx.fill(0);
+        let command = tx[0];
+        let address = command & 0x7F;
+        let is_read = command & 0x80 != 0;
+        if address == SPI_MEM_PAGE_ADDRESS {
+            if is_read {
+                rx[1] = self.page;
+            } else {
+                let next_page = tx[1] & 0x01;
+                if next_page != self.page {
+                    self.page_switches += 1;
+                }
+                self.page = next_page;
+            }
+            return Ok(());
+        }
+        let logical_address = if self.page & 0x01 == 0 {
+            0x80 | address
+        } else {
+            address
+        };
+        if is_read {
+            for index in 1..tx.len() {
+                rx[index] = self.memory[logical_address as usize + index - 1];
+            }
+        } else {
+            self.memory[logical_address as usize] = tx[1];
+        }
+        Ok(())
+    }
+}
+
+fn operation_bounds(max_bytes: usize) -> OperationBounds {
+    OperationBounds::new(max_bytes, 10_000).unwrap()
+}
+
+fn spi_config(mode: SpiMode) -> SpiConfig {
+    SpiConfig {
+        frequency_hz: 1_000_000,
+        mode,
+        chip_select_active_low: true,
+        chip_select_setup_us: 1,
+        chip_select_hold_us: 1,
+    }
+}
+
+#[test]
+fn i2c_adapter_uses_repeated_start_and_enforces_one_byte_register_writes() {
+    let bus = FakeI2cBus::new();
+    let mut adapter = I2cAdapter::new(
+        bus,
+        FakeDelay::default(),
+        0x76,
+        400_000,
+        operation_bounds(MAX_REGISTER_READ_BYTES),
+    ).unwrap();
+    let mut chip_id = [0u8; 1];
+    adapter.read_registers(REG_CHIP_ID, &mut chip_id).unwrap();
+    assert_eq!(chip_id[0], EXPECTED_CHIP_ID);
+    adapter.write_registers(REG_SOFT_RESET, &[RESET_COMMAND]).unwrap();
+    assert_eq!(
+        adapter.write_registers(REG_SOFT_RESET, &[RESET_COMMAND, 0]),
+        Err(BusError::InvalidArgument)
+    );
+    let (bus, _) = adapter.into_parts();
+    assert_eq!(bus.write_read_count, 1);
+    assert_eq!(bus.registers[REG_SOFT_RESET as usize], RESET_COMMAND);
+}
+
+#[test]
+fn i2c_adapter_rejects_unsupported_address_frequency_and_bounds() {
+    assert!(matches!(
+        I2cAdapter::new(FakeI2cBus::new(), FakeDelay::default(), 0x75, 400_000, operation_bounds(23)),
+        Err(DriverFault::InvalidConfiguration)
+    ));
+    assert!(matches!(
+        I2cAdapter::new(FakeI2cBus::new(), FakeDelay::default(), 0x76, 0, operation_bounds(23)),
+        Err(DriverFault::InvalidConfiguration)
+    ));
+    assert!(matches!(
+        I2cAdapter::new(FakeI2cBus::new(), FakeDelay::default(), 0x76, 400_000, operation_bounds(22)),
+        Err(DriverFault::InvalidConfiguration)
+    ));
+}
+
+#[test]
+fn spi_adapter_selects_memory_pages_and_preserves_chip_select() {
+    let bus = FakeSpiBus::new();
+    let mut adapter = SpiAdapter::new(
+        bus,
+        FakeDelay::default(),
+        3,
+        spi_config(SpiMode::Mode0),
+        operation_bounds(MAX_REGISTER_READ_BYTES + 1),
+    ).unwrap();
+
+    let mut chip_id = [0u8; 1];
+    adapter.read_registers(REG_CHIP_ID, &mut chip_id).unwrap();
+    assert_eq!(chip_id[0], EXPECTED_CHIP_ID);
+
+    let mut coeff3 = [0u8; 1];
+    adapter.read_registers(REG_COEFF3, &mut coeff3).unwrap();
+    assert_eq!(coeff3[0], 0xA5);
+
+    adapter.write_registers(REG_CTRL_HUM, &[0x03]).unwrap();
+    let mut chip_id_again = [0u8; 1];
+    adapter.read_registers(REG_CHIP_ID, &mut chip_id_again).unwrap();
+    assert_eq!(chip_id_again[0], EXPECTED_CHIP_ID);
+
+    let (bus, _) = adapter.into_parts();
+    assert_eq!(bus.page_switches, 2);
+    assert_eq!(bus.configured_mode, Some(SpiMode::Mode0));
+    assert_eq!(bus.configured_frequency_hz, 1_000_000);
+    assert_eq!(bus.chip_select_seen, Some(3));
+    assert_eq!(bus.memory[REG_CTRL_HUM as usize], 0x03);
+}
+
+#[test]
+fn spi_adapter_rejects_unsupported_mode_and_transfer_bounds() {
+    assert!(matches!(
+        SpiAdapter::new(
+            FakeSpiBus::new(),
+            FakeDelay::default(),
+            3,
+            spi_config(SpiMode::Mode1),
+            operation_bounds(MAX_REGISTER_READ_BYTES + 1),
+        ),
+        Err(DriverFault::InvalidConfiguration)
+    ));
+    assert!(matches!(
+        SpiAdapter::new(
+            FakeSpiBus::new(),
+            FakeDelay::default(),
+            3,
+            spi_config(SpiMode::Mode3),
+            operation_bounds(MAX_REGISTER_READ_BYTES),
+        ),
+        Err(DriverFault::InvalidConfiguration)
+    ));
+}
