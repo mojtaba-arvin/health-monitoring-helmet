@@ -78,7 +78,8 @@ impl FusionConfig {
             || self.reacquisition_accuracy_floor_m <= 0.0
             || !self.reacquisition_confidence_cap.is_finite()
             || !(0.0..=1.0).contains(&self.reacquisition_confidence_cap)
-            || matches!(self.min_confidence, Some(value) if !value.is_finite() || !(0.0..=1.0).contains(&value))
+            || self.reacquisition_accuracy_floor_m >= self.max_uncertainty_m
+            || matches!(self.min_confidence, Some(value) if !value.is_finite() || !(0.0..=1.0).contains(&value) || value > self.reacquisition_confidence_cap)
         {
             return Err(FusionError::InvalidConfig);
         }
@@ -214,7 +215,10 @@ impl LocationFusion {
         }
 
         if step > 0 {
-            self.predict(step, 0.0, 0.0)?;
+            if let Err(error) = self.predict(step, 0.0, 0.0) {
+                self.expired = true;
+                return Err(error);
+            }
         }
         let anchor = self.anchor.ok_or(FusionError::NoAnchor)?;
         let Some((east_m, north_m)) = to_local(anchor, position) else {
@@ -224,7 +228,10 @@ impl LocationFusion {
         let measurement_sigma = fix
             .accuracy_m
             .unwrap_or(self.config.default_measurement_accuracy_m);
-        self.update_position_measurement(east_m, north_m, measurement_sigma)?;
+        if let Err(error) = self.update_position_measurement(east_m, north_m, measurement_sigma) {
+            self.expired = true;
+            return Err(error);
+        }
         self.last_fix_timestamp = Some(timestamp);
         self.last_update_timestamp = Some(timestamp);
         self.last_confidence = combine_confidence(self.last_confidence, fix.confidence);
@@ -273,11 +280,14 @@ impl LocationFusion {
             self.expired = true;
             return Err(FusionError::StepTooLarge);
         }
-        self.predict(
+        if let Err(error) = self.predict(
             step,
             sample.acceleration_east_mps2,
             sample.acceleration_north_mps2,
-        )?;
+        ) {
+            self.expired = true;
+            return Err(error);
+        }
         self.last_update_timestamp = Some(sample.timestamp_utc);
         Ok(())
     }
