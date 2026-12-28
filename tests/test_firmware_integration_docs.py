@@ -28,17 +28,20 @@ class FirmwareIntegrationDocsTests(unittest.TestCase):
         )
 
     def test_board_guide_commands_match_matrix(self) -> None:
-        nrf_build = (
-            "cargo build --manifest-path firmware/Cargo.toml --locked "
-            "--target thumbv7em-none-eabihf --features nrf52840 --release"
+        profile_ids = (
+            "esp32s3-devkitc1-v1_1-n8r8-compile-only",
+            "nrf52840-dongle-compile-only",
+            "nucleo-h753zi-mb1364-compile-only",
+            "renode-nrf52840-dk-simulator",
+            "rp2040-pico-compile-only",
+            "stm32u585ci-compile-only",
+            "stm32wl55jc-compile-only",
         )
-        stm32_check = (
-            "cargo +1.88.0 check --manifest-path crates/helmet-bsp-second-vendor/Cargo.toml "
-            "--target thumbv8m.main-none-eabihf --features stm32u585ci --locked"
-        )
-        for command in (nrf_build, stm32_check):
-            with self.subTest(command=command):
-                self.assertIn(command, self.board)
+        for profile_id in profile_ids:
+            with self.subTest(profile_id=profile_id):
+                self.assertIn(f'"profile_id": "{profile_id}"', self.matrix_source)
+                self.assertIn(profile_id, self.catalog)
+                self.assertIn(profile_id, self.board)
 
         for command in (
             "python3 tools/firmware_matrix.py plan",
@@ -47,10 +50,6 @@ class FirmwareIntegrationDocsTests(unittest.TestCase):
         ):
             with self.subTest(command=command):
                 self.assertIn(command, self.board)
-
-        for profile_id in ("renode-nrf52840-dk-simulator", "stm32u585ci-compile-only"):
-            self.assertIn(f'"profile_id": "{profile_id}"', self.matrix_source)
-            self.assertIn(profile_id, self.catalog)
 
         self.assertIn('"target_triple": "thumbv7em-none-eabihf"', self.matrix_source)
         self.assertIn('"target_triple": "thumbv8m.main-none-eabihf"', self.matrix_source)
