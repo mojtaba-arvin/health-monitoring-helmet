@@ -446,8 +446,7 @@ impl LocationFusion {
         transition[3][3] = 1.0;
 
         let mut intermediate = [[0.0_f64; 4]; 4];
-        for (transition_row, intermediate_row) in transition.iter().zip(intermediate.iter_mut())
-        {
+        for (transition_row, intermediate_row) in transition.iter().zip(intermediate.iter_mut()) {
             for (column, intermediate_cell) in intermediate_row.iter_mut().enumerate() {
                 for (index, transition_value) in transition_row.iter().enumerate() {
                     *intermediate_cell += *transition_value * self.covariance[index][column];
