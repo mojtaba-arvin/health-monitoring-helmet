@@ -1,0 +1,27 @@
+[Unit]
+Description=Helmet encrypted restore verification and scratch drill
+After=docker.service remote-fs.target
+Requires=docker.service
+RequiresMountsFor=/mnt/helmet-backups
+ConditionPathIsMountPoint=/mnt/helmet-backups
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/etc/helmet/dr.env
+RuntimeDirectory=helmet-dr
+RuntimeDirectoryMode=0700
+ExecStart=/usr/bin/python3 /opt/health-monitoring-helmet/tools/dr/cli.py verify
+TimeoutStartSec=1h
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX
+ReadWritePaths=/run/helmet-dr /mnt/helmet-backups /run/docker.sock /var/run/docker.sock
