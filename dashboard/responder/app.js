@@ -22,7 +22,7 @@
   };
   const translations = {
     en: {
-      skip: "Skip to main content", eyebrow: "Health Monitoring Helmet · Software responder",
+      skip: "Skip to main content", eyebrow: "Amin-Negar (سامانه ایمن‌نگر) · Software responder",
       title: "Incident response", disclaimer: "Operational coordination only. This application does not diagnose medical conditions or guarantee emergency dispatch.",
       language: "Language", connectTitle: "Secure connection", centralUrl: "Central service HTTPS URL",
       responderToken: "Responder access token", connect: "Connect and sync", loadDemo: "Load offline demo",
