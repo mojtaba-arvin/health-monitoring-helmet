@@ -954,16 +954,12 @@ class TaskGraphTests(unittest.TestCase):
             "M5-PREREG",
         }
         expected_agent = {
-            "M4-CI-BRANCH-NAME-RESOLVER",
             "M4-FND-A11Y-APPS",
             "M4-FND-CAPACITY",
-            "M4-FND-CONTRACT-TESTS",
             "M4-FND-COVERAGE",
             "M4-FND-DATA-CATALOG",
             "M4-FND-DESIGN-SYSTEM",
             "M4-FND-DEVICE-LIFECYCLE",
-            "M4-FND-DLQ",
-            "M4-FND-ENCRYPTION",
             "M4-FND-FEATURE-FLAGS",
             "M4-FND-FHIR",
             "M4-FND-FMEA",
@@ -971,11 +967,9 @@ class TaskGraphTests(unittest.TestCase):
             "M4-FND-IMMUTABLE-AUDIT",
             "M4-FND-LORAWAN",
             "M4-FND-METRICS-OPS",
-            "M4-FND-MUTATION",
             "M4-FND-ONCALL-GOVERNANCE",
             "M4-FND-SAST-DAST",
             "M4-FND-SECURE-BOOT",
-            "M4-SIGNED-RELEASE-CI",
             "M4-FND-SLO-BUDGET",
             "M4-FND-SPARKPLUG",
             "M4-FND-STAGING-CD",
@@ -988,7 +982,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S10-URGENT-NOTIFY-POLICY",
             "M4-S11-CHAOS",
             "M4-S11-DR",
-            "M4-S11-RESILIENCE",
             "M4-S11-RUNBOOKS",
             "M4-S11-SOAK-LOAD",
             "M4-S12-BG95",
@@ -1000,29 +993,19 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S12-SX1262",
             "M4-S13-BEHAVIORAL-MODELS",
             "M4-S13-FIDELITY",
-            "M4-S13-NRF-MAX86141",
-            "M4-S13-STM32-ICM",
             "M4-S14-COMPOSE-PROFILES",
-            "M4-S14-DIATAXIS",
             "M4-S14-EXPERIMENT-MANAGER",
-            "M4-S14-IMPORT-WIZARD",
             "M4-S14-MOCK-TOOL",
             "M4-S14-OPS-DOCS",
             "M4-S14-README-QUICKSTART",
             "M4-S14-RESEARCH-ENV",
             "M4-S14-RESEARCH-USER-ACCEPT",
             "M4-S4-CI-MATRIX",
-            "M4-S4-EXAMPLE-BLE",
             "M4-S4-EXAMPLE-FULL-SIM",
-            "M4-S4-EXAMPLE-GNSS",
-            "M4-S4-EXAMPLE-IMU",
-            "M4-S4-EXAMPLE-PPG",
             "M4-S5-DASHBOARD-MAP",
             "M4-S5-FUSION",
             "M4-S7-FULL-E2E",
-            "M4-S8-ADAPTIVE-RATE",
             "M4-S8-BENCH",
-            "M4-S8-CLIENT-OPT",
             "M4-S9-DEBUG-PANEL",
             "M4-S9-EMPTY-ONBOARDING",
             "M4-S9-ERROR-RECOVERY",
@@ -1612,11 +1595,17 @@ class TaskGraphTests(unittest.TestCase):
         self.assertEqual(gate["completed_by_pr"], 1409)
         self.assertEqual(gate["completed_by_sha"], "ff66cd65496eec166d0b17cb8689776820eb9497")
         self.assertFalse(gate["human_gate"])
-        for task_id in ("M4-S13-NRF-MAX86141", "M4-S13-STM32-ICM"):
+        for task_id, pr_number, merge_sha in (
+            ("M4-S13-NRF-MAX86141", 1416, "eb9ec2e0778e8ba30085f6c06263db1f915e87c6"),
+            ("M4-S13-STM32-ICM", 1414, "37da8f63c5912f931844bcc7e1beb4c51bd77217"),
+        ):
             task = tasks[task_id]
             self.assertIn("M4-S13-KICAD-CI", task["depends_on"])
-            self.assertEqual(task["execution_readiness"], "READY")
-            self.assertTrue(task["agent_executable"])
+            self.assertEqual(task["status"], "verified")
+            self.assertEqual(task["execution_readiness"], "COMPLETE")
+            self.assertFalse(task["agent_executable"])
+            self.assertEqual(task["completed_by_pr"], pr_number)
+            self.assertEqual(task["completed_by_sha"], merge_sha)
         bsp = tasks["M4-S4-BSP-ESP32S3"]
         self.assertEqual(bsp["status"], "verified")
         self.assertEqual(bsp["completed_by_pr"], 1411)
