@@ -16,9 +16,9 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 if __package__:
-    from .common import sha256_file as _sha256, valid_timestamp
+    from .common import sha256_file as _sha256, valid_manifest_timestamps, valid_timestamp
 else:
-    from common import sha256_file as _sha256, valid_timestamp
+    from common import sha256_file as _sha256, valid_manifest_timestamps, valid_timestamp
 
 RPO_CANDIDATE_SECONDS = 1200
 SCRATCH_RESTORE_CANDIDATE_SECONDS = 3600
@@ -119,13 +119,7 @@ def _safe_extract(archive_path: Path, destination: Path) -> None:
         raise RuntimeError("recovery archive could not be extracted safely") from exc
 
 def _valid_payload_manifest(manifest: Any, *, role: str, kind: str, now: float) -> bool:
-    if not isinstance(manifest, dict):
-        return False
-    created_at = manifest.get("created_at")
-    snapshot_created_at = manifest.get("snapshot_created_at")
-    if not valid_timestamp(created_at, upper_bound=now + 300):
-        return False
-    if not valid_timestamp(snapshot_created_at, upper_bound=float(created_at)):
+    if not valid_manifest_timestamps(manifest, now=now):
         return False
     return all((
         manifest.get("schema_version") == 1,
