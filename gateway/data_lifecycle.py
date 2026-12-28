@@ -289,6 +289,7 @@ def _load_recovery_ledger(path: str | Path) -> dict[str, Any]:
         if payload["schema_version"] == 2:
             if (
                 type(payload["database_schema_version"]) is not int
+                or payload["database_schema_version"] != SQLiteStore.SCHEMA_VERSION
                 or type(payload["created_at"]) not in (int, float)
                 or not math.isfinite(payload["created_at"])
                 or not isinstance(payload["event_replay_watermarks"], list)
@@ -412,6 +413,8 @@ def export_recovery_ledger_from_path(
             """, (exported_at,)).fetchall()
         ]
         database_schema_version = int(connection.execute("PRAGMA user_version").fetchone()[0])
+        if database_schema_version != SQLiteStore.SCHEMA_VERSION:
+            raise GatewayError("Gateway recovery ledger export requires the current schema version")
     except sqlite3.Error as exc:
         raise GatewayError("Gateway recovery ledger export failed") from exc
     finally:
@@ -465,6 +468,9 @@ def _reconcile_recovery_ledger_db(
         "event_replay_watermarks", "sensor_replay_watermarks"
     } <= tables:
         raise GatewayError("database does not contain the supported replay-watermark schema")
+    database_schema_version = int(connection.execute("PRAGMA user_version").fetchone()[0])
+    if database_schema_version != SQLiteStore.SCHEMA_VERSION:
+        raise GatewayError("recovery target database schema version is unsupported")
     connection.execute("PRAGMA foreign_keys=ON")
     connection.execute("BEGIN IMMEDIATE")
     if "export_ledger" in tables:
