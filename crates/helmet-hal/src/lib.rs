@@ -127,7 +127,8 @@ impl RawGasResistance {
 }
 
 /// Typed port implemented by physical environmental drivers and the simulator.
-/// REQ: SYS-02
+// REQ: SYS-02
+pub trait EnvironmentalPort {
     /// Current transport/device status for the environmental channels.
     fn status(&self) -> InputStatus;
     /// Read the next raw environmental observation.
