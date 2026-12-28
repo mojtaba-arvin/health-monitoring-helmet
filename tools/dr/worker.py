@@ -452,25 +452,21 @@ def run_worker(action: str, role: str, staging: Path, *, output: Path | None = N
             raise RuntimeError("worker output path is required")
         kind = "full" if action == "snapshot" else "ledger"
         return _create_payload(role, kind, output, staging)
-    if bundle is None:
-        raise RuntimeError("worker verification and restore require a full bundle")
+    if bundle is None or ledger is None:
+        raise RuntimeError("worker verification and restore require a full bundle and a newer independent recovery ledger")
     bundle_dir = staging / "bundle-extracted"
     _safe_extract(bundle, bundle_dir)
     bundle_manifest = _load_payload(bundle_dir, role=role, kind="full")
-    if ledger is not None:
-        ledger_dir = staging / "ledger-extracted"
-        _safe_extract(ledger, ledger_dir)
-        ledger_manifest = _load_payload(ledger_dir, role=role, kind="ledger")
-        ledger_created_at = float(ledger_manifest["snapshot_created_at"])
-        if ledger_created_at < float(bundle_manifest["snapshot_created_at"]):
-            raise RuntimeError("separate recovery ledger is older than the selected full snapshot")
-        ledger_source = "separate"
-    else:
-        ledger_dir = bundle_dir
-        ledger_created_at = _embedded_ledger_created_at(
-            bundle_dir, role, float(bundle_manifest["snapshot_created_at"])
-        )
-        ledger_source = "embedded"
+    embedded_ledger_created_at = _embedded_ledger_created_at(
+        bundle_dir, role, float(bundle_manifest["snapshot_created_at"])
+    )
+    ledger_dir = staging / "ledger-extracted"
+    _safe_extract(ledger, ledger_dir)
+    ledger_manifest = _load_payload(ledger_dir, role=role, kind="ledger")
+    ledger_created_at = float(ledger_manifest["snapshot_created_at"])
+    if ledger_created_at < float(bundle_manifest["snapshot_created_at"]):
+        raise RuntimeError("independent recovery ledger is older than the selected full snapshot")
+    ledger_source = "separate"
     if action == "verify":
         if role == "gateway":
             result = _verify_gateway_bundle(bundle_dir, ledger_dir, staging, restore_live=False)
@@ -479,6 +475,7 @@ def run_worker(action: str, role: str, staging: Path, *, output: Path | None = N
         result["snapshot_created_at"] = bundle_manifest["snapshot_created_at"]
         result["ledger_created_at"] = ledger_created_at
         result["ledger_source"] = ledger_source
+        result["embedded_ledger_created_at"] = embedded_ledger_created_at
         return result
     if action == "restore":
         if not confirm_service_stopped or os.getpid() != 1:
