@@ -1,16 +1,26 @@
-"""BME280-only deterministic raw environmental fixtures."""
+"""Deterministic raw-register environmental fixtures for BME280 and BME680."""
 
 from .model import (
     BME280_DATASHEET_REVISION,
     BME280_DRIVER_ID,
     BME280_DRIVER_VERSION,
     BME280_SOURCE_REVISION,
+    BME680_DATASHEET_REVISION,
+    BME680_DRIVER_ID,
+    BME680_DRIVER_VERSION,
+    BME680_SOURCE_REVISION,
     Bme280FixtureConfig,
     Bme280FixtureFrame,
-    SampleMetadata,
+    Bme680FixtureConfig,
+    Bme680FixtureFrame,
     EnvironmentalSample,
+    RawGasResistance,
+    SampleMetadata,
     pack_bme280_data_registers,
+    pack_bme680_field0,
     simulate_bme280_fixture,
+    simulate_bme680_fixture,
+    unpack_bme680_field0,
 )
 
 __all__ = [
@@ -18,10 +28,20 @@ __all__ = [
     "BME280_DRIVER_ID",
     "BME280_DRIVER_VERSION",
     "BME280_SOURCE_REVISION",
+    "BME680_DATASHEET_REVISION",
+    "BME680_DRIVER_ID",
+    "BME680_DRIVER_VERSION",
+    "BME680_SOURCE_REVISION",
     "Bme280FixtureConfig",
     "Bme280FixtureFrame",
-    "SampleMetadata",
+    "Bme680FixtureConfig",
+    "Bme680FixtureFrame",
     "EnvironmentalSample",
+    "RawGasResistance",
+    "SampleMetadata",
     "pack_bme280_data_registers",
+    "pack_bme680_field0",
     "simulate_bme280_fixture",
+    "simulate_bme680_fixture",
+    "unpack_bme680_field0",
 ]
