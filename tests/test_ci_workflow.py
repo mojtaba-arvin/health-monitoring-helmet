@@ -184,7 +184,19 @@ class CiWorkflowTests(unittest.TestCase):
 
     def test_authorized_merge_gate_serializes_per_source_head_and_filters_at_step_level(self):
         workflow = (WORKFLOWS / "authorized-merge-v2.yml").read_text(encoding="utf-8")
-        self.assertIn('workflows: ["ci-pr", "ci-docs", "Commit identity"]', workflow)
+        for required_workflow in (
+            "ci-pr",
+            "ci-docs",
+            "Commit identity",
+            "Branch name enforcement",
+            "supply-chain",
+            "container-image",
+            "ci-central-container",
+            "firmware-matrix",
+            "ci-responder-e2e",
+            "KiCad reference design validation",
+        ):
+            self.assertIn(f'- "{required_workflow}"', workflow)
         self.assertIn("types: [completed]", workflow)
         self.assertNotIn("concurrency:", workflow.split("jobs:", 1)[0])
         job = workflow.split("jobs:", 1)[1].split("steps:", 1)[0]
@@ -202,7 +214,13 @@ class CiWorkflowTests(unittest.TestCase):
 
     def test_authorized_merge_gate_rechecks_exact_head_base_and_idempotency(self):
         workflow = (WORKFLOWS / "authorized-merge-v2.yml").read_text(encoding="utf-8")
-        self.assertIn('PR_NUMBER="$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/pulls?per_page=100"', workflow)
+        self.assertIn('ELIGIBLE_PRS="$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/pulls?per_page=100"', workflow)
+        self.assertIn('if [[ -z "$ELIGIBLE_PRS" ]]; then', workflow)
+        self.assertIn('PR_NUMBER="$ELIGIBLE_PRS"', workflow)
+        self.assertIn('(.user.login == "mojtaba-arvin")', workflow)
+        self.assertIn('(.user.login == "dependabot[bot]" and', workflow)
+        self.assertIn('any(.labels[]?; .name == "dependencies")', workflow)
+        self.assertIn('any(.labels[]?; .name == "allow-automation-commits")', workflow)
         self.assertIn(".head.sha == $head", workflow)
         self.assertIn('.base.ref == "main"', workflow)
         self.assertIn("BASE_SHA=\"$(jq -r '.base.sha' <<< \"$PR_DATA\")\"", workflow)
