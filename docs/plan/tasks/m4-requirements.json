@@ -1779,7 +1779,8 @@
         "gateway/data_lifecycle.py",
         "central/store.py",
         "tools/dr/",
-        "tests/test_disaster_recovery.py"
+        "tests/test_disaster_recovery.py",
+        "central/Dockerfile"
       ],
       "depends_on": [
         "M4-ENTRY",
