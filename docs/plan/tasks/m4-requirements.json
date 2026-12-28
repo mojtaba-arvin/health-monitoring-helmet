@@ -1780,7 +1780,9 @@
         "central/store.py",
         "tools/dr/",
         "tests/test_disaster_recovery.py",
-        "central/Dockerfile"
+        "central/Dockerfile",
+        "docs/plan/maintainer-supplied-product-proposal-coverage-map.json",
+        "tests/test_container_volume.py"
       ],
       "depends_on": [
         "M4-CENTRAL-SERVICE",
