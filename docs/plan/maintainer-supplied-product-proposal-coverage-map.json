@@ -1229,6 +1229,7 @@
         "M4-DATA-LIFECYCLE",
         "M4-ENTRY",
         "M4-PULL-AND-RUN",
+        "M4-S11-OTEL",
         "M4-S11-RESILIENCE"
       ],
       "work_class": "CORE_IMPLEMENTATION",
