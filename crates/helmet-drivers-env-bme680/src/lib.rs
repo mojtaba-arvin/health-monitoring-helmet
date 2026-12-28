@@ -472,7 +472,6 @@ pub struct SpiAdapter<B, D> {
     bus: B,
     delay: D,
     chip_select: u16,
-    config: SpiConfig,
     bounds: OperationBounds,
 }
 
@@ -502,7 +501,6 @@ impl<B: SpiBus, D: DelayUs> SpiAdapter<B, D> {
             bus,
             delay,
             chip_select,
-            config,
             bounds,
         })
     }
@@ -652,12 +650,20 @@ impl<IO: RegisterIo, C: MonotonicClock> Bme680Driver<IO, C> {
 
     /// Probe, reset, load all factory calibration blocks, and configure raw acquisition.
     pub fn initialize(&mut self) -> Result<(), DriverFault> {
-        self.reset()?;
-        self.load_calibration()?;
-        self.configure()?;
-        self.status = InputStatus::Missing;
-        self.last_fault = None;
-        Ok(())
+        let result = (|| {
+            self.reset()?;
+            self.load_calibration()?;
+            self.configure()?;
+            Ok(())
+        })();
+        match result {
+            Ok(()) => {
+                self.status = InputStatus::Missing;
+                self.last_fault = None;
+                Ok(())
+            }
+            Err(fault) => Err(self.fail(fault)),
+        }
     }
 
     /// Attempt a full reset and reinitialization after a fault.
@@ -785,15 +791,17 @@ impl<IO: RegisterIo, C: MonotonicClock> Bme680Driver<IO, C> {
         self.write_byte(REG_CTRL_GAS_1, 0x10)?;
         self.write_byte(REG_CTRL_MEAS, self.config.ctrl_meas_forced())?;
 
+        // Read the complete field on every poll: reading FIELD0 status separately
+        // can consume the new-data indication before the payload is captured.
+        let mut field = [0u8; FIELD_LENGTH];
         let mut ready = false;
         for _ in 0..self.config.max_poll_attempts {
             self.io.delay_us(self.config.poll_interval_us);
-            let mut field_status = [0u8; 1];
             self.io
-                .read_registers(REG_FIELD0, &mut field_status)
+                .read_registers(REG_FIELD0, &mut field)
                 .map_err(map_bus_error)?;
-            if field_status[0] & NEW_DATA_MASK != 0
-                && field_status[0] & (MEASURING_MASK | GAS_MEASURING_MASK) == 0
+            if field[0] & NEW_DATA_MASK != 0
+                && field[0] & (MEASURING_MASK | GAS_MEASURING_MASK) == 0
             {
                 ready = true;
                 break;
@@ -802,11 +810,6 @@ impl<IO: RegisterIo, C: MonotonicClock> Bme680Driver<IO, C> {
         if !ready {
             return Err(DriverFault::ConversionTimeout);
         }
-
-        let mut field = [0u8; FIELD_LENGTH];
-        self.io
-            .read_registers(REG_FIELD0, &mut field)
-            .map_err(map_bus_error)?;
         if field[0] & NEW_DATA_MASK == 0 {
             return Err(DriverFault::NoNewData);
         }

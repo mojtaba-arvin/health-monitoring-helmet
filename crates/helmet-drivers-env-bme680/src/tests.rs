@@ -173,6 +173,7 @@ fn forced_conversion_timeout_is_bounded() {
     let mut io = FakeIo::new();
     io.auto_complete = false;
     let mut driver = initialized(io);
+    driver.io.delay_total = 0;
     assert_eq!(driver.read_sample(), Err(DriverFault::ConversionTimeout));
     let (io, _) = driver.into_parts();
     assert!(io.delay_total <= MAX_CONVERSION_TIMEOUT_US);
