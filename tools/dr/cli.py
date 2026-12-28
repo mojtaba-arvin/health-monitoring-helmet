@@ -17,6 +17,7 @@ from typing import Any
 DEFAULT_RPO_SECONDS = 1200
 DEFAULT_LEDGER_SECONDS = 120
 DEFAULT_RTO_SECONDS = 3600
+DEFAULT_DRILL_FRESHNESS_SECONDS = 26 * 3600
 
 
 def _utc_stamp() -> str:
@@ -342,11 +343,16 @@ def _prune(destination: Path, role: str, *, backup_days: int, ledger_days: int) 
     for manifest_path in destination.glob(role + "-full-*.tar.gz.age.manifest.json"):
         try:
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            filename = manifest.get("file")
             if (
-                manifest.get("file") != latest_full
+                isinstance(filename, str)
+                and Path(filename).name == filename
+                and filename.startswith(role + "-full-")
+                and filename.endswith(".tar.gz.age")
+                and filename != latest_full
                 and now - float(manifest["created_at"]) > backup_days * 86400
             ):
-                (destination / manifest["file"]).unlink(missing_ok=True)
+                (destination / filename).unlink(missing_ok=True)
                 manifest_path.unlink(missing_ok=True)
                 removed_full += 1
         except (OSError, ValueError, KeyError, TypeError):
@@ -354,11 +360,16 @@ def _prune(destination: Path, role: str, *, backup_days: int, ledger_days: int) 
     for manifest_path in destination.glob(role + "-ledger-*.tar.gz.age.manifest.json"):
         try:
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            filename = manifest.get("file")
             if (
-                manifest.get("file") != latest_ledger
+                isinstance(filename, str)
+                and Path(filename).name == filename
+                and filename.startswith(role + "-ledger-")
+                and filename.endswith(".tar.gz.age")
+                and filename != latest_ledger
                 and now - float(manifest["created_at"]) > ledger_days * 86400
             ):
-                (destination / manifest["file"]).unlink(missing_ok=True)
+                (destination / filename).unlink(missing_ok=True)
                 manifest_path.unlink(missing_ok=True)
                 removed_ledgers += 1
         except (OSError, ValueError, KeyError, TypeError):
@@ -569,8 +580,25 @@ def health(args: argparse.Namespace) -> dict[str, Any]:
     now = time.time()
     backup_age = max(0.0, now - float(backup_manifest["created_at"]))
     ledger_age = max(0.0, now - float(ledger_manifest["created_at"]))
+    drill_files = sorted(
+        destination.glob(config["role"] + "-restore-drill-*.json"),
+        key=lambda item: item.stat().st_mtime,
+        reverse=True,
+    )
+    drill = None
+    drill_age = float("inf")
+    if drill_files:
+        try:
+            drill = json.loads(drill_files[0].read_text(encoding="utf-8"))
+            drill_age = max(0.0, now - float(drill["created_at"]))
+        except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
+            drill = None
     status = "ok" if (
-        backup_age <= config["rpo_seconds"] and ledger_age <= config["ledger_seconds"]
+        backup_age <= config["rpo_seconds"]
+        and ledger_age <= config["ledger_seconds"]
+        and drill is not None
+        and drill.get("status") == "ok"
+        and drill_age <= DEFAULT_DRILL_FRESHNESS_SECONDS
     ) else "degraded"
     return {
         "status": status,
@@ -580,10 +608,12 @@ def health(args: argparse.Namespace) -> dict[str, Any]:
         "observed_ledger_age_seconds": round(ledger_age, 3),
         "ledger_candidate_seconds": config["ledger_seconds"],
         "rto_candidate_seconds": config["rto_seconds"],
+        "observed_restore_drill_age_seconds": round(drill_age, 3) if drill is not None else None,
+        "restore_drill_freshness_seconds": DEFAULT_DRILL_FRESHNESS_SECONDS,
+        "last_restore_drill_status": drill.get("status") if drill else None,
         "last_full_backup_created_at": backup_manifest["created_at"],
         "last_recovery_ledger_created_at": ledger_manifest["created_at"],
     }
-
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Encrypted off-host disaster-recovery scheduler")
