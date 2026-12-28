@@ -24,7 +24,7 @@ from central.incidents import IncidentManager, IncidentPrincipal
 from central.notification_outbox import FakeNotificationAdapter, NotificationOutbox
 from central.service import CentralService
 from central.store import CentralStore
-from api.trace_contexts import extract_trace_context
+from observability.tracing import extract_trace_context
 from gateway.delivery import BatchOutcome, DeliveryEngine
 from gateway.http import create_app as create_gateway_app
 from gateway.service import GatewayService, Principal
