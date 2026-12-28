@@ -13,7 +13,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from .common import sha256_file as _sha256, valid_timestamp
+if __package__:
+    from .common import sha256_file as _sha256, valid_timestamp
+else:
+    from common import sha256_file as _sha256, valid_timestamp
 
 DEFAULT_RPO_SECONDS = 1200
 DEFAULT_LEDGER_SECONDS = 120
