@@ -437,17 +437,19 @@
       "research": false,
       "parallel_group": "D",
       "issue": 1447,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Repair the branch-name enforcement resolver contract without changing the target's existing no-slug naming policy.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
-      "agent_executable": true,
-      "execution_readiness": "READY",
+      "agent_executable": false,
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implementation is on ci/issue-1447 with PR #1456 open; run exact-head T1/Docs, merge, then verify Branch name enforcement on main.",
+      "next_action": "Verified by PR #1456 merged at b807b26eae7cd9c7ec507e1b503d7454c090fe00; Main Guard run #52132633838 succeeded on that merge commit. The branch-name resolver contract and its fail-closed regression coverage are complete.",
       "external_prerequisites": [],
-      "parent_issue": 896
+      "parent_issue": 896,
+      "completed_by_pr": 1456,
+      "completed_by_sha": "b807b26eae7cd9c7ec507e1b503d7454c090fe00"
     }
   ]
 }

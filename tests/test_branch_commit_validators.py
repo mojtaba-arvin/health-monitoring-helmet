@@ -14,6 +14,30 @@ commit = load("commit_validator", "scripts/check_commit_message.py")
 class BranchNameTests(unittest.TestCase):
     def test_valid_branch(self):
         self.assertEqual([], branch.validate("feat/issue-741"))
+
+    def test_accepts_configured_dependabot_automation_branches(self):
+        for name in (
+            "dependabot/cargo/firmware/firmware-cargo-patch-minor-f6f34e6609",
+            "dependabot/docker/rust-1.100-bookworm",
+            "dependabot/pip/pyarrow-27.0.0",
+            "dependabot/github-actions/actions/checkout-7",
+        ):
+            with self.subTest(name=name):
+                self.assertEqual([], branch.validate(name))
+
+    def test_rejects_malformed_or_unconfigured_dependabot_branches(self):
+        for name in (
+            "dependabot/unknown/package-1.0.0",
+            "dependabot/cargo/",
+            "dependabot/cargo//package",
+            "dependabot/cargo/../package",
+            "dependabot/cargo/Package-1.0.0",
+            "dependabot/pip/package name",
+            "dependabot/pip/package/",
+            "dependabot",
+        ):
+            with self.subTest(name=name):
+                self.assertTrue(branch.validate(name))
     def test_accepts_allowlisted_legacy_branch(self):
         self.assertEqual(
             [], branch.validate("feat/issue-919-priority-preserving-transport-failover")
@@ -53,6 +77,119 @@ class CommitMessageTests(unittest.TestCase):
         self.assertTrue(commit.validate("chore: restore validators\n\nIssue: #741"))
     def test_rejects_missing_issue_trailer(self):
         self.assertTrue(commit.validate("chore(governance): restore validators"))
+    def test_accepts_exact_dependabot_commit_format_for_configured_updates(self):
+        samples = (
+            """chore(firmware-deps): bump embassy-time
+
+Bumps the firmware-cargo-patch-minor group in /firmware with 1 update.
+
+---
+updated-dependencies:
+- dependency-name: embassy-time
+  dependency-version: 0.5.2
+  dependency-type: direct:production
+  update-type: version-update:semver-patch
+  dependency-group: firmware-cargo-patch-minor
+...
+
+Signed-off-by: dependabot[bot] <support@github.com>""",
+            """chore(container-deps): bump rust from 1.99-bookworm to 1.100-bookworm
+
+Bumps rust from 1.99-bookworm to 1.100-bookworm.
+
+---
+updated-dependencies:
+- dependency-name: rust
+  dependency-version: 1.100-bookworm
+  dependency-type: direct:production
+...
+
+Signed-off-by: dependabot[bot] <support@github.com>""",
+            """chore(python-deps): bump pyarrow from 26.0.1 to 27.0.0
+
+Bumps pyarrow from 26.0.1 to 27.0.0.
+
+---
+updated-dependencies:
+- dependency-name: pyarrow
+  dependency-version: 27.0.0
+  dependency-type: direct:production
+  update-type: version-update:semver-major
+...
+
+Signed-off-by: dependabot[bot] <support@github.com>""",
+            """chore(actions): bump subosito/flutter-action
+
+Bumps the actions-patch-minor group with 1 update: [subosito/flutter-action](https://github.com/subosito/flutter-action).
+
+---
+updated-dependencies:
+- dependency-name: subosito/flutter-action
+  dependency-version: 2.24.0
+  dependency-type: direct:production
+  update-type: version-update:semver-minor
+  dependency-group: actions-patch-minor
+...
+
+Signed-off-by: dependabot[bot] <support@github.com>""",
+        )
+        for message in samples:
+            with self.subTest(subject=message.splitlines()[0]):
+                self.assertEqual(
+                    [],
+                    commit.validate_dependabot_commit(
+                        commit.DEPENDABOT_BOT_EMAIL,
+                        message,
+                    ),
+                )
+
+    def test_dependabot_exception_rejects_lookalike_authors_and_malformed_metadata(self):
+        valid = """chore(python-deps): bump pyarrow from 26.0.1 to 27.0.0
+
+---
+updated-dependencies:
+- dependency-name: pyarrow
+  dependency-version: 27.0.0
+  dependency-type: direct:production
+...
+
+Signed-off-by: dependabot[bot] <support@github.com>"""
+        self.assertTrue(
+            commit.validate_dependabot_commit("other-bot@example.com", valid)
+        )
+        self.assertTrue(
+            commit.validate_dependabot_commit(
+                commit.DEPENDABOT_BOT_EMAIL,
+                valid.replace("dependency-version: 27.0.0", "dependency-version: ../27.0.0"),
+            )
+        )
+        self.assertTrue(
+            commit.validate_dependabot_commit(
+                commit.DEPENDABOT_BOT_EMAIL,
+                valid.replace(
+                    "Signed-off-by: dependabot[bot] <support@github.com>",
+                    "Signed-off-by: other-bot <other@example.com>",
+                ),
+            )
+        )
+        self.assertTrue(
+            commit.validate_dependabot_commit(
+                commit.DEPENDABOT_BOT_EMAIL,
+                valid.replace("updated-dependencies:", "other-metadata:"),
+            )
+        )
+
+    def test_ordinary_commit_policy_still_requires_issue_trailer(self):
+        message = """chore(python-deps): bump pyarrow from 26.0.1 to 27.0.0
+
+---
+updated-dependencies:
+- dependency-name: pyarrow
+  dependency-version: 27.0.0
+...
+
+Signed-off-by: dependabot[bot] <support@github.com>"""
+        self.assertTrue(commit.validate(message))
     def test_rejects_malformed_trailer(self):
         self.assertTrue(commit.validate("chore(governance): restore validators\n\nIssue: 741"))
     def test_rejects_overlong_subject(self):
@@ -211,6 +348,44 @@ class CommitMessageTests(unittest.TestCase):
             )
         )
 
+    def test_gateway_merge_failure_reason_identifies_unavailable_main_ancestry(self):
+        base_sha = "a" * 40
+        main_sha = "c" * 40
+        second_parent = "b" * 40
+        ancestry = {
+            (base_sha, main_sha),
+            (main_sha, main_sha),
+        }
+        reason = commit.gateway_merge_failure_reason(
+            commit.GATEWAY_BOT_EMAIL,
+            ["d" * 40, second_parent],
+            base_sha,
+            main_sha=main_sha,
+            is_ancestor=lambda ancestor, descendant: (ancestor, descendant) in ancestry,
+        )
+        self.assertEqual(
+            "second parent is not an ancestor of the validated main snapshot",
+            reason,
+        )
+
+    def test_gateway_merge_failure_reason_accepts_historical_main_parents(self):
+        base_sha = "a" * 40
+        main_sha = "c" * 40
+        historical_parent = "b" * 40
+        ancestry = {
+            (base_sha, main_sha),
+            (historical_parent, main_sha),
+        }
+        self.assertIsNone(
+            commit.gateway_merge_failure_reason(
+                commit.GATEWAY_BOT_EMAIL,
+                ["d" * 40, historical_parent],
+                base_sha,
+                main_sha=main_sha,
+                is_ancestor=lambda ancestor, descendant: (ancestor, descendant) in ancestry,
+            )
+        )
+
     def test_ci_pr_wires_gateway_merge_exception_behind_metadata_gate(self):
         workflow = (ROOT / ".github" / "workflows" / "ci-pr.yml").read_text(encoding="utf-8")
         self.assertIn("--is-gateway-merge", workflow)
@@ -219,7 +394,11 @@ class CommitMessageTests(unittest.TestCase):
         self.assertIn("git show -s --format=%ae", workflow)
         self.assertIn('--parent-shas "$parent1,$parent2"', workflow)
         self.assertIn('--base-sha "$BASE_SHA"', workflow)
-        self.assertIn('--main-sha "$BASE_SHA"', workflow)
+        self.assertIn('--main-sha "$MAIN_SHA"', workflow)
+        self.assertIn('git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main', workflow)
+        self.assertIn('git merge-base --is-ancestor "$BASE_SHA" "$MAIN_SHA"', workflow)
+        self.assertIn('--allow-dependabot-commit', workflow)
+        self.assertIn('49699333+dependabot[bot]@users.noreply.github.com', workflow)
 
     def test_rejects_period(self):
         self.assertTrue(commit.validate("chore(governance): restore validators.\n\nIssue: #741"))
