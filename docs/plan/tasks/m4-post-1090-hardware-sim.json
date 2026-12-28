@@ -801,7 +801,9 @@
         "tests/test_environment_simulation.py",
         "tests/test_driver_catalog.py",
         "tests/test_driver_conformance.py",
-        "tests/test_hardware_compatibility_matrix.py"
+        "tests/test_hardware_compatibility_matrix.py",
+        "sim/environment/__init__.py",
+        "sim/environment/README.md"
       ],
       "depends_on": [
         "M4-ENTRY",
