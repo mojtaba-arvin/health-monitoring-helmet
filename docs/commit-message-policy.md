@@ -49,9 +49,6 @@ commit SHA, author, complete message, and exact changed-path set. The firmware
 lockfile and target-build checks still validate the resulting dependency state.
 Any other GitHub Actions commit, SHA, author, message, or changed path remains
 subject to the ordinary strict commit-message and identity gates.
-The workflow's Git message extraction may leave one terminal newline after
-removing Git's output separator; the validator removes exactly that one newline
-and rejects any additional trailing blank line.
 
 ## Narrow Gateway update-branch merge exception
 
