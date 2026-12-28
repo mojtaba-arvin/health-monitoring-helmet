@@ -1,10 +1,20 @@
 name: Authorized merge gate
 
 on:
-  # Run only after a required check workflow has completed. This workflow
-  # never occupies a runner while waiting for another workflow.
+  # Re-evaluate the exact PR head whenever any required workflow completes.
+  # The canonical script checks job-level evidence before requesting Auto Merge.
   workflow_run:
-    workflows: ["ci-pr", "ci-docs", "Commit identity"]
+    workflows:
+      - "ci-pr"
+      - "ci-docs"
+      - "Commit identity"
+      - "Branch name enforcement"
+      - "supply-chain"
+      - "container-image"
+      - "ci-central-container"
+      - "firmware-matrix"
+      - "ci-responder-e2e"
+      - "KiCad reference design validation"
     types: [completed]
 
 permissions:
@@ -16,13 +26,10 @@ permissions:
 
 jobs:
   merge:
-    # GitHub keeps one pending run per group. Key by exact source head so a newer
-    # unrelated PR cannot evict this evaluation from the queue.
+    # Serialize evaluations for one exact source head without evicting another PR.
     concurrency:
       group: helmet-authorized-merge-${{ github.event.workflow_run.head_sha }}
       cancel-in-progress: false
-    # Keep the job graph static for workflow_run events. Filter unsuccessful
-    # source runs in steps so GitHub can always materialize the job graph.
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -38,7 +45,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
-      - name: Resolve exact PR and evaluate completed CI
+      - name: Resolve exact maintainer or eligible Dependabot PR
         if: ${{ github.event.workflow_run.conclusion == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
@@ -47,53 +54,91 @@ jobs:
         run: |
           set -euo pipefail
 
-          PR_NUMBER="$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/pulls?per_page=100" | \
-            jq -r --arg repo "$GH_REPO" '[.[] |
-              select(.state == "open" and .draft == false and
-                .user.login == "mojtaba-arvin" and
-                .head.repo.full_name == $repo and .base.ref == "main")][0].number // empty')"
-          if [[ -z "$PR_NUMBER" ]]; then
-            echo "No eligible open maintainer PR targets main at this workflow head; nothing to merge."
+          ELIGIBLE_PRS="$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/pulls?per_page=100" | \
+            jq -r --arg repo "$GH_REPO" --arg head "$HEAD_SHA" '
+              [.[] |
+                select(.state == "open" and .draft == false and
+                  .head.sha == $head and .head.repo.full_name == $repo and
+                  .base.ref == "main" and
+                  ((.user.login == "mojtaba-arvin") or
+                   (.user.login == "dependabot[bot]" and
+                    (.head.ref | startswith("dependabot/")) and
+                    any(.labels[]?; .name == "dependencies") and
+                    any(.labels[]?; .name == "allow-automation-commits"))))] |
+              if length == 1 then .[0].number else empty end')"
+          if [[ -z "$ELIGIBLE_PRS" ]]; then
+            echo "No unique eligible maintainer or Dependabot PR targets main at this exact head; nothing to merge."
             exit 0
           fi
+          PR_NUMBER="$ELIGIBLE_PRS"
 
           PR_DATA="$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER")"
           jq -e --arg repo "$GH_REPO" --arg head "$HEAD_SHA" '
+            def has_label($label): any(.labels[]?; .name == $label);
             .state == "open" and .draft == false and
-            .user.login == "mojtaba-arvin" and
             .head.repo.full_name == $repo and .head.sha == $head and
-            .base.ref == "main"
+            .base.ref == "main" and
+            ((.user.login == "mojtaba-arvin") or
+             (.user.login == "dependabot[bot]" and
+              (.head.ref | startswith("dependabot/")) and
+              has_label("dependencies") and has_label("allow-automation-commits")))
           ' <<< "$PR_DATA" >/dev/null || {
             echo "PR admission or exact-head check changed; refusing to merge."
             exit 0
           }
           BASE_SHA="$(jq -r '.base.sha' <<< "$PR_DATA")"
+          AUTHOR="$(jq -r '.user.login' <<< "$PR_DATA")"
 
           FILES="$(gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/files" | jq -r '.[].filename')"
-          NEED_CODE=0
           NEED_DOCS=0
+          NEED_SUPPLY_CHAIN=0
+          NEED_CONTAINER_IMAGE=0
+          NEED_CENTRAL_CONTAINER=0
+          NEED_FIRMWARE_MATRIX=0
+          NEED_RESPONDER_E2E=0
+          NEED_KICAD=0
           while IFS= read -r file; do
             [[ -n "$file" ]] || continue
             case "$file" in
               docs/*|evidence/protocols/*) NEED_DOCS=1 ;;
               *.md)
                 case "$file" in
-                  firmware/*|hil/*|sim/*|contracts/*|proto/*|crates/*|tests/*|tools/*|.github/*) NEED_CODE=1 ;;
+                  firmware/*|hil/*|sim/*|contracts/*|proto/*|crates/*|tests/*|tools/*|.github/*) ;;
                   *) NEED_DOCS=1 ;;
                 esac
                 ;;
-              *) NEED_CODE=1 ;;
+            esac
+            case "$file" in
+              Cargo.toml|Cargo.lock|firmware/*|crates/*|requirements-trace.txt|pyproject.toml|Dockerfile|container/*|tools/*|security/*|tests/test_supply_chain_security.py|.github/dependabot.yml|.github/workflows/*|docs/security/release-signing.md) NEED_SUPPLY_CHAIN=1 ;;
+            esac
+            case "$file" in
+              Dockerfile|Cargo.toml|Cargo.lock|.dockerignore|compose.yaml|container/*|dashboard/*|gateway/*|tools/*|security/*|tests/test_supply_chain_security.py|schemas/*|crates/*|requirements-trace.txt|VERSION|pyproject.toml|CHANGELOG.md|.github/workflows/container-image.yml|.github/workflows/product-release.yml) NEED_CONTAINER_IMAGE=1 ;;
+            esac
+            case "$file" in
+              central/*|tools/central_container_smoke.sh|.github/workflows/ci-central-container.yml) NEED_CENTRAL_CONTAINER=1 ;;
+            esac
+            case "$file" in
+              Cargo.toml|Cargo.lock|firmware/*|crates/*|tools/firmware_matrix.py|tools/release_signing/*|tools/supply_chain/*|docs/security/release-signing.md|security/*|tests/test_supply_chain_security.py|tests/test_release_workflow_signing.py|tests/test_signed_release_plan.py|.github/workflows/firmware-matrix.yml) NEED_FIRMWARE_MATRIX=1 ;;
+            esac
+            case "$file" in
+              dashboard/responder/*|dashboard/server.py|dashboard/profile_simulation.*|dashboard/templates/profile_simulation.html|profiles/catalog.yaml|crates/helmet-py/*|crates/helmet-mock-adapters/*|Cargo.lock|dashboard/index.html|dashboard/i18n/*|central/app.py|central/incidents.py|central/notification_outbox.py|tests/e2e/*|tests/test_responder_app.py|.github/workflows/ci-responder-e2e.yml) NEED_RESPONDER_E2E=1 ;;
+            esac
+            case "$file" in
+              docs/hardware/reference-designs/*|.github/workflows/kicad-reference-designs.yml|tools/kicad_reference_designs.py|tests/test_kicad_reference_designs.py|tests/test_nrf52840_max86141_reference.py|tests/test_stm32h7_icm42686_reference.py|tests/fixtures/kicad/*|docs/plan/tasks/m4-post-1090-hardware-sim.json|profiles/catalog.yaml|docs/plan/plan.yaml) NEED_KICAD=1 ;;
             esac
           done <<< "$FILES"
+          if [[ "$AUTHOR" == "dependabot[bot]" ]]; then
+            NEED_SUPPLY_CHAIN=1
+          fi
 
           RUNS="$(gh api "repos/$GH_REPO/actions/runs?head_sha=$HEAD_SHA&per_page=100")"
           check_state() {
-            local workflow="$1"
+            local workflow_path="$1"
             local event="$2"
-            jq -r --arg name "$workflow" --arg event "$event" \
+            jq -r --arg path "$workflow_path" --arg event "$event" \
               --arg head "$HEAD_SHA" --arg pr "$PR_NUMBER" --arg base "$BASE_SHA" '
               ([.workflow_runs[]? |
-                select(.name == $name and .head_sha == $head and .event == $event and
+                select(.path == $path and .head_sha == $head and .event == $event and
                   any(.pull_requests[]?; .number == ($pr | tonumber) and .base.sha == $base))] |
                 sort_by(.created_at) | last) as $run |
               if $run == null then "missing"
@@ -102,22 +147,67 @@ jobs:
             ' <<< "$RUNS"
           }
 
-          for spec in "ci-pr:pull_request" "Commit identity:pull_request_target"; do
-            IFS=: read -r workflow event <<< "$spec"
-            state="$(check_state "$workflow" "$event")"
+          for spec in \
+            ".github/workflows/ci-pr.yml:pull_request" \
+            ".github/workflows/commit-identity.yml:pull_request_target" \
+            ".github/workflows/branch-name-enforcement.yml:pull_request"; do
+            IFS=: read -r workflow_path event <<< "$spec"
+            state="$(check_state "$workflow_path" "$event")"
             if [[ "$state" != "success" ]]; then
-              echo "Required exact-head workflow $workflow is $state; a later workflow completion will re-evaluate this PR."
+              echo "Required exact-head workflow $workflow_path is $state; a later workflow completion will re-evaluate this PR."
               exit 0
             fi
           done
 
           if [[ "$NEED_DOCS" -eq 1 ]]; then
-            state="$(check_state "ci-docs" "pull_request")"
+            state="$(check_state ".github/workflows/ci-docs.yml" "pull_request")"
             if [[ "$state" != "success" ]]; then
-              echo "Required exact-head workflow ci-docs is $state; a later workflow completion will re-evaluate this PR."
+              echo "Required exact-head Docs Check is $state; a later workflow completion will re-evaluate this PR."
+              exit 0
+            fi
+          fi
+          if [[ "$NEED_SUPPLY_CHAIN" -eq 1 ]]; then
+            state="$(check_state ".github/workflows/supply-chain.yml" "pull_request")"
+            if [[ "$state" != "success" ]]; then
+              echo "Required exact-head supply-chain scan is $state; a later workflow completion will re-evaluate this PR."
+              exit 0
+            fi
+          fi
+          if [[ "$NEED_CONTAINER_IMAGE" -eq 1 ]]; then
+            state="$(check_state ".github/workflows/container-image.yml" "pull_request")"
+            if [[ "$state" != "success" ]]; then
+              echo "Required exact-head container-image scan is $state; a later workflow completion will re-evaluate this PR."
+              exit 0
+            fi
+          fi
+          if [[ "$NEED_CENTRAL_CONTAINER" -eq 1 ]]; then
+            state="$(check_state ".github/workflows/ci-central-container.yml" "pull_request")"
+            if [[ "$state" != "success" ]]; then
+              echo "Required exact-head central-container smoke is $state; a later workflow completion will re-evaluate this PR."
+              exit 0
+            fi
+          fi
+          if [[ "$NEED_FIRMWARE_MATRIX" -eq 1 ]]; then
+            state="$(check_state ".github/workflows/firmware-matrix.yml" "pull_request")"
+            if [[ "$state" != "success" ]]; then
+              echo "Required exact-head firmware matrix is $state; a later workflow completion will re-evaluate this PR."
+              exit 0
+            fi
+          fi
+          if [[ "$NEED_RESPONDER_E2E" -eq 1 ]]; then
+            state="$(check_state ".github/workflows/ci-responder-e2e.yml" "pull_request")"
+            if [[ "$state" != "success" ]]; then
+              echo "Required exact-head responder E2E is $state; a later workflow completion will re-evaluate this PR."
+              exit 0
+            fi
+          fi
+          if [[ "$NEED_KICAD" -eq 1 ]]; then
+            state="$(check_state ".github/workflows/kicad-reference-designs.yml" "pull_request")"
+            if [[ "$state" != "success" ]]; then
+              echo "Required exact-head KiCad validation is $state; a later workflow completion will re-evaluate this PR."
               exit 0
             fi
           fi
 
-          echo "All required exact-head workflows succeeded; invoking the canonical fail-closed merge gate."
+          echo "All path-applicable exact-head workflows succeeded; invoking the canonical fail-closed merge gate."
           GITHUB_REPOSITORY="$GH_REPO" tools/merge.sh "$PR_NUMBER" "$HEAD_SHA" "$BASE_SHA"
