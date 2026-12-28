@@ -151,6 +151,9 @@ def main() -> int:
         ):
             parser.error("--is-gateway-merge requires --author-email, --parent-shas, and --base-sha; --main-sha is optional")
         parent_shas = [sha for sha in args.parent_shas.split(",") if sha]
+        if args.author_email != GATEWAY_BOT_EMAIL or len(parent_shas) != 2:
+            print("ERROR: commit is not an approved two-parent Gateway merge", file=sys.stderr)
+            return 1
         main_sha = args.main_sha or _current_main_sha()
         if main_sha is None:
             print("ERROR: unable to resolve current main SHA", file=sys.stderr)
