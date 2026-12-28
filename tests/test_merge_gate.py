@@ -50,8 +50,6 @@ class MergeGateScriptTests(unittest.TestCase):
         self.assertIn('merged PR head differs from the validated event head', self.script)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
     def test_merge_gate_leaves_head_ref_for_gateway_gh005_cleanup(self):
         self.assertIn('gh pr merge "$PR" --repo "$REPO" --auto --squash', self.script)
@@ -61,3 +59,34 @@ if __name__ == "__main__":
         capabilities = (ROOT / ".github" / "agent-capabilities.md").read_text(encoding="utf-8")
         self.assertIn("GH-005", capabilities)
         self.assertIn("Main Guard", capabilities)
+
+    def test_dependabot_admission_is_exact_and_narrow(self):
+        self.assertIn('dependabot[bot])', self.script)
+        self.assertIn('[[ "$HEAD_REF" == dependabot/* ]]', self.script)
+        self.assertIn('index("dependencies") != null', self.script)
+        self.assertIn('index("allow-automation-commits") != null', self.script)
+        self.assertIn('[[ "$HEAD_REPO" == "$REPO" ]] || fail', self.script)
+        self.assertIn('[[ "$(jq -r \'.base.ref // empty\' <<<"$PR_REST")" == "main" ]] || fail', self.script)
+        self.assertIn('PR author is not an admitted maintainer or Dependabot', self.script)
+
+    def test_dependabot_does_not_require_or_close_a_task_issue(self):
+        self.assertIn('if [[ "$IS_DEPENDABOT" -eq 1 ]]; then', self.script)
+        self.assertIn('[[ -z "$ISSUES" ]] || fail "Dependabot PRs must not close task Issues"', self.script)
+        self.assertIn('maintainer PR must close a task Issue', self.script)
+
+    def test_merge_gate_checks_path_applicable_security_and_container_workflows(self):
+        for required in (
+            'require_workflow "Branch name enforcement"',
+            'require_workflow "supply-chain"',
+            'require_workflow "container-image"',
+            'require_workflow "ci-central-container"',
+            'require_workflow "firmware-matrix"',
+            'require_workflow "ci-responder-e2e"',
+            'require_workflow "KiCad reference design validation"',
+        ):
+            self.assertIn(required, self.script)
+        self.assertIn('RUN_CONCLUSION" == "success"', self.script)
+        self.assertIn('.status == "completed" and .conclusion == "success"', self.script)
+
+if __name__ == "__main__":
+    unittest.main()
