@@ -72,6 +72,17 @@ For every task:
 8. Open/update a Draft PR early and link the Issue, requirements, hazards, ADRs, evidence, assumptions, and applicable external prerequisites. Mark it ready for review when the change set is coherent and exact-head validation should begin; do not merge until exact-head CI and all required gates pass.
 9. The owner authorized agent merges through `tools/merge.sh` after all gates pass. No owner-attestation or peer-review workflow is required. This does not waive CI, safety, data-rights, privacy, ethics, or scientific validation requirements.
 
+### Authorized Dependabot dependency updates
+
+The repository's authorized merge workflow has one narrow bot exception for verified dependency updates. It is not a general automation bypass.
+
+- Eligibility requires the exact GitHub author `dependabot[bot]`, a head ref beginning `dependabot/`, base `main`, and both `dependencies` and `allow-automation-commits` labels. The bot exception must not be inferred from a title, commit message, or a maintainer-applied label alone.
+- Dependabot PRs do not need an artificial task Issue and must not close or reference an unrelated task Issue. The existing maintainer path is unchanged: maintainer PRs still require an open linked task Issue.
+- Both paths require exact PR-number/head-SHA/base-SHA binding, approved commit identity, the repository branch-name policy, exact-head `ci-pr/t1`, and every path-applicable workflow. Dependabot additionally requires supply-chain evidence. Firmware, container/image, security, documentation, and other path-scoped checks remain mandatory whenever their paths apply.
+- Missing, skipped, pending, stale, cancelled, or failed required checks are not success. The gate fails closed; no check is bypassed because the PR is authored by a bot.
+- Native squash Auto Merge may be enabled only after all required checks pass for the same current head and base. Do not merge directly or enable Auto Merge while evidence is incomplete.
+- Gateway branch refreshes require the repository's `allow-automation-commits` authorization label and exact head-SHA precondition. A merged head ref that remains after main verification is retired through Gateway GH-005; do not delete refs directly.
+
 ## 6. Mandatory safety and privacy invariants
 
 - Missing, stale, saturated, corrupt, out-of-range, or low-quality sensor input is not a healthy reading.
