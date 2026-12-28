@@ -107,7 +107,8 @@ class FirmwareIntegrationDocsTests(unittest.TestCase):
         stm32 = profiles["stm32u585ci-compile-only"]
 
         self.assertEqual("UNVERIFIED", renode["physical_status"])
-        self.assertFalse(renode["maturity"]["target_build_verified"])
+        self.assertTrue(renode["maturity"]["target_build_verified"])
+        self.assertEqual(renode["evidence"]["target_build_verified"]["workflow_run_id"], 52172424044)
         self.assertFalse(renode["maturity"]["simulator_verified"])
         self.assertEqual("UNVERIFIED", stm32["physical_status"])
         self.assertTrue(stm32["maturity"]["target_build_verified"])
