@@ -276,7 +276,9 @@ jobs:
             parent_line="$(git rev-list --parents -n1 "$commit_sha")"
             read -r _ parent1 parent2 <<< "$parent_line"
             # The separate commit-identity gate verifies the approved bot login and PR authorization label.
-            if python3 scripts/check_commit_message.py --is-gateway-merge --author-email "$author_email" --parent-shas "$parent1,$parent2" --base-sha "$BASE_SHA" --main-sha "$MAIN_SHA"; then
+            if [[ "$author_email" == "49699333+dependabot[bot]@users.noreply.github.com" ]]; then
+              python3 scripts/check_commit_message.py --allow-dependabot-commit --author-email "$author_email" --message-file "$RUNNER_TEMP/commit-message"
+            elif python3 scripts/check_commit_message.py --is-gateway-merge --author-email "$author_email" --parent-shas "$parent1,$parent2" --base-sha "$BASE_SHA" --main-sha "$MAIN_SHA"; then
               python3 scripts/check_commit_message.py --message-file "$RUNNER_TEMP/commit-message" --allow-gateway-merge --expected-branch "$PR_HEAD_REF"
             else
               python3 scripts/check_commit_message.py --message-file "$RUNNER_TEMP/commit-message"
