@@ -214,9 +214,13 @@ def validate_lockfile_automation_commit(
     if author_email != LOCKFILE_AUTOMATION_BOT_EMAIL:
         errors.append("author email is not the exact allowlisted GitHub Actions bot identity")
     normalized = message.replace("\r\n", "\n")
-    if normalized.endswith("\n"):
-        errors.append("message must not end with an extra newline")
-    if normalized != LOCKFILE_AUTOMATION_MESSAGE:
+    # git show --format=%B emits the commit object's canonical terminal newline.
+    # Accept that one byte only for this exact SHA/author/path allowlist; reject
+    # any additional newline or any change to the message content.
+    if normalized not in {
+        LOCKFILE_AUTOMATION_MESSAGE,
+        LOCKFILE_AUTOMATION_MESSAGE + "\n",
+    }:
         errors.append("message does not exactly match the allowlisted firmware lockfile commit")
     if (
         len(changed_paths) != len(LOCKFILE_AUTOMATION_PATHS)
