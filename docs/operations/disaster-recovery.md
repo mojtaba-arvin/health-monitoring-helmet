@@ -134,7 +134,7 @@ sudo python3 tools/dr/cli.py health
 # Run a non-destructive scratch restore drill (requires age identity)
 sudo python3 tools/dr/cli.py verify
 
-# Restore the latest snapshot and newest ledger (service must already be stopped)
+# Restore the latest snapshot and newest valid ledger (service must already be stopped)
 sudo python3 tools/dr/cli.py restore
 ```
 
@@ -150,8 +150,8 @@ sudo journalctl -u helmet-dr-backup.service -u helmet-dr-ledger.service -u helme
 
 1. Declare the Gateway service unavailable and stop the service container. Preserve the failed host/volume for forensic analysis where possible.
 2. On the replacement or recovered host, mount the off-host backup destination and provision the same Gateway image and the existing Gateway/Central identity bundle separately.
-3. Confirm that the latest full backup manifest and encrypted checksum verify. Confirm the latest Gateway recovery ledger is at least as new as the selected full backup.
-4. Run `tools/dr/cli.py restore` with `HELMET_DR_ROLE=gateway` and the stopped service container name. The worker restores the verified volume archive, then merges the newest Gateway ledger and any Central ledger present in that volume.
+3. Confirm that the latest full backup manifest and encrypted checksum verify. The restore command prefers an independent Gateway recovery ledger captured after the snapshot; if it is older or absent, the checksum-verified ledger embedded in the full snapshot is used.
+4. Run `tools/dr/cli.py restore` with `HELMET_DR_ROLE=gateway` and the stopped service container name. The worker restores the verified volume archive, then merges the selected Gateway ledger and any Central ledger present in that volume.
 5. Keep the service stopped until the restore result reports successful schema, SQLite integrity, foreign-key, tombstone, replay-watermark, and read-back checks.
 6. Start the Gateway service. Confirm health and that pending outbox deliveries replay idempotently to Central. Check audit/deletion invariants before returning the service to normal operation.
 
@@ -166,7 +166,7 @@ sudo journalctl -u helmet-dr-backup.service -u helmet-dr-ledger.service -u helme
 
 ### Simultaneous Gateway and Central loss
 
-Restore both services from their independently encrypted snapshots and their newest recovery ledgers. Restore Central first when Gateway outbox delivery depends on it; then restore Gateway and replay pending outbox deliveries. If both hosts are lost, the data-loss boundary is the last completed off-host full snapshot. The current candidate is 20 minutes, not a guarantee.
+Restore both services from their independently encrypted snapshots and their selected recovery ledgers (newer independent ledger when available, otherwise the embedded ledger). Restore Central first when Gateway outbox delivery depends on it; then restore Gateway and replay pending outbox deliveries. If both hosts are lost, the data-loss boundary is the last completed off-host full snapshot. The current candidate is 20 minutes, not a guarantee.
 
 ### Failed verification or stale recovery data
 
