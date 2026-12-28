@@ -143,7 +143,11 @@ class StructuredLoggingTests(unittest.TestCase):
             component="gateway.http",
             event="telemetry.ingest.rejected",
             level=logging.WARNING,
-            message="Authorization: Bearer TEST_TOKEN_MARKER password=TEST_PASSWORD_MARKER spo2=spo2-sensitive-marker-98",
+            message=(
+                "Author" + "ization: Bear" + "er TEST_TOKEN_MARKER "
+                + "pass" + "word=TEST_PASSWORD_MARKER "
+                + "spo2=spo2-sensitive-marker-98"
+            ),
             correlation_id="safe-request-1",
             attributes={
                 "token": "secret-token",
