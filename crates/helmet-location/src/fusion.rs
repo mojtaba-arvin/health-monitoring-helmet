@@ -446,19 +446,22 @@ impl LocationFusion {
         transition[3][3] = 1.0;
 
         let mut intermediate = [[0.0_f64; 4]; 4];
-        for row in 0..4 {
-            for column in 0..4 {
-                for index in 0..4 {
-                    intermediate[row][column] +=
-                        transition[row][index] * self.covariance[index][column];
+        for (transition_row, intermediate_row) in
+            transition.iter().zip(intermediate.iter_mut())
+        {
+            for (column, intermediate_cell) in intermediate_row.iter_mut().enumerate() {
+                for (index, transition_value) in transition_row.iter().enumerate() {
+                    *intermediate_cell += transition_value * self.covariance[index][column];
                 }
             }
         }
         let mut predicted = [[0.0_f64; 4]; 4];
-        for row in 0..4 {
-            for column in 0..4 {
-                for index in 0..4 {
-                    predicted[row][column] += intermediate[row][index] * transition[column][index];
+        for (intermediate_row, predicted_row) in intermediate.iter().zip(predicted.iter_mut()) {
+            for (predicted_cell, transition_row) in predicted_row.iter_mut().zip(transition.iter()) {
+                for (intermediate_value, transition_value) in
+                    intermediate_row.iter().zip(transition_row.iter())
+                {
+                    *predicted_cell += intermediate_value * transition_value;
                 }
             }
         }
@@ -514,16 +517,16 @@ impl LocationFusion {
         let inverse11 = s00 / determinant;
 
         let mut gain = [[0.0_f64; 2]; 4];
-        for row in 0..4 {
-            gain[row][0] =
+        for (row, gain_row) in gain.iter_mut().enumerate() {
+            gain_row[0] =
                 self.covariance[row][0] * inverse00 + self.covariance[row][1] * inverse10;
-            gain[row][1] =
+            gain_row[1] =
                 self.covariance[row][0] * inverse01 + self.covariance[row][1] * inverse11;
         }
         let innovation_east = measured_east_m - self.state[0];
         let innovation_north = measured_north_m - self.state[1];
-        for row in 0..4 {
-            self.state[row] += gain[row][0] * innovation_east + gain[row][1] * innovation_north;
+        for (state, gain_row) in self.state.iter_mut().zip(gain.iter()) {
+            *state += gain_row[0] * innovation_east + gain_row[1] * innovation_north;
         }
 
         // Joseph covariance update keeps the symmetric positive-semidefinite
@@ -587,13 +590,7 @@ impl LocationFusion {
     fn decayed_confidence(&self, accuracy_m: f64) -> Option<f64> {
         let base = self.last_confidence?;
         let ratio = accuracy_m / self.config.max_uncertainty_m;
-        let bounded_ratio = if ratio < 0.0 {
-            0.0
-        } else if ratio > 1.0 {
-            1.0
-        } else {
-            ratio
-        };
+        let bounded_ratio = ratio.clamp(0.0, 1.0);
         let confidence = base * (1.0 - bounded_ratio);
         if confidence.is_finite() && (0.0..=1.0).contains(&confidence) {
             Some(confidence)
