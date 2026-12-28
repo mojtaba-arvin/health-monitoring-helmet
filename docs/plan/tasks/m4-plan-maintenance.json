@@ -467,7 +467,9 @@
         "docs/plan/tasks/m4-plan-maintenance.json",
         "tests/test_task_graph.py"
       ],
-      "depends_on": [],
+      "depends_on": [
+        "M0-MERGE"
+      ],
       "acceptance": [
         "Existing maintainer PR admission and linked-task-Issue requirements remain unchanged.",
         "Only the exact Dependabot author, dependabot/ head prefix, main base, dependencies label, and allow-automation-commits label admit a bot PR.",
