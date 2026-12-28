@@ -76,6 +76,25 @@ python3 tools/firmware_matrix.py verify --manifest dist/stm32u585ci-compile-only
 
 The GitHub Actions workflow is [firmware-matrix.yml](../../.github/workflows/firmware-matrix.yml). It runs on relevant PR/push paths and can be dispatched manually only when the supplied `source_sha` equals the selected workflow ref's exact SHA. It builds each declared profile, verifies the manifest, checks the firmware SBOM/license policy, and records supply-chain evidence. A queued workflow or generated plan is not a successful build.
 
+### Build each declared profile
+
+The matrix is the source of truth for buildable targets. Use the same exact source SHA for planning, building, and manifest verification; do not replace these commands with ad-hoc Cargo invocations that omit the profile's pinned toolchain or feature set.
+
+```sh
+for profile in \
+  esp32s3-devkitc1-v1_1-n8r8-compile-only \
+  nrf52840-dongle-compile-only \
+  nucleo-h753zi-mb1364-compile-only \
+  renode-nrf52840-dk-simulator \
+  rp2040-pico-compile-only \
+  stm32u585ci-compile-only \
+  stm32wl55jc-compile-only
+do
+  python3 tools/firmware_matrix.py build --repo-root . --profile-id "$profile" --source-sha "$SOURCE_SHA" --output-dir "dist/$profile"
+  python3 tools/firmware_matrix.py verify --manifest "dist/$profile/build-manifest.json"
+done
+```
+
 ## 6. Keep evidence levels separate
 
 The BSP contract defines distinct evidence levels:
