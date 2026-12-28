@@ -269,8 +269,8 @@ def validate(
         # git show --format=%B exposes the commit object's single canonical
         # terminal newline. Accept exactly that newline, but reject extra blank
         # lines and any change to the message content.
-        message_text = normalized[:-1] if normalized.endswith("\\n") else normalized
-        if message_text.endswith("\\n"):
+        message_text = normalized[:-1] if normalized.endswith("\n") else normalized
+        if message_text.endswith("\n"):
             return ["Gateway merge message must exactly match the approved main-into-PR-head format"]
         if message_text == expected:
             return []
