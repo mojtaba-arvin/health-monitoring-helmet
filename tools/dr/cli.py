@@ -637,6 +637,16 @@ def _run_recovery_worker(config: dict[str, Any], backup_archive: Path,
         shutil.rmtree(stage, ignore_errors=True)
 
 
+def _require_fresh_backup(
+    backup_manifest: dict[str, Any], backup_days: int, *, action: str
+) -> None:
+    if time.time() - float(backup_manifest["snapshot_created_at"]) > backup_days * 86400:
+        raise RuntimeError(
+            f"selected full backup is older than configured retention; refusing {action} because "
+            "expired deletion tombstones may no longer be present in the latest ledger"
+        )
+
+
 def verify(args: argparse.Namespace) -> dict[str, Any]:
     config = _config(args)
     destination: Path = config["destination"]
@@ -648,11 +658,7 @@ def verify(args: argparse.Namespace) -> dict[str, Any]:
         backup_days=config["backup_days"], ledger_seconds=config["ledger_seconds"],
         backup_file=args.backup_file,
     )
-    if time.time() - float(backup_manifest["snapshot_created_at"]) > config["backup_days"] * 86400:
-        raise RuntimeError(
-            "selected full backup is older than configured retention; refusing restore drill because "
-            "expired deletion tombstones may no longer be present in the latest ledger"
-        )
+    _require_fresh_backup(backup_manifest, config["backup_days"], action="restore drill")
     result, duration = _run_recovery_worker(config, backup_archive, ledger_archive, action="verify")
     scratch_candidate_met = duration <= config["scratch_restore_seconds"]
     report = {
@@ -688,11 +694,7 @@ def restore(args: argparse.Namespace) -> dict[str, Any]:
         backup_days=config["backup_days"], ledger_seconds=config["ledger_seconds"],
         backup_file=args.backup_file,
     )
-    if time.time() - float(backup_manifest["snapshot_created_at"]) > config["backup_days"] * 86400:
-        raise RuntimeError(
-            "selected full backup is older than configured retention; refusing restore because "
-            "expired deletion tombstones may no longer be present in the latest ledger"
-        )
+    _require_fresh_backup(backup_manifest, config["backup_days"], action="restore")
     result, duration = _run_recovery_worker(config, backup_archive, ledger_archive, action="restore")
     result["database_restore_pipeline_duration_seconds"] = round(duration, 3)
     result["service_started"] = False
