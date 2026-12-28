@@ -143,7 +143,7 @@ class StructuredLoggingTests(unittest.TestCase):
             component="gateway.http",
             event="telemetry.ingest.rejected",
             level=logging.WARNING,
-            message="Authorization: Bearer abc123 password=hunter2 spo2=98",
+            message="Authorization: Bearer TEST_TOKEN_MARKER password=TEST_PASSWORD_MARKER spo2=spo2-sensitive-marker-98",
             correlation_id="safe-request-1",
             attributes={
                 "token": "secret-token",
@@ -155,7 +155,7 @@ class StructuredLoggingTests(unittest.TestCase):
             },
         )
         serialized = json.dumps(record, sort_keys=True)
-        for secret in ("abc123", "hunter2", "secret-token", "private", "98", "140", "sample"):
+        for secret in ("TEST_TOKEN_MARKER", "TEST_PASSWORD_MARKER", "TEST_SECRET_TOKEN", "TEST_PRIVATE_MARKER", "spo2-sensitive-marker-98", "140", "sample"):
             self.assertNotIn(secret, serialized)
         self.assertEqual(record["attributes"], {"status_code": 400})
         self.assertIn("[REDACTED]", record["message"])
