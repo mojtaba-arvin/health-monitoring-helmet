@@ -469,7 +469,8 @@
       ],
       "depends_on": [
         "M0-MERGE",
-        "M0-PLAN"
+        "M0-PLAN",
+        "M1-APPROVAL"
       ],
       "acceptance": [
         "Existing maintainer PR admission and linked-task-Issue requirements remain unchanged.",
