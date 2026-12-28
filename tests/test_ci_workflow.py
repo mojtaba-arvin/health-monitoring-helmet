@@ -214,9 +214,12 @@ class CiWorkflowTests(unittest.TestCase):
 
     def test_authorized_merge_gate_rechecks_exact_head_base_and_idempotency(self):
         workflow = (WORKFLOWS / "authorized-merge-v2.yml").read_text(encoding="utf-8")
-        self.assertIn('ELIGIBLE_PRS="$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/pulls?per_page=100"', workflow)
-        self.assertIn('if [[ -z "$ELIGIBLE_PRS" ]]; then', workflow)
-        self.assertIn('PR_NUMBER="$ELIGIBLE_PRS"', workflow)
+        self.assertIn('OPEN_PRS="$(gh api --paginate "repos/$GH_REPO/pulls?state=open&per_page=100"', workflow)
+        self.assertIn('tools/eligible_pr.py --repo "$GH_REPO" --head "$HEAD_SHA"', workflow)
+        self.assertIn("unique)", workflow)
+        self.assertIn("no_match)", workflow)
+        self.assertIn("ambiguous)", workflow)
+        self.assertIn('PR_NUMBER="$(jq -r \'.pr_number\' <<< "$RESOLUTION")"', workflow)
         self.assertIn('(.user.login == "mojtaba-arvin")', workflow)
         self.assertIn('(.user.login == "dependabot[bot]" and', workflow)
         self.assertIn('any(.labels[]?; .name == "dependencies")', workflow)
@@ -229,7 +232,8 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn('".github/workflows/commit-identity.yml:pull_request_target"', workflow)
         self.assertIn('".github/workflows/branch-name-enforcement.yml:pull_request"', workflow)
         self.assertIn("later workflow completion will re-evaluate this PR", workflow)
-        self.assertIn("No unique eligible maintainer or Dependabot PR targets main at this exact head; nothing to merge.", workflow)
+        self.assertIn("No eligible open PR targets this exact head; nothing to merge.", workflow)
+        self.assertIn("Multiple eligible open PRs target this exact head; refusing to merge.", workflow)
         self.assertNotIn("sleep 10", workflow)
 
     def test_merge_gate_requires_code_ci_for_protected_markdown_paths(self):
