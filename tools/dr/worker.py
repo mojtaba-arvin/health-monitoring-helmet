@@ -18,7 +18,6 @@ from typing import Any
 
 RPO_CANDIDATE_SECONDS = 1200
 RTO_CANDIDATE_SECONDS = 3600
-MAX_BUNDLE_BYTES = 2 * 1024 * 1024 * 1024
 
 
 def _sha256(path: Path) -> str:
@@ -82,6 +81,7 @@ def _safe_extract(archive_path: Path, destination: Path) -> None:
             if not members or len(members) > 16:
                 raise RuntimeError("recovery archive has an invalid member count")
             total_size = 0
+            available_bytes = shutil.disk_usage(destination).free
             for member in members:
                 relative = PurePosixPath(member.name)
                 total_size += member.size
@@ -89,8 +89,8 @@ def _safe_extract(archive_path: Path, destination: Path) -> None:
                     not member.isfile()
                     or "\\" in member.name
                     or member.size < 0
-                    or total_size > MAX_BUNDLE_BYTES
-                    or member.size > MAX_BUNDLE_BYTES
+                    or total_size > max(0, available_bytes - 64 * 1024 * 1024)
+                    or total_size > max(0, available_bytes - 64 * 1024 * 1024)
                     or relative.is_absolute()
                     or any(part in {"", ".", ".."} for part in relative.parts)
                     or len(relative.parts) != 1
