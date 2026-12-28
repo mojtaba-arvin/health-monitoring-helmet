@@ -342,7 +342,8 @@ def _verify_gateway_bundle(bundle_dir: Path, ledger_dir: Path, staging: Path, *,
         target / "gateway.sqlite3",
         expected_version=SQLiteStore.SCHEMA_VERSION,
         required_tables={
-            "events", "device_cursors", "deletion_ledger",
+            "events", "device_cursors", "deletion_ledger", "delivery_outbox",
+            "sensor_device_cursors", "sensor_windows", "audit",
             "event_replay_watermarks", "sensor_replay_watermarks",
         },
     )
