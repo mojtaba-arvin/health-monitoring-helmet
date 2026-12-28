@@ -506,6 +506,21 @@ def ledger(args: argparse.Namespace) -> dict[str, Any]:
         shutil.rmtree(stage, ignore_errors=True)
 
 
+def _select_ledger(
+    destination: Path, role: str, backup_manifest: dict[str, Any]
+) -> tuple[Path | None, dict[str, Any] | None]:
+    pointer_path = destination / (role + "-recovery-ledger.latest.json")
+    if pointer_path.is_symlink():
+        raise RuntimeError("latest recovery-ledger pointer must not be a symlink")
+    if not pointer_path.exists():
+        return None, None
+    archive, manifest = _latest_ledger(destination, role)
+    if float(manifest["created_at"]) < float(backup_manifest["snapshot_created_at"]):
+        # The full bundle carries a separately hashed ledger exported after its DB snapshot.
+        return None, None
+    return archive, manifest
+
+
 def verify(args: argparse.Namespace) -> dict[str, Any]:
     config = _config(args)
     destination: Path = config["destination"]
@@ -513,10 +528,8 @@ def verify(args: argparse.Namespace) -> dict[str, Any]:
     if not config["identity"].is_file():
         raise RuntimeError("HELMET_DR_AGE_IDENTITY is required for scheduled restore verification")
     backup_archive, backup_manifest = _latest_full(destination, config["role"], args.backup_file)
-    ledger_archive, ledger_manifest = _latest_ledger(destination, config["role"])
-    if float(ledger_manifest["created_at"]) < float(backup_manifest["created_at"]):
-        raise RuntimeError("latest recovery ledger is older than the selected full backup")
-    if time.time() - float(backup_manifest["created_at"]) > config["backup_days"] * 86400:
+    ledger_archive, _ledger_manifest = _select_ledger(destination, config["role"], backup_manifest)
+    if time.time() - float(backup_manifest["snapshot_created_at"]) > config["backup_days"] * 86400:
         raise RuntimeError(
             "selected full backup is older than configured retention; refusing restore drill because "
             "expired deletion tombstones may no longer be present in the latest ledger"
@@ -525,14 +538,17 @@ def verify(args: argparse.Namespace) -> dict[str, Any]:
     started = time.monotonic()
     try:
         bundle = stage / "bundle.tar.gz"
-        ledger_bundle = stage / "ledger.tar.gz"
         _age_decrypt(backup_archive, bundle, config["identity"], config["age_bin"])
-        _age_decrypt(ledger_archive, ledger_bundle, config["identity"], config["age_bin"])
+        ledger_path = None
+        if ledger_archive is not None:
+            ledger_bundle = stage / "ledger.tar.gz"
+            _age_decrypt(ledger_archive, ledger_bundle, config["identity"], config["age_bin"])
+            ledger_path = "/run/helmet-dr/ledger.tar.gz"
         result = _run_worker(
             config["container"], config["role"], "verify", stage,
             read_only_volume=True, attach_volume=False,
             bundle="/run/helmet-dr/bundle.tar.gz",
-            ledger="/run/helmet-dr/ledger.tar.gz",
+            ledger=ledger_path,
         )
         duration = time.monotonic() - started
         scratch_candidate_met = duration <= config["scratch_restore_seconds"]
@@ -542,8 +558,9 @@ def verify(args: argparse.Namespace) -> dict[str, Any]:
             "status": "ok" if result.get("status") == "verified" and scratch_candidate_met else "degraded",
             "verification_status": result.get("status"),
             "created_at": time.time(),
-            "snapshot_created_at": backup_manifest["created_at"],
-            "ledger_created_at": ledger_manifest["created_at"],
+            "snapshot_created_at": result["snapshot_created_at"],
+            "ledger_created_at": result["ledger_created_at"],
+            "ledger_source": result["ledger_source"],
             "scratch_restore_duration_seconds": round(duration, 3),
             "scratch_restore_candidate_seconds": config["scratch_restore_seconds"],
             "scratch_restore_candidate_met": scratch_candidate_met,
@@ -568,10 +585,8 @@ def restore(args: argparse.Namespace) -> dict[str, Any]:
     if running:
         raise RuntimeError("restore refused: stop the service container before recovery")
     backup_archive, backup_manifest = _latest_full(destination, config["role"], args.backup_file)
-    ledger_archive, ledger_manifest = _latest_ledger(destination, config["role"])
-    if float(ledger_manifest["created_at"]) < float(backup_manifest["created_at"]):
-        raise RuntimeError("latest recovery ledger is older than the selected full backup")
-    if time.time() - float(backup_manifest["created_at"]) > config["backup_days"] * 86400:
+    ledger_archive, _ledger_manifest = _select_ledger(destination, config["role"], backup_manifest)
+    if time.time() - float(backup_manifest["snapshot_created_at"]) > config["backup_days"] * 86400:
         raise RuntimeError(
             "selected full backup is older than configured retention; refusing restore because "
             "expired deletion tombstones may no longer be present in the latest ledger"
@@ -580,24 +595,27 @@ def restore(args: argparse.Namespace) -> dict[str, Any]:
     started = time.monotonic()
     try:
         bundle = stage / "bundle.tar.gz"
-        ledger_bundle = stage / "ledger.tar.gz"
         _age_decrypt(backup_archive, bundle, config["identity"], config["age_bin"])
-        _age_decrypt(ledger_archive, ledger_bundle, config["identity"], config["age_bin"])
+        ledger_path = None
+        if ledger_archive is not None:
+            ledger_bundle = stage / "ledger.tar.gz"
+            _age_decrypt(ledger_archive, ledger_bundle, config["identity"], config["age_bin"])
+            ledger_path = "/run/helmet-dr/ledger.tar.gz"
         result = _run_worker(
             config["container"], config["role"], "restore", stage,
             read_only_volume=False,
             bundle="/run/helmet-dr/bundle.tar.gz",
-            ledger="/run/helmet-dr/ledger.tar.gz",
+            ledger=ledger_path,
             confirm_service_stopped=True,
         )
         result["scratch_restore_duration_seconds"] = round(time.monotonic() - started, 3)
         result["scratch_restore_candidate_seconds"] = config["scratch_restore_seconds"]
-        result["scratch_restore_candidate_met"] = result["scratch_restore_duration_seconds"] <= config["scratch_restore_seconds"]
+        result["scratch_restore_candidate_met"] = (
+            result["scratch_restore_duration_seconds"] <= config["scratch_restore_seconds"]
+        )
         if not result["scratch_restore_candidate_met"]:
             result["status"] = "degraded"
         result["service_started"] = False
-        result["snapshot_created_at"] = backup_manifest["created_at"]
-        result["ledger_created_at"] = ledger_manifest["created_at"]
         report_path = destination / (
             config["role"] + "-restore-result-" + _utc_stamp() + ".json"
         )
@@ -607,7 +625,6 @@ def restore(args: argparse.Namespace) -> dict[str, Any]:
     finally:
         shutil.rmtree(stage, ignore_errors=True)
 
-
 def health(args: argparse.Namespace) -> dict[str, Any]:
     config = _config(args)
     destination: Path = config["destination"]
@@ -615,7 +632,7 @@ def health(args: argparse.Namespace) -> dict[str, Any]:
     _, backup_manifest = _latest_full(destination, config["role"], None)
     _, ledger_manifest = _latest_ledger(destination, config["role"])
     now = time.time()
-    backup_age = max(0.0, now - float(backup_manifest["created_at"]))
+    backup_age = max(0.0, now - float(backup_manifest["snapshot_created_at"]))
     ledger_age = max(0.0, now - float(ledger_manifest["created_at"]))
     drill_files = sorted(
         (
@@ -658,7 +675,7 @@ def health(args: argparse.Namespace) -> dict[str, Any]:
         "observed_restore_drill_age_seconds": round(drill_age, 3) if drill is not None else None,
         "restore_drill_freshness_seconds": DEFAULT_DRILL_FRESHNESS_SECONDS,
         "last_restore_drill_status": drill.get("status") if drill else None,
-        "last_full_backup_created_at": backup_manifest["created_at"],
+        "last_full_backup_created_at": backup_manifest["snapshot_created_at"],
         "last_recovery_ledger_created_at": ledger_manifest["created_at"],
     }
 
