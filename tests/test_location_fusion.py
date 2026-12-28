@@ -6,13 +6,6 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 CARGO = shutil.which("cargo") or "cargo"
-RUST_TESTS = (
-    "test_fusion_replays_for_same_inputs_and_seed",
-    "test_gnss_imu_fusion_reports_combined_uncertainty",
-    "test_dead_reckoning_expires_when_configured_bound_is_reached",
-    "test_reacquisition_reanchors_without_discontinuous_false_precision",
-    "test_fusion_never_promotes_simulated_location_to_real",
-)
 
 
 class LocationFusionRustTests(unittest.TestCase):
@@ -28,14 +21,28 @@ class LocationFusionRustTests(unittest.TestCase):
         )
         cls.output = cls.result.stdout + "\n" + cls.result.stderr
 
-    def test_rust_location_fusion_suite_passes(self):
+    def assert_rust_test_passed(self, test_name):
         self.assertEqual(
             self.result.returncode,
             0,
             msg="helmet-location Rust tests failed:\n" + self.output[-12000:],
         )
-        for test_name in RUST_TESTS:
-            self.assertIn(test_name, self.output)
+        self.assertIn(test_name, self.output)
+
+    def test_fusion_replays_for_same_inputs_and_seed(self):
+        self.assert_rust_test_passed("test_fusion_replays_for_same_inputs_and_seed")
+
+    def test_gnss_imu_fusion_reports_combined_uncertainty(self):
+        self.assert_rust_test_passed("test_gnss_imu_fusion_reports_combined_uncertainty")
+
+    def test_dead_reckoning_expires_when_configured_bound_is_reached(self):
+        self.assert_rust_test_passed("test_dead_reckoning_expires_when_configured_bound_is_reached")
+
+    def test_reacquisition_reanchors_without_discontinuous_false_precision(self):
+        self.assert_rust_test_passed("test_reacquisition_reanchors_without_discontinuous_false_precision")
+
+    def test_fusion_never_promotes_simulated_location_to_real(self):
+        self.assert_rust_test_passed("test_fusion_never_promotes_simulated_location_to_real")
 
 
 if __name__ == "__main__":
