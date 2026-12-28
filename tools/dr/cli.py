@@ -515,7 +515,7 @@ def verify(args: argparse.Namespace) -> dict[str, Any]:
             "snapshot_created_at": backup_manifest["created_at"],
             "ledger_created_at": ledger_manifest["created_at"],
             "scratch_restore_duration_seconds": round(duration, 3),
-            "scratch_restore_candidate_seconds": config["rto_seconds"],
+            "scratch_restore_candidate_seconds": config["scratch_restore_seconds"],
             "scratch_restore_candidate_met": scratch_candidate_met,
             "verification": result,
         }
@@ -556,8 +556,8 @@ def restore(args: argparse.Namespace) -> dict[str, Any]:
             confirm_service_stopped=True,
         )
         result["scratch_restore_duration_seconds"] = round(time.monotonic() - started, 3)
-        result["scratch_restore_candidate_seconds"] = config["rto_seconds"]
-        result["scratch_restore_candidate_met"] = result["scratch_restore_duration_seconds"] <= config["rto_seconds"]
+        result["scratch_restore_candidate_seconds"] = config["scratch_restore_seconds"]
+        result["scratch_restore_candidate_met"] = result["scratch_restore_duration_seconds"] <= config["scratch_restore_seconds"]
         if not result["scratch_restore_candidate_met"]:
             result["status"] = "degraded"
         result["service_started"] = False
@@ -609,7 +609,7 @@ def health(args: argparse.Namespace) -> dict[str, Any]:
         "rpo_candidate_seconds": config["rpo_seconds"],
         "observed_ledger_age_seconds": round(ledger_age, 3),
         "ledger_candidate_seconds": config["ledger_seconds"],
-        "rto_candidate_seconds": config["rto_seconds"],
+        "scratch_restore_candidate_seconds": config["scratch_restore_seconds"],
         "observed_restore_drill_age_seconds": round(drill_age, 3) if drill is not None else None,
         "restore_drill_freshness_seconds": DEFAULT_DRILL_FRESHNESS_SECONDS,
         "last_restore_drill_status": drill.get("status") if drill else None,
