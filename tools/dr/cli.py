@@ -16,7 +16,7 @@ from typing import Any
 
 DEFAULT_RPO_SECONDS = 1200
 DEFAULT_LEDGER_SECONDS = 120
-DEFAULT_RTO_SECONDS = 3600
+DEFAULT_SCRATCH_RESTORE_SECONDS = 3600
 DEFAULT_DRILL_FRESHNESS_SECONDS = 26 * 3600
 
 
@@ -227,7 +227,7 @@ def _write_encrypted_manifest(
     created_at: float,
     retention_days: int,
     rpo_candidate_seconds: int,
-    rto_candidate_seconds: int,
+    scratch_restore_candidate_seconds: int,
 ) -> dict[str, Any]:
     manifest = {
         "schema_version": 1,
@@ -239,7 +239,7 @@ def _write_encrypted_manifest(
         "encrypted_size_bytes": archive.stat().st_size,
         "retention_days": retention_days,
         "rpo_candidate_seconds": rpo_candidate_seconds,
-        "rto_candidate_seconds": rto_candidate_seconds,
+        "scratch_restore_candidate_seconds": scratch_restore_candidate_seconds,
     }
     _write_json(_manifest_path(archive), manifest)
     return manifest
@@ -392,7 +392,7 @@ def _config(args: argparse.Namespace) -> dict[str, Any]:
         "ledger_days": args.ledger_retention_days,
         "rpo_seconds": args.rpo_candidate_seconds,
         "ledger_seconds": args.ledger_candidate_seconds,
-        "rto_seconds": args.rto_candidate_seconds,
+        "scratch_restore_seconds": args.scratch_restore_candidate_seconds,
     }
     if values["role"] not in {"gateway", "central"}:
         raise RuntimeError("HELMET_DR_ROLE must be gateway or central")
@@ -405,7 +405,7 @@ def _config(args: argparse.Namespace) -> dict[str, Any]:
         raise RuntimeError("DR retention periods must be positive")
     if values["ledger_days"] < 90:
         raise RuntimeError("recovery-ledger retention must be at least 90 days")
-    if values["rpo_seconds"] <= 0 or values["ledger_seconds"] <= 0 or values["rto_seconds"] <= 0:
+    if values["rpo_seconds"] <= 0 or values["ledger_seconds"] <= 0 or values["scratch_restore_seconds"] <= 0:
         raise RuntimeError("DR recovery objective candidates must be positive")
     if args.command in {"backup", "ledger"} and not values["recipient"]:
         raise RuntimeError("HELMET_DR_AGE_RECIPIENT is required for encrypted backup and ledger jobs")
@@ -432,7 +432,7 @@ def backup(args: argparse.Namespace) -> dict[str, Any]:
             created_at=float(result["created_at"]),
             retention_days=config["backup_days"],
             rpo_candidate_seconds=config["rpo_seconds"],
-            rto_candidate_seconds=config["rto_seconds"],
+            scratch_restore_candidate_seconds=config["rto_seconds"],
         )
         pruned = _prune(
             destination, config["role"],
@@ -514,9 +514,9 @@ def verify(args: argparse.Namespace) -> dict[str, Any]:
             "created_at": time.time(),
             "snapshot_created_at": backup_manifest["created_at"],
             "ledger_created_at": ledger_manifest["created_at"],
-            "restore_drill_duration_seconds": round(duration, 3),
-            "rto_candidate_seconds": config["rto_seconds"],
-            "rto_candidate_met_in_drill": rto_met,
+            "scratch_restore_duration_seconds": round(duration, 3),
+            "scratch_restore_candidate_seconds": config["rto_seconds"],
+            "scratch_restore_candidate_met": rto_met,
             "verification": result,
         }
         report_path = destination / (
@@ -555,10 +555,10 @@ def restore(args: argparse.Namespace) -> dict[str, Any]:
             ledger="/run/helmet-dr/ledger.tar.gz",
             confirm_service_stopped=True,
         )
-        result["restore_duration_seconds"] = round(time.monotonic() - started, 3)
-        result["rto_candidate_seconds"] = config["rto_seconds"]
-        result["rto_candidate_met"] = result["restore_duration_seconds"] <= config["rto_seconds"]
-        if not result["rto_candidate_met"]:
+        result["scratch_restore_duration_seconds"] = round(time.monotonic() - started, 3)
+        result["scratch_restore_candidate_seconds"] = config["rto_seconds"]
+        result["scratch_restore_candidate_met"] = result["restore_duration_seconds"] <= config["rto_seconds"]
+        if not result["scratch_restore_candidate_met"]:
             result["status"] = "degraded"
         result["service_started"] = False
         result["snapshot_created_at"] = backup_manifest["created_at"]
@@ -631,7 +631,7 @@ def main() -> int:
     parser.add_argument("--ledger-retention-days", type=int, default=int(os.environ.get("HELMET_DR_LEDGER_RETENTION_DAYS", "90")))
     parser.add_argument("--rpo-candidate-seconds", type=int, default=int(os.environ.get("HELMET_DR_RPO_CANDIDATE_SECONDS", str(DEFAULT_RPO_SECONDS))))
     parser.add_argument("--ledger-candidate-seconds", type=int, default=int(os.environ.get("HELMET_DR_LEDGER_CANDIDATE_SECONDS", str(DEFAULT_LEDGER_SECONDS))))
-    parser.add_argument("--rto-candidate-seconds", type=int, default=int(os.environ.get("HELMET_DR_RTO_CANDIDATE_SECONDS", str(DEFAULT_RTO_SECONDS))))
+    parser.add_argument("--scratch-restore-candidate-seconds", type=int, default=int(os.environ.get("HELMET_DR_SCRATCH_RESTORE_CANDIDATE_SECONDS", str(DEFAULT_SCRATCH_RESTORE_SECONDS))))
     parser.add_argument("--backup-file")
     args = parser.parse_args()
     actions = {
