@@ -91,6 +91,19 @@ def central_event(event_id: str, device_id: str = "bench-device-01") -> dict:
 
 
 class DisasterRecoveryTests(unittest.TestCase):
+    def test_cli_runs_as_direct_systemd_script(self):
+        repository_root = Path(__file__).resolve().parents[1]
+        cli = repository_root / "tools" / "dr" / "cli.py"
+        result = subprocess.run(
+            [sys.executable, str(cli), "--help"],
+            cwd=repository_root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("backup", result.stdout)
+
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
