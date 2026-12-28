@@ -31,6 +31,25 @@ The validator is a deterministic pre-creation gate. Run it before every commit-c
 
 This policy applies prospectively. Do not rewrite merged/public history or another contributor's commits. Legacy branch and commit history is audited and classified separately.
 
+## One-time firmware lockfile automation exception
+
+T1 accepts one historical GitHub Actions-generated lockfile commit only: SHA
+e04012fd74c7ae146150ce05f42f85d4caccb084, author email
+41898282+github-actions[bot]@users.noreply.github.com, exact subject
+chore(firmware): pin standalone BSP lockfiles, and exact final trailer Issue: #935.
+The commit must change exactly these four files and no others:
+- crates/helmet-bsp-esp32s3/Cargo.lock
+- crates/helmet-bsp-rp2040-pico/Cargo.lock
+- crates/helmet-bsp-stm32h753zi/Cargo.lock
+- crates/helmet-bsp-stm32wl55jc/Cargo.lock
+
+This commit is unsigned; the policy does not claim a verified signature or grant
+general trust to github-actions[bot]. The exception is pinned to the immutable
+commit SHA, author, complete message, and exact changed-path set. The firmware
+lockfile and target-build checks still validate the resulting dependency state.
+Any other GitHub Actions commit, SHA, author, message, or changed path remains
+subject to the ordinary strict commit-message and identity gates.
+
 ## Narrow Gateway update-branch merge exception
 
 The Gateway commit-message exception is a two-parent merge commit authored by
