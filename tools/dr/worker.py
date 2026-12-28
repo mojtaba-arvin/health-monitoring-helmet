@@ -420,6 +420,29 @@ def _verify_central_bundle(bundle_dir: Path, ledger_dir: Path, staging: Path, *,
     }
 
 
+def _embedded_ledger_created_at(bundle_dir: Path, role: str, snapshot_created_at: float) -> float:
+    names = ["gateway-recovery-ledger.json"] if role == "gateway" else ["central-recovery-state.json"]
+    if role == "gateway" and (bundle_dir / "central-recovery-state.json").is_file():
+        names.append("central-recovery-state.json")
+    timestamps = []
+    for name in names:
+        try:
+            envelope = json.loads((bundle_dir / name).read_text(encoding="ascii"))
+            created_at = float(envelope["payload"]["created_at"])
+        except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
+            raise RuntimeError("full snapshot is missing a valid embedded recovery ledger") from exc
+        if (
+            not math.isfinite(created_at)
+            or created_at < snapshot_created_at
+            or created_at > time.time() + 300
+        ):
+            raise RuntimeError("embedded recovery ledger is older than its full snapshot or future-dated")
+        timestamps.append(created_at)
+    if not timestamps:
+        raise RuntimeError("full snapshot contains no recovery ledger")
+    return min(timestamps)
+
+
 def run_worker(action: str, role: str, staging: Path, *, output: Path | None = None,
                bundle: Path | None = None, ledger: Path | None = None,
                confirm_service_stopped: bool = False) -> dict[str, Any]:
@@ -429,23 +452,33 @@ def run_worker(action: str, role: str, staging: Path, *, output: Path | None = N
             raise RuntimeError("worker output path is required")
         kind = "full" if action == "snapshot" else "ledger"
         return _create_payload(role, kind, output, staging)
-    if bundle is None or ledger is None:
-        raise RuntimeError("worker verification and restore require both bundle and latest ledger")
+    if bundle is None:
+        raise RuntimeError("worker verification and restore require a full bundle")
     bundle_dir = staging / "bundle-extracted"
-    ledger_dir = staging / "ledger-extracted"
     _safe_extract(bundle, bundle_dir)
-    _safe_extract(ledger, ledger_dir)
     bundle_manifest = _load_payload(bundle_dir, role=role, kind="full")
-    ledger_manifest = _load_payload(ledger_dir, role=role, kind="ledger")
-    if float(ledger_manifest["created_at"]) < float(bundle_manifest["created_at"]):
-        raise RuntimeError("latest recovery ledger is older than the selected full backup")
+    if ledger is not None:
+        ledger_dir = staging / "ledger-extracted"
+        _safe_extract(ledger, ledger_dir)
+        ledger_manifest = _load_payload(ledger_dir, role=role, kind="ledger")
+        ledger_created_at = float(ledger_manifest["created_at"])
+        if ledger_created_at < float(bundle_manifest["snapshot_created_at"]):
+            raise RuntimeError("separate recovery ledger is older than the selected full snapshot")
+        ledger_source = "separate"
+    else:
+        ledger_dir = bundle_dir
+        ledger_created_at = _embedded_ledger_created_at(
+            bundle_dir, role, float(bundle_manifest["snapshot_created_at"])
+        )
+        ledger_source = "embedded"
     if action == "verify":
         if role == "gateway":
             result = _verify_gateway_bundle(bundle_dir, ledger_dir, staging, restore_live=False)
         else:
             result = _verify_central_bundle(bundle_dir, ledger_dir, staging, restore_live=False)
-        result["snapshot_created_at"] = bundle_manifest["created_at"]
-        result["ledger_created_at"] = ledger_manifest["created_at"]
+        result["snapshot_created_at"] = bundle_manifest["snapshot_created_at"]
+        result["ledger_created_at"] = ledger_created_at
+        result["ledger_source"] = ledger_source
         return result
     if action == "restore":
         if not confirm_service_stopped or os.getpid() != 1:
@@ -455,9 +488,11 @@ def run_worker(action: str, role: str, staging: Path, *, output: Path | None = N
         else:
             result = _verify_central_bundle(bundle_dir, ledger_dir, staging, restore_live=True)
         result["service_started"] = False
+        result["snapshot_created_at"] = bundle_manifest["snapshot_created_at"]
+        result["ledger_created_at"] = ledger_created_at
+        result["ledger_source"] = ledger_source
         return result
     raise RuntimeError("unsupported worker action")
-
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="In-container disaster-recovery worker")
