@@ -13,7 +13,7 @@ Before adding code, identify what the proposed target actually represents:
 - Target triple, pinned Rust toolchain, vendor HAL version/features, and license.
 - Declared platform capabilities, board routing, clocks, rails, and device roles, with unknowns explicitly marked `UNVERIFIED` or `UNSET`.
 
-A chip compile target is not a carrier board. If no carrier board has been selected, keep `board.selected=false`, `board.identity=null`, `devices=[]`, and `physical_status=UNVERIFIED`. Do not invent pins, rails, clocks, installed sensors, calibration, or RF capabilities.
+A chip compile target is not a carrier board. If no carrier board has been selected, keep `board.selected=false`, `board.identity=null`, `devices=[]`, and `physical_status=UNVERIFIED`. Do not invent pins, rails, clocks, installed sensors, calibration, or RF capabilities. A successful compile-only matrix job does not establish runtime execution on the target or in an emulator.
 
 ## 2. Add a vendor-isolated BSP crate
 
