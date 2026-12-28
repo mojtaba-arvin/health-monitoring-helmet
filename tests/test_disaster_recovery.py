@@ -493,6 +493,7 @@ class DisasterRecoveryTests(unittest.TestCase):
             "args = sys.argv[1:]\n"
             "output = pathlib.Path(args[args.index('-o') + 1])\n"
             "source = pathlib.Path(args[-1])\n"
+            "if '-r' in args and args[args.index('-r') + 1] != 'age1syntheticrecipient': raise SystemExit(4)\n"
             "if '-d' in args:\n"
             "    payload = source.read_bytes()\n"
             "    prefix = b'AGE-TEST:'\n"
@@ -522,8 +523,6 @@ class DisasterRecoveryTests(unittest.TestCase):
         self.assertEqual(loaded["encrypted_sha256"], manifest["encrypted_sha256"])
         self.assertEqual(loaded["encrypted_size_bytes"], archive.stat().st_size)
 
-        decrypted = self.root / "decrypted.tar.gz"
-        dr_cli._age_decrypt(archive, decrypted, self.root / "identity", str(fake_age)) if False else None
         archive.write_bytes(b"tampered-artifact")
         with self.assertRaisesRegex(RuntimeError, "checksum|size"):
             dr_cli._load_encrypted_manifest(
