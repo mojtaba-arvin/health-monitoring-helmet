@@ -523,6 +523,14 @@ class DisasterRecoveryTests(unittest.TestCase):
         self.assertEqual(loaded["encrypted_sha256"], manifest["encrypted_sha256"])
         self.assertEqual(loaded["encrypted_size_bytes"], archive.stat().st_size)
 
+        identity = self.root / "dr.agekey"
+        identity.write_text("AGE-SECRET-KEY-TEST", encoding="ascii")
+        identity.chmod(0o600)
+        decrypted = self.root / "decrypted.tar.gz"
+        with patch.object(dr_cli.os, "chown"):
+            dr_cli._age_decrypt(archive, decrypted, identity, str(fake_age))
+        self.assertEqual(decrypted.read_bytes(), source.read_bytes())
+
         archive.write_bytes(b"tampered-artifact")
         with self.assertRaisesRegex(RuntimeError, "checksum|size"):
             dr_cli._load_encrypted_manifest(
