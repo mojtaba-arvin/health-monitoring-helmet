@@ -112,6 +112,39 @@ class GatewayMergeCommitPolicyTests(unittest.TestCase):
                 expected_branch="ci/issue-936",
             )
         )
+        # The two replacement PRs retain valid historical Gateway merges from
+        # their superseded source branches; each legacy ref is bound to one exact
+        # current PR branch and cannot be reused across migrations.
+        self.assertEqual(
+            [],
+            validate(
+                "Merge branch 'main' into ci/issue-935",
+                allow_gateway_merge=True,
+                expected_branch="ci/issue-1526",
+            ),
+        )
+        self.assertEqual(
+            [],
+            validate(
+                "Merge branch 'main' into feat/issue-1013",
+                allow_gateway_merge=True,
+                expected_branch="feat/issue-1528",
+            ),
+        )
+        self.assertTrue(
+            validate(
+                "Merge branch 'main' into feat/issue-1013",
+                allow_gateway_merge=True,
+                expected_branch="ci/issue-1526",
+            )
+        )
+        self.assertTrue(
+            validate(
+                "Merge branch 'main' into ci/issue-999",
+                allow_gateway_merge=True,
+                expected_branch="ci/issue-1526",
+            )
+        )
         self.assertEqual(
             [],
             validate("feat(observability): add metrics\n\nIssue: #1013"),
