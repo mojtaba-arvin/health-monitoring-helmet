@@ -13,12 +13,20 @@ from sim.environment import (
     BME280_DRIVER_ID,
     BME280_DRIVER_VERSION,
     BME280_SOURCE_REVISION,
+    BME680_DRIVER_ID,
+    BME680_DRIVER_VERSION,
+    BME680_SOURCE_REVISION,
     Bme280FixtureConfig,
     Bme280FixtureFrame,
+    Bme680FixtureConfig,
+    Bme680FixtureFrame,
+    RawGasResistance,
     SampleMetadata,
     EnvironmentalSample,
     pack_bme280_data_registers,
+    pack_bme680_field0,
     simulate_bme280_fixture,
+    simulate_bme680_fixture,
 )
 from sim.model import SimulationConfig, simulate
 
@@ -40,7 +48,7 @@ _DEVICE_EVENTS = {
 _PROFILE_EVENTS = {"power_loss", "power_restore"}
 # The profile schema exposes environmental channels as temperature/pressure
 # roles; both map explicitly to the driver's environmental capability.
-_BME280_ROLES = {"temperature", "pressure"}
+_ENVIRONMENTAL_ROLES = {"temperature", "pressure"}
 
 
 @dataclass(frozen=True)
@@ -101,7 +109,7 @@ class VirtualObservation:
     status: str
     raw_counts: tuple[int, ...] | None
     configuration_id: int
-    environmental_fixture: Bme280FixtureFrame | None = None
+    environmental_fixture: Bme280FixtureFrame | Bme680FixtureFrame | None = None
 
 
 @dataclass(frozen=True)
@@ -110,6 +118,28 @@ class VirtualHardwareFrame:
     sequence: int
     power_available: bool
     observations: tuple[VirtualObservation, ...]
+
+
+def _is_bme280_device(device: VirtualDevice) -> bool:
+    return (
+        device.role in _ENVIRONMENTAL_ROLES
+        and device.driver_id == BME280_DRIVER_ID
+        and device.driver_version == BME280_DRIVER_VERSION
+        and device.driver_source_revision == BME280_SOURCE_REVISION
+        and device.vendor.lower() == "bosch"
+        and device.model.upper() == "BME280"
+    )
+
+
+def _is_bme680_device(device: VirtualDevice) -> bool:
+    return (
+        device.role in _ENVIRONMENTAL_ROLES
+        and device.driver_id == BME680_DRIVER_ID
+        and device.driver_version == BME680_DRIVER_VERSION
+        and device.driver_source_revision == BME680_SOURCE_REVISION
+        and device.vendor.lower() == "bosch"
+        and device.model.upper() == "BME680"
+    )
 
 
 def build_virtual_hardware(profile: Mapping[str, Any]) -> VirtualHardware:
@@ -198,10 +228,10 @@ def build_virtual_hardware(profile: Mapping[str, Any]) -> VirtualHardware:
             if bus_id is not None:
                 if not isinstance(bus_id, str) or bus_id not in bus_ids:
                     raise ValueError(f"device {device_id} references an undeclared bus")
-                if role in _BME280_ROLES and driver_id == BME280_DRIVER_ID:
+                if role in _ENVIRONMENTAL_ROLES and driver_id in {BME280_DRIVER_ID, BME680_DRIVER_ID}:
                     interface_kind = interface.get("kind")
                     if interface_kind not in {"i2c", "spi"} or bus_kinds[bus_id] != interface_kind:
-                        raise ValueError("BME280 interface kind must match an explicit I2C or SPI bus")
+                        raise ValueError("environmental driver interface kind must match an explicit I2C or SPI bus")
                 if bus_id not in assigned_buses:
                     assigned_buses.append(bus_id)
         if any(not isinstance(value, str) or not value for value in capabilities):
@@ -223,7 +253,7 @@ def build_virtual_hardware(profile: Mapping[str, Any]) -> VirtualHardware:
 
 
 def _with_environmental_status(
-    fixture: Bme280FixtureFrame,
+    fixture: Bme280FixtureFrame | Bme680FixtureFrame,
     *,
     timestamp_us: int,
     status: str,
@@ -255,8 +285,9 @@ def simulate_virtual_hardware(
     clock_drift_ppm: int = 0,
     events: tuple[VirtualDeviceEvent, ...] = (),
     environmental_fixture: Bme280FixtureConfig | None = None,
+    bme680_fixture: Bme680FixtureConfig | None = None,
 ) -> tuple[VirtualHardwareFrame, ...]:
-    """Generate typed PPG/IMU traces and explicit BME280 environmental fixtures."""
+    """Generate typed PPG/IMU traces and source-pinned BME280/BME680 fixtures."""
     if not isinstance(hardware, VirtualHardware):
         raise ValueError("hardware must be VirtualHardware")
     base_config = SimulationConfig(
@@ -268,8 +299,11 @@ def simulate_virtual_hardware(
     if type(clock_drift_ppm) is not int or not -100_000 <= clock_drift_ppm <= 100_000:
         raise ValueError("clock_drift_ppm must be an integer between -100000 and 100000")
     environmental_fixture = environmental_fixture or Bme280FixtureConfig()
+    bme680_fixture = bme680_fixture or Bme680FixtureConfig()
     if not isinstance(environmental_fixture, Bme280FixtureConfig):
         raise ValueError("environmental_fixture must be Bme280FixtureConfig")
+    if not isinstance(bme680_fixture, Bme680FixtureConfig):
+        raise ValueError("bme680_fixture must be Bme680FixtureConfig")
 
     known_ids = {device.device_id for device in hardware.devices}
     devices_by_id = {device.device_id: device for device in hardware.devices}
@@ -277,19 +311,12 @@ def simulate_virtual_hardware(
     for device in hardware.devices:
         if device.role in {"ppg", "imu"}:
             continue
-        if (
-            device.role in _BME280_ROLES
-            and device.driver_id == BME280_DRIVER_ID
-            and device.driver_version == BME280_DRIVER_VERSION
-            and device.driver_source_revision == BME280_SOURCE_REVISION
-            and device.vendor.lower() == "bosch"
-            and device.model.upper() == "BME280"
-        ):
+        if _is_bme280_device(device) or _is_bme680_device(device):
             if not device.bus_ids or any(
                 buses_by_id[bus_id].kind not in {"i2c", "spi"}
                 for bus_id in device.bus_ids
             ):
-                raise ValueError("BME280 virtual devices require an explicit I2C or SPI bus")
+                raise ValueError("BME280/BME680 virtual devices require an explicit I2C or SPI bus")
             continue
         raise ValueError(
             f"unsupported virtual-device role/driver combination: "
@@ -307,15 +334,10 @@ def simulate_virtual_hardware(
             raise ValueError(f"event references unknown device: {event.device_id}")
         if event.kind in _ENVIRONMENTAL_EVENTS:
             target = devices_by_id[event.device_id]
-            if (
-                target.role not in _BME280_ROLES
-                or target.driver_id != BME280_DRIVER_ID
-                or target.driver_version != BME280_DRIVER_VERSION
-                or target.driver_source_revision != BME280_SOURCE_REVISION
-                or target.vendor.lower() != "bosch"
-                or target.model.upper() != "BME280"
-            ):
-                raise ValueError(f"{event.kind} is supported only for a BME280 environmental device")
+            if not (_is_bme280_device(target) or _is_bme680_device(target)):
+                raise ValueError(
+                    f"{event.kind} is supported only for a source-pinned BME280/BME680 device"
+                )
         key = (event.kind, event.sequence, event.device_id)
         if key in seen_events:
             raise ValueError(f"duplicate virtual-device event: {key}")
@@ -327,7 +349,7 @@ def simulate_virtual_hardware(
             seen_device_sequence.add(device_key)
 
     traces: dict[str, tuple[Any, ...]] = {}
-    environmental_traces: dict[str, tuple[Bme280FixtureFrame, ...]] = {}
+    environmental_traces: dict[str, tuple[Bme280FixtureFrame | Bme680FixtureFrame, ...]] = {}
     for device in hardware.devices:
         device_seed = (
             base_config.seed + zlib.crc32(device.device_id.encode("utf-8"))
@@ -339,7 +361,7 @@ def simulate_virtual_hardware(
                 timestamp_step_us=timestamp_step_us,
                 configuration_id=configuration_id,
             ))
-        else:
+        elif _is_bme280_device(device):
             environmental_traces[device.device_id] = simulate_bme280_fixture(
                 seed=device_seed,
                 frame_count=frame_count,
@@ -347,6 +369,15 @@ def simulate_virtual_hardware(
                 configuration_id=configuration_id,
                 clock_drift_ppm=clock_drift_ppm,
                 fixture=environmental_fixture,
+            )
+        else:
+            environmental_traces[device.device_id] = simulate_bme680_fixture(
+                seed=device_seed,
+                frame_count=frame_count,
+                timestamp_step_us=timestamp_step_us,
+                configuration_id=configuration_id,
+                clock_drift_ppm=clock_drift_ppm,
+                fixture=bme680_fixture,
             )
 
     events_by_sequence: dict[int, list[VirtualDeviceEvent]] = {}
@@ -379,7 +410,7 @@ def simulate_virtual_hardware(
         for device in hardware.devices:
             status = "valid"
             counts: tuple[int, ...] | None = None
-            environmental: Bme280FixtureFrame | None = None
+            environmental: Bme280FixtureFrame | Bme680FixtureFrame | None = None
             if device.role in {"ppg", "imu"}:
                 raw = traces[device.device_id][sequence]
                 sample = raw.optical if device.role == "ppg" else raw.imu
@@ -396,20 +427,36 @@ def simulate_virtual_hardware(
                     status = "stale"
                 elif fault == "saturated":
                     status = "saturated"
-                    sample = replace(
-                        sample,
-                        raw_temperature=0x000F_FFFF,
-                        raw_pressure=0x000F_FFFF,
-                        raw_humidity=0xFFFF,
-                    )
+                    if isinstance(environmental, Bme680FixtureFrame):
+                        gas = RawGasResistance(1023, 15, True, True)
+                        sample = replace(
+                            sample,
+                            raw_temperature=0x000F_FFFF,
+                            raw_pressure=0x000F_FFFF,
+                            raw_humidity=0xFFFF,
+                            raw_gas_resistance=gas,
+                        )
+                        raw_registers = pack_bme680_field0(
+                            0x000F_FFFF, 0x000F_FFFF, 0xFFFF,
+                            gas.adc, gas.range, gas.gas_valid, gas.heater_stable,
+                        )
+                    else:
+                        sample = replace(
+                            sample,
+                            raw_temperature=0x000F_FFFF,
+                            raw_pressure=0x000F_FFFF,
+                            raw_humidity=0xFFFF,
+                            raw_gas_resistance=None,
+                        )
+                        raw_registers = pack_bme280_data_registers(
+                            0x000F_FFFF, 0x000F_FFFF, 0xFFFF
+                        )
                     environmental = _with_environmental_status(
                         environmental,
                         timestamp_us=timestamp_us,
                         status=status,
                         sample=sample,
-                        raw_registers=pack_bme280_data_registers(
-                            0x000F_FFFF, 0x000F_FFFF, 0xFFFF
-                        ),
+                        raw_registers=raw_registers,
                     )
                 elif fault == "invalid_sample":
                     status = "invalid"
@@ -420,14 +467,24 @@ def simulate_virtual_hardware(
                         raw_pressure=0x0008_0000,
                         raw_humidity=0x8000,
                     )
+                    if isinstance(environmental, Bme680FixtureFrame):
+                        gas = RawGasResistance(0, 0, False, False)
+                        sample = replace(sample, raw_gas_resistance=gas)
+                        raw_registers = pack_bme680_field0(
+                            0x0008_0000, 0x0008_0000, 0x8000,
+                            gas.adc, gas.range, gas.gas_valid, gas.heater_stable,
+                        )
+                    else:
+                        sample = replace(sample, raw_gas_resistance=None)
+                        raw_registers = pack_bme280_data_registers(
+                            0x0008_0000, 0x0008_0000, 0x8000
+                        )
                     environmental = _with_environmental_status(
                         environmental,
                         timestamp_us=timestamp_us,
                         status=status,
                         sample=sample,
-                        raw_registers=pack_bme280_data_registers(
-                            0x0008_0000, 0x0008_0000, 0x8000
-                        ),
+                        raw_registers=raw_registers,
                     )
                 if fault in {"stale", "saturated", "invalid_sample"}:
                     environmental = _with_environmental_status(
