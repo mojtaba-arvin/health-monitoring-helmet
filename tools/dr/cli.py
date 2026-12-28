@@ -394,6 +394,10 @@ def _config(args: argparse.Namespace) -> dict[str, Any]:
         raise RuntimeError("recovery-ledger retention must be at least 90 days")
     if values["rpo_seconds"] <= 0 or values["ledger_seconds"] <= 0 or values["rto_seconds"] <= 0:
         raise RuntimeError("DR recovery objective candidates must be positive")
+    if args.command in {"backup", "ledger"} and not values["recipient"]:
+        raise RuntimeError("HELMET_DR_AGE_RECIPIENT is required for encrypted backup and ledger jobs")
+    if args.command in {"backup", "ledger", "verify", "restore"} and shutil.which(values["age_bin"]) is None:
+        raise RuntimeError("age executable is required for encrypted DR operations")
     return values
 
 
@@ -488,16 +492,18 @@ def verify(args: argparse.Namespace) -> dict[str, Any]:
             ledger="/run/helmet-dr/ledger.tar.gz",
         )
         duration = time.monotonic() - started
+        rto_met = duration <= config["rto_seconds"]
         report = {
             "schema_version": 1,
             "role": config["role"],
-            "status": result.get("status"),
+            "status": "ok" if result.get("status") == "verified" and rto_met else "degraded",
+            "verification_status": result.get("status"),
             "created_at": time.time(),
             "snapshot_created_at": backup_manifest["created_at"],
             "ledger_created_at": ledger_manifest["created_at"],
             "restore_drill_duration_seconds": round(duration, 3),
             "rto_candidate_seconds": config["rto_seconds"],
-            "rto_candidate_met_in_drill": duration <= config["rto_seconds"],
+            "rto_candidate_met_in_drill": rto_met,
             "verification": result,
         }
         report_path = destination / (
@@ -539,6 +545,8 @@ def restore(args: argparse.Namespace) -> dict[str, Any]:
         result["restore_duration_seconds"] = round(time.monotonic() - started, 3)
         result["rto_candidate_seconds"] = config["rto_seconds"]
         result["rto_candidate_met"] = result["restore_duration_seconds"] <= config["rto_seconds"]
+        if not result["rto_candidate_met"]:
+            result["status"] = "degraded"
         result["service_started"] = False
         result["snapshot_created_at"] = backup_manifest["created_at"]
         result["ledger_created_at"] = ledger_manifest["created_at"]
