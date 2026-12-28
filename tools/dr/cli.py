@@ -432,7 +432,7 @@ def backup(args: argparse.Namespace) -> dict[str, Any]:
             created_at=float(result["created_at"]),
             retention_days=config["backup_days"],
             rpo_candidate_seconds=config["rpo_seconds"],
-            scratch_restore_candidate_seconds=config["rto_seconds"],
+            scratch_restore_candidate_seconds=config["scratch_restore_seconds"],
         )
         pruned = _prune(
             destination, config["role"],
@@ -461,7 +461,7 @@ def ledger(args: argparse.Namespace) -> dict[str, Any]:
             created_at=float(result["created_at"]),
             retention_days=config["ledger_days"],
             rpo_candidate_seconds=config["ledger_seconds"],
-            rto_candidate_seconds=config["rto_seconds"],
+            scratch_restore_candidate_seconds=config["scratch_restore_seconds"],
         )
         pointer = {
             "schema_version": 1,
@@ -505,18 +505,18 @@ def verify(args: argparse.Namespace) -> dict[str, Any]:
             ledger="/run/helmet-dr/ledger.tar.gz",
         )
         duration = time.monotonic() - started
-        rto_met = duration <= config["rto_seconds"]
+        scratch_candidate_met = duration <= config["scratch_restore_seconds"]
         report = {
             "schema_version": 1,
             "role": config["role"],
-            "status": "ok" if result.get("status") == "verified" and rto_met else "degraded",
+            "status": "ok" if result.get("status") == "verified" and scratch_candidate_met else "degraded",
             "verification_status": result.get("status"),
             "created_at": time.time(),
             "snapshot_created_at": backup_manifest["created_at"],
             "ledger_created_at": ledger_manifest["created_at"],
             "scratch_restore_duration_seconds": round(duration, 3),
             "scratch_restore_candidate_seconds": config["rto_seconds"],
-            "scratch_restore_candidate_met": rto_met,
+            "scratch_restore_candidate_met": scratch_candidate_met,
             "verification": result,
         }
         report_path = destination / (
@@ -557,7 +557,7 @@ def restore(args: argparse.Namespace) -> dict[str, Any]:
         )
         result["scratch_restore_duration_seconds"] = round(time.monotonic() - started, 3)
         result["scratch_restore_candidate_seconds"] = config["rto_seconds"]
-        result["scratch_restore_candidate_met"] = result["restore_duration_seconds"] <= config["rto_seconds"]
+        result["scratch_restore_candidate_met"] = result["scratch_restore_duration_seconds"] <= config["rto_seconds"]
         if not result["scratch_restore_candidate_met"]:
             result["status"] = "degraded"
         result["service_started"] = False
