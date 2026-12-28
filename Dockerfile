@@ -34,7 +34,7 @@ for root in (Path("/usr/share/licenses"), Path("/usr/share/doc")):
 PY
 ARG HELMET_VERSION=0.1.3
 ARG HELMET_REVISION=unknown
-LABEL org.opencontainers.image.source="https://github.com/mojtaba-arvin/health-monitoring-helmet" org.opencontainers.image.title="Health Monitoring Helmet" org.opencontainers.image.version="${HELMET_VERSION}" org.opencontainers.image.revision="${HELMET_REVISION}"
+LABEL org.opencontainers.image.source="https://github.com/mojtaba-arvin/health-monitoring-helmet" org.opencontainers.image.title="Amin-Negar (سامانه ایمن‌نگر) Occupational Safety Monitoring Platform" org.opencontainers.image.version="${HELMET_VERSION}" org.opencontainers.image.revision="${HELMET_REVISION}"
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/opt/python:/app HELMET_CONTAINER_MODE=true HELMET_DEMO_MODE=true HELMET_NATIVE_RESOLVER_BIN=/usr/local/bin/helmet-py HELMET_DATA_IMPORT_ROOT=/data/research-imports HELMET_VERSION=${HELMET_VERSION}
 WORKDIR /app
 COPY --from=python-deps --chown=10001:10001 /opt/python /opt/python
