@@ -107,9 +107,9 @@ The initial objective candidates are:
 
 - Gateway/Central full-snapshot RPO: 20 minutes.
 - Independent deletion/replay ledger freshness: 2 minutes.
-- Restore-to-healthy RTO: 60 minutes.
+- Scratch database restore-and-validation duration candidate: 60 minutes. This is not a production restore-to-healthy RTO.
 
-These are not service-level guarantees. The freshness command reports observed ages, and the restore drill reports measured duration. A candidate is met only when the corresponding observation is within its threshold. CI fixtures and scratch drills are not dedicated-host capacity evidence.
+These are not service-level guarantees. The freshness command reports observed ages, and the daily drill reports measured scratch database restore-and-validation duration. This does not start the service or measure reconnect/outbox drain, so it is not a production restore-to-healthy RTO. Measure production RTO from incident declaration through service health and successful Gateway/Central reconnect on the actual deployment host. CI fixtures and scratch drills are not dedicated-host capacity evidence.
 
 ## 5. Operator commands
 
