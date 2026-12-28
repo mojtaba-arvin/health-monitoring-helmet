@@ -185,6 +185,14 @@ The upstream sources are rolling. A driver candidate becomes an implementation d
 
 ## BME680 low-gas driver status — 2026-12-28
 
+Bosch lists software-reference ordering code `0 273 141 229` and alternate
+ordering code `0 273 141 312`; both use an 8-pin metal-lid LGA package
+(3.0 × 3.0 × 0.93 mm). These are datasheet reference codes only. No
+board-specific procurement/population is selected, and the BME680 remains
+`UNSET` / `UNVERIFIED` in both reference-design BOMs. The datasheet supply
+ranges are VDD 1.71–3.6 V and VDDIO 1.2–3.6 V; they do not establish board rail
+compatibility.
+
 The BME680 software slice is now implemented as
 `bosch.bme680.environment@0.1.0` at source revision
 `b9e3646ac883dc185683a9fc02da47739054d425`. The pinned manufacturer reference

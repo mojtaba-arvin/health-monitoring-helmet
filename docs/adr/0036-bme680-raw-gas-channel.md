@@ -48,7 +48,9 @@ availability and from any health or safety interpretation.
 
 ## References
 
+- Bosch BME68x SensorAPI v4.4.8, commit
+  `80ea120a8b8ac987d7d79eb68a9ed796736be845`, BSD-3-Clause (comparison only).
 - Bosch Sensortec BME680 datasheet, `BST-BME680-DS001-09 Rev 1.9 (2024-02)`.
 - [Official BME680 datasheet](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme680-ds001.pdf).
-- [Project BME680 contract](../contracts/sensors/bme680.md).
-- [Raw sample contract](../contracts/sensors/raw-sample-contract.md).
+- [Project BME680 contract](../../contracts/sensors/bme680.md).
+- [Raw sample contract](../../contracts/sensors/raw-sample-contract.md).
