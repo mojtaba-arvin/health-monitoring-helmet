@@ -96,6 +96,18 @@ A row may have multiple states. Never infer a later state from an earlier one. T
 | Scientific preregistration, ethics, data rights, claims | ENGINEERING.md §15; ACCEPTANCE M5 | eval; evidence | NOT_STARTED / BLOCKED | Approved protocol, ethics/data permission, reference instruments and independent rerun. |
 | Confidentiality and agent prompt hygiene | ENGINEERING.md §§0,11,18; AGENTS.md | repo-wide | DOCUMENTED | Review every artifact and CI log before publishing. |
 
+## M4-S11 disaster-recovery coverage — Issue #977
+
+| Requirement / control | Implementation pointer | Verification pointer | Current evidence |
+|---|---|---|---|
+| FR-08 — durable Gateway state and recoverable local volume | `container/volume.py`; `tools/dr/worker.py`; `tools/dr/cli.py` | `tests/test_disaster_recovery.py`; ADR 0036 | IMPLEMENTED on `feat/issue-977`; focused tests and exact-head CI pending |
+| NFR-06 — recovery after process, host, or storage loss | `tools/dr/cli.py`; `tools/dr/systemd/`; `docs/operations/disaster-recovery.md` | Scheduled full backup, ledger, freshness check, and scratch restore drill | IMPLEMENTED on branch; deployment-specific RPO/RTO remain candidates until measured on representative host/storage |
+| Deletion and replay safety across restore | `gateway/store.py`; `gateway/data_lifecycle.py`; `central/store.py` | Tombstone and replay-watermark rollback tests in `tests/test_disaster_recovery.py` | IMPLEMENTED on branch; CI pending; restore fails closed if a required current ledger is absent or older than the snapshot |
+| Production persistence inventory | `compose.yaml`; `tests/integration/compose.yaml`; `tests/integration/mosquitto.conf` | Inventory assertion in `tests/test_disaster_recovery.py` | Gateway and Central SQLite are in scope; PostgreSQL, Mosquitto, and Valkey are integration-only/ephemeral in the current topology; no production broker backup is claimed |
+| Backup confidentiality and bounded retention | ADR 0036; `tools/dr/cli.py`; `tools/dr/systemd/` | Encrypted artifact checksum, age decrypt/restore drill, retention tests | Age-encrypted off-host artifacts and separate key custody are implemented in code; actual mount, key custody, and deployment configuration require host installation |
+
+RPO/RTO values in ADR 0036 are explicitly non-binding candidates: Gateway/Central snapshot freshness 20 minutes, deletion-ledger freshness 2 minutes, and restore-to-healthy 60 minutes. Only observed backup age and measured scratch/production restore duration may be reported as evidence; CI rehearsal is not dedicated-host capacity evidence.
+
 ## Known foundation requirements
 
 | ID | Description | Code/test pointer | Current evidence |
