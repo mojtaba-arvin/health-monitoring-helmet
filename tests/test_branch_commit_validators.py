@@ -235,6 +235,44 @@ class CommitMessageTests(unittest.TestCase):
             )
         )
 
+    def test_gateway_merge_failure_reason_identifies_unavailable_main_ancestry(self):
+        base_sha = "a" * 40
+        main_sha = "c" * 40
+        second_parent = "b" * 40
+        ancestry = {
+            (base_sha, main_sha),
+            (main_sha, main_sha),
+        }
+        reason = commit.gateway_merge_failure_reason(
+            commit.GATEWAY_BOT_EMAIL,
+            ["d" * 40, second_parent],
+            base_sha,
+            main_sha=main_sha,
+            is_ancestor=lambda ancestor, descendant: (ancestor, descendant) in ancestry,
+        )
+        self.assertEqual(
+            "second parent is not an ancestor of the validated main snapshot",
+            reason,
+        )
+
+    def test_gateway_merge_failure_reason_accepts_historical_main_parents(self):
+        base_sha = "a" * 40
+        main_sha = "c" * 40
+        historical_parent = "b" * 40
+        ancestry = {
+            (base_sha, main_sha),
+            (historical_parent, main_sha),
+        }
+        self.assertIsNone(
+            commit.gateway_merge_failure_reason(
+                commit.GATEWAY_BOT_EMAIL,
+                ["d" * 40, historical_parent],
+                base_sha,
+                main_sha=main_sha,
+                is_ancestor=lambda ancestor, descendant: (ancestor, descendant) in ancestry,
+            )
+        )
+
     def test_ci_pr_wires_gateway_merge_exception_behind_metadata_gate(self):
         workflow = (ROOT / ".github" / "workflows" / "ci-pr.yml").read_text(encoding="utf-8")
         self.assertIn("--is-gateway-merge", workflow)
@@ -243,7 +281,9 @@ class CommitMessageTests(unittest.TestCase):
         self.assertIn("git show -s --format=%ae", workflow)
         self.assertIn('--parent-shas "$parent1,$parent2"', workflow)
         self.assertIn('--base-sha "$BASE_SHA"', workflow)
-        self.assertIn('--main-sha "$BASE_SHA"', workflow)
+        self.assertIn('--main-sha "$MAIN_SHA"', workflow)
+        self.assertIn('git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main', workflow)
+        self.assertIn('git merge-base --is-ancestor "$BASE_SHA" "$MAIN_SHA"', workflow)
 
     def test_rejects_period(self):
         self.assertTrue(commit.validate("chore(governance): restore validators.\n\nIssue: #741"))
