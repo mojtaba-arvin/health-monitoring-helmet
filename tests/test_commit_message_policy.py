@@ -129,15 +129,17 @@ class GatewayMergeCommitPolicyTests(unittest.TestCase):
             "crates/helmet-bsp-stm32h753zi/Cargo.lock",
             "crates/helmet-bsp-stm32wl55jc/Cargo.lock",
         ]
-        self.assertEqual(
-            [],
-            validate_lockfile_automation_commit(
-                "e04012fd74c7ae146150ce05f42f85d4caccb084",
-                "41898282+github-actions[bot]@users.noreply.github.com",
-                message,
-                paths,
-            ),
-        )
+        for message_file_content in (message, message + "\n"):
+            with self.subTest(message_file_content=repr(message_file_content)):
+                self.assertEqual(
+                    [],
+                    validate_lockfile_automation_commit(
+                        "e04012fd74c7ae146150ce05f42f85d4caccb084",
+                        "41898282+github-actions[bot]@users.noreply.github.com",
+                        message_file_content,
+                        paths,
+                    ),
+                )
 
     def test_lockfile_automation_exception_rejects_any_identity_message_or_path_change(self):
         message = (
@@ -158,6 +160,9 @@ class GatewayMergeCommitPolicyTests(unittest.TestCase):
             ("e04012fd74c7ae146150ce05f42f85d4caccb084",
              "41898282+github-actions[bot]@users.noreply.github.com",
              message + "\nextra", paths),
+            ("e04012fd74c7ae146150ce05f42f85d4caccb084",
+             "41898282+github-actions[bot]@users.noreply.github.com",
+             message + "\n\n", paths),
             ("e04012fd74c7ae146150ce05f42f85d4caccb084",
              "41898282+github-actions[bot]@users.noreply.github.com",
              message, paths + ["README.md"]),
