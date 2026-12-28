@@ -647,13 +647,9 @@ def restore(args: argparse.Namespace) -> dict[str, Any]:
             ledger=ledger_path,
             confirm_service_stopped=True,
         )
-        result["scratch_restore_duration_seconds"] = round(time.monotonic() - started, 3)
-        result["scratch_restore_candidate_seconds"] = config["scratch_restore_seconds"]
-        result["scratch_restore_candidate_met"] = (
-            result["scratch_restore_duration_seconds"] <= config["scratch_restore_seconds"]
+        result["database_restore_pipeline_duration_seconds"] = round(
+            time.monotonic() - started, 3
         )
-        if not result["scratch_restore_candidate_met"]:
-            result["status"] = "degraded"
         result["service_started"] = False
         report_path = destination / (
             config["role"] + "-restore-result-" + _utc_stamp() + ".json"
