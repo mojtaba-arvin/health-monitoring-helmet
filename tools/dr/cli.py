@@ -515,7 +515,7 @@ def _select_ledger(
     if not pointer_path.exists():
         return None, None
     archive, manifest = _latest_ledger(destination, role)
-    if float(manifest["created_at"]) < float(backup_manifest["snapshot_created_at"]):
+    if float(manifest["snapshot_created_at"]) < float(backup_manifest["snapshot_created_at"]):
         # The full bundle carries a separately hashed ledger exported after its DB snapshot.
         return None, None
     return archive, manifest
@@ -633,7 +633,7 @@ def health(args: argparse.Namespace) -> dict[str, Any]:
     _, ledger_manifest = _latest_ledger(destination, config["role"])
     now = time.time()
     backup_age = max(0.0, now - float(backup_manifest["snapshot_created_at"]))
-    ledger_age = max(0.0, now - float(ledger_manifest["created_at"]))
+    ledger_age = max(0.0, now - float(ledger_manifest["snapshot_created_at"]))
     drill_files = sorted(
         (
             item for item in destination.glob(config["role"] + "-restore-drill-*.json")
@@ -676,7 +676,7 @@ def health(args: argparse.Namespace) -> dict[str, Any]:
         "restore_drill_freshness_seconds": DEFAULT_DRILL_FRESHNESS_SECONDS,
         "last_restore_drill_status": drill.get("status") if drill else None,
         "last_full_backup_created_at": backup_manifest["snapshot_created_at"],
-        "last_recovery_ledger_created_at": ledger_manifest["created_at"],
+        "last_recovery_ledger_created_at": ledger_manifest["snapshot_created_at"],
     }
 
 def main() -> int:
