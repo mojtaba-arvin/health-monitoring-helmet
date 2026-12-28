@@ -35,16 +35,27 @@ def _is_git_ancestor(candidate_sha: str, descendant_sha: str) -> bool:
 
 
 def _current_main_sha() -> str | None:
-    """Fetch and return the live main SHA; fail closed when it cannot be resolved."""
+    """Fetch complete live main history and return its verified SHA."""
     try:
+        shallow = subprocess.run(
+            ["git", "rev-parse", "--is-shallow-repository"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if shallow.returncode != 0:
+            return None
+        fetch_args = [
+            "git",
+            "fetch",
+            "--no-tags",
+            "origin",
+            "refs/heads/main:refs/remotes/origin/main",
+        ]
+        if shallow.stdout.strip() == "true":
+            fetch_args.insert(2, "--unshallow")
         fetch = subprocess.run(
-            [
-                "git",
-                "fetch",
-                "--no-tags",
-                "origin",
-                "refs/heads/main:refs/remotes/origin/main",
-            ],
+            fetch_args,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             check=False,
@@ -63,81 +74,6 @@ def _current_main_sha() -> str | None:
         return None
     sha = result.stdout.strip()
     return sha if re.fullmatch(r"[0-9a-f]{40}", sha) else None
-
-
-def is_gateway_merge_commit(
-    author_email: str,
-    parent_shas: list[str],
-    base_sha: str,
-    *,
-    main_sha: str,
-    is_ancestor=None,
-) -> bool:
-    """Accept only the Gateway bot's two-parent merge whose second parent is on live main."""
-    if (
-        author_email != GATEWAY_BOT_EMAIL
-        or len(parent_shas) != 2
-        or not re.fullmatch(r"[0-9a-f]{40}", base_sha)
-        or not re.fullmatch(r"[0-9a-f]{40}", main_sha)
-        or not all(re.fullmatch(r"[0-9a-f]{40}", sha) for sha in parent_shas)
-    ):
-        return False
-    if is_ancestor is None:
-        return False
-    try:
-        return bool(
-            is_ancestor(base_sha, main_sha)
-            and is_ancestor(parent_shas[1], main_sha)
-        )
-    except Exception:
-        return False
-
-
-
-def _is_git_ancestor(candidate_sha: str, descendant_sha: str) -> bool:
-    """Fail closed unless Git proves candidate_sha is an ancestor of descendant_sha."""
-    try:
-        result = subprocess.run(
-            ["git", "merge-base", "--is-ancestor", candidate_sha, descendant_sha],
-            check=False,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-    except OSError:
-        return False
-    return result.returncode == 0
-
-
-def _current_main_sha() -> str | None:
-    """Fetch and return the live main SHA; fail closed when it cannot be resolved."""
-    try:
-        fetch = subprocess.run(
-            [
-                "git",
-                "fetch",
-                "--no-tags",
-                "origin",
-                "refs/heads/main:refs/remotes/origin/main",
-            ],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            check=False,
-        )
-        if fetch.returncode != 0:
-            return None
-        result = subprocess.run(
-            ["git", "rev-parse", "--verify", "refs/remotes/origin/main"],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-    except OSError:
-        return None
-    if result.returncode != 0:
-        return None
-    sha = result.stdout.strip()
-    return sha if re.fullmatch(r"[0-9a-f]{40}", sha) else None
-
 
 def gateway_merge_failure_reason(
     author_email: str,
@@ -189,98 +125,6 @@ def is_gateway_merge_commit(
 
 
 
-def _is_git_ancestor(candidate_sha: str, descendant_sha: str) -> bool:
-    """Fail closed unless Git proves candidate_sha is an ancestor of descendant_sha."""
-    try:
-        result = subprocess.run(
-            ["git", "merge-base", "--is-ancestor", candidate_sha, descendant_sha],
-            check=False,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-    except OSError:
-        return False
-    return result.returncode == 0
-
-
-def _current_main_sha() -> str | None:
-    """Fetch and return the live main SHA; fail closed when it cannot be resolved."""
-    try:
-        fetch = subprocess.run(
-            [
-                "git",
-                "fetch",
-                "--no-tags",
-                "origin",
-                "refs/heads/main:refs/remotes/origin/main",
-            ],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            check=False,
-        )
-        if fetch.returncode != 0:
-            return None
-        result = subprocess.run(
-            ["git", "rev-parse", "--verify", "refs/remotes/origin/main"],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-    except OSError:
-        return None
-    if result.returncode != 0:
-        return None
-    sha = result.stdout.strip()
-    return sha if re.fullmatch(r"[0-9a-f]{40}", sha) else None
-
-
-def gateway_merge_failure_reason(
-    author_email: str,
-    parent_shas: list[str],
-    base_sha: str,
-    *,
-    main_sha: str,
-    is_ancestor=None,
-) -> str | None:
-    """Return a fail-closed explanation when Gateway merge metadata is not valid."""
-    if author_email != GATEWAY_BOT_EMAIL:
-        return "author email is not the allowlisted Gateway App identity"
-    if len(parent_shas) != 2:
-        return f"expected exactly two parents; found {len(parent_shas)}"
-    if not re.fullmatch(r"[0-9a-f]{40}", base_sha):
-        return "captured PR base SHA is not a full lowercase commit SHA"
-    if not re.fullmatch(r"[0-9a-f]{40}", main_sha):
-        return "main snapshot SHA is not a full lowercase commit SHA"
-    if not all(re.fullmatch(r"[0-9a-f]{40}", sha) for sha in parent_shas):
-        return "one or more parent SHAs are not full lowercase commit SHAs"
-    if is_ancestor is None:
-        return "Git ancestry verifier is unavailable"
-    try:
-        if not is_ancestor(base_sha, main_sha):
-            return "captured PR base is not an ancestor of the validated main snapshot"
-        if not is_ancestor(parent_shas[1], main_sha):
-            return "second parent is not an ancestor of the validated main snapshot"
-    except Exception as exc:
-        return f"Git ancestry verification raised {type(exc).__name__}"
-    return None
-
-
-def is_gateway_merge_commit(
-    author_email: str,
-    parent_shas: list[str],
-    base_sha: str,
-    *,
-    main_sha: str,
-    is_ancestor=None,
-) -> bool:
-    """Accept only the Gateway bot's two-parent merge whose second parent is on live main."""
-    return gateway_merge_failure_reason(
-        author_email,
-        parent_shas,
-        base_sha,
-        main_sha=main_sha,
-        is_ancestor=is_ancestor,
-    ) is None
 
 def validate_subject(subject: str) -> list[str]:
     errors = []
@@ -431,24 +275,15 @@ def main() -> int:
             or args.allow_gateway_merge
             or args.expected_branch is not None
         ):
-            parser.error("--is-gateway-merge requires --author-email, --parent-shas, and --base-sha; --main-sha is optional")
+            parser.error(
+                "--is-gateway-merge requires --author-email, --parent-shas, "
+                "--base-sha; --main-sha is optional"
+            )
         parent_shas = [sha for sha in args.parent_shas.split(",") if sha]
-        if args.author_email != GATEWAY_BOT_EMAIL or len(parent_shas) != 2:
-            print("ERROR: commit is not an approved two-parent Gateway merge", file=sys.stderr)
-            return 1
         main_sha = args.main_sha or _current_main_sha()
         if main_sha is None:
             print("ERROR: unable to resolve current main SHA", file=sys.stderr)
             return 1
-        if is_gateway_merge_commit(
-            args.author_email,
-            parent_shas,
-            args.base_sha,
-            main_sha=main_sha,
-            is_ancestor=_is_git_ancestor,
-        ):
-            print("OK: approved Gateway merge metadata")
-            return 0
         reason = gateway_merge_failure_reason(
             args.author_email,
             parent_shas,
@@ -456,9 +291,15 @@ def main() -> int:
             main_sha=main_sha,
             is_ancestor=_is_git_ancestor,
         )
-        print(f"ERROR: commit is not an approved two-parent Gateway merge: {reason}", file=sys.stderr)
-        return 1
-
+        if reason:
+            print(
+                "ERROR: commit is not an approved two-parent Gateway merge: "
+                f"{reason}",
+                file=sys.stderr,
+            )
+            return 1
+        print("OK: approved Gateway merge metadata")
+        return 0
     if args.main_sha is not None:
         parser.error("--main-sha is only valid with --is-gateway-merge")
 

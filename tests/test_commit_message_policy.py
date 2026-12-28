@@ -1,0 +1,156 @@
+import unittest
+from pathlib import Path
+
+from scripts.check_commit_message import (
+    GATEWAY_BOT_EMAIL,
+    gateway_merge_failure_reason,
+    validate,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE_SHA = "a" * 40
+MAIN_SHA = "b" * 40
+FIRST_PARENT = "c" * 40
+SECOND_PARENT = "d" * 40
+
+
+class GatewayMergeCommitPolicyTests(unittest.TestCase):
+    def test_accepts_exact_gateway_identity_and_historical_main_parent(self):
+        def is_ancestor(candidate, descendant):
+            return descendant == MAIN_SHA and candidate in {
+                BASE_SHA,
+                SECOND_PARENT,
+            }
+
+        self.assertIsNone(
+            gateway_merge_failure_reason(
+                GATEWAY_BOT_EMAIL,
+                [FIRST_PARENT, SECOND_PARENT],
+                BASE_SHA,
+                main_sha=MAIN_SHA,
+                is_ancestor=is_ancestor,
+            )
+        )
+
+    def test_rejects_lookalike_author(self):
+        reason = gateway_merge_failure_reason(
+            "mojtaba-repository-automation[bot]@users.noreply.github.com",
+            [FIRST_PARENT, SECOND_PARENT],
+            BASE_SHA,
+            main_sha=MAIN_SHA,
+            is_ancestor=lambda _candidate, _descendant: True,
+        )
+        self.assertEqual(
+            "author email is not the allowlisted Gateway App identity",
+            reason,
+        )
+
+    def test_rejects_missing_second_parent_with_specific_diagnostic(self):
+        reason = gateway_merge_failure_reason(
+            GATEWAY_BOT_EMAIL,
+            [FIRST_PARENT],
+            BASE_SHA,
+            main_sha=MAIN_SHA,
+            is_ancestor=lambda _candidate, _descendant: True,
+        )
+        self.assertEqual("expected exactly two parents; found 1", reason)
+
+    def test_rejects_second_parent_outside_live_main(self):
+        reason = gateway_merge_failure_reason(
+            GATEWAY_BOT_EMAIL,
+            [FIRST_PARENT, SECOND_PARENT],
+            BASE_SHA,
+            main_sha=MAIN_SHA,
+            is_ancestor=lambda candidate, _descendant: candidate == BASE_SHA,
+        )
+        self.assertEqual(
+            "second parent is not an ancestor of the validated main snapshot",
+            reason,
+        )
+
+    def test_rejects_captured_base_outside_live_main(self):
+        reason = gateway_merge_failure_reason(
+            GATEWAY_BOT_EMAIL,
+            [FIRST_PARENT, SECOND_PARENT],
+            BASE_SHA,
+            main_sha=MAIN_SHA,
+            is_ancestor=lambda _candidate, _descendant: False,
+        )
+        self.assertEqual(
+            "captured PR base is not an ancestor of the validated main snapshot",
+            reason,
+        )
+
+    def test_rejects_malformed_parent_sha(self):
+        reason = gateway_merge_failure_reason(
+            GATEWAY_BOT_EMAIL,
+            [FIRST_PARENT, "not-a-full-sha"],
+            BASE_SHA,
+            main_sha=MAIN_SHA,
+            is_ancestor=lambda _candidate, _descendant: True,
+        )
+        self.assertEqual(
+            "one or more parent SHAs are not full lowercase commit SHAs",
+            reason,
+        )
+
+    def test_gateway_subject_is_exact_and_human_issue_trailer_is_unchanged(self):
+        merge_message = "Merge branch 'main' into ci/issue-935"
+        self.assertEqual(
+            [],
+            validate(
+                merge_message,
+                allow_gateway_merge=True,
+                expected_branch="ci/issue-935",
+            ),
+        )
+        self.assertTrue(
+            validate(
+                merge_message,
+                allow_gateway_merge=True,
+                expected_branch="ci/issue-936",
+            )
+        )
+        self.assertEqual(
+            [],
+            validate("feat(observability): add metrics\n\nIssue: #1013"),
+        )
+        self.assertTrue(validate("feat(observability): add metrics"))
+
+    def test_t1_fetches_complete_history_and_reads_raw_parent_headers(self):
+        workflow = (
+            ROOT / ".github" / "workflows" / "ci-pr.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("git rev-parse --is-shallow-repository", workflow)
+        self.assertIn(
+            "git fetch --unshallow --no-tags origin "
+            "refs/heads/main:refs/remotes/origin/main",
+            workflow,
+        )
+        self.assertIn('git cat-file -p "$commit_sha"', workflow)
+        self.assertIn('git cat-file -e "$parent2^{commit}"', workflow)
+        self.assertNotIn(
+            'git rev-list --parents -n1 "$commit_sha"',
+            workflow,
+        )
+
+    def test_gateway_validator_helpers_are_defined_once(self):
+        validator = (
+            ROOT / "scripts" / "check_commit_message.py"
+        ).read_text(encoding="utf-8")
+        for function in (
+            "_is_git_ancestor",
+            "_current_main_sha",
+            "gateway_merge_failure_reason",
+            "is_gateway_merge_commit",
+        ):
+            self.assertEqual(
+                1,
+                validator.count(f"def {function}("),
+                function,
+            )
+        self.assertIn("--unshallow", validator)
+
+
+if __name__ == "__main__":
+    unittest.main()
