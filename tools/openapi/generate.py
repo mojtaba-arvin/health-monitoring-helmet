@@ -191,7 +191,7 @@ def build_spec(service: str) -> dict[str, Any]:
         "openapi": "3.1.0",
         "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
         "info": {
-            "title": f"Amin-Negar (سامانه ایمن‌نگر) {service.title()} API",
+            "title": f"Amin-Negar {service.title()} API",
             "version": "1.0.0",
             "description": (
                 "Canonical public API. The former /v1 paths remain compatible until "
