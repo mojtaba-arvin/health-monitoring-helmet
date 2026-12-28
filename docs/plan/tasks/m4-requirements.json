@@ -1769,7 +1769,7 @@
       "area": "gateway",
       "tier": "T1",
       "paths": [
-        "docs/adr/0036-disaster-recovery-backup-contract.md",
+        "docs/adr/0036-encrypted-offhost-disaster-recovery.md",
         "docs/operations/disaster-recovery.md",
         "docs/plan/tasks/m4-requirements.json",
         "docs/spec/COVERAGE-MATRIX.md",
@@ -1783,9 +1783,10 @@
         "central/Dockerfile"
       ],
       "depends_on": [
-        "M4-ENTRY",
-        "M4-DATA-LIFECYCLE",
         "M4-CENTRAL-SERVICE",
+        "M4-DATA-LIFECYCLE",
+        "M4-ENTRY",
+        "M4-PULL-AND-RUN",
         "M4-S11-RESILIENCE"
       ],
       "acceptance": [
