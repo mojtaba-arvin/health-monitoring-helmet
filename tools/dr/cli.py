@@ -233,6 +233,7 @@ def _write_encrypted_manifest(
     role: str,
     kind: str,
     created_at: float,
+    snapshot_created_at: float,
     retention_days: int,
     rpo_candidate_seconds: int,
     scratch_restore_candidate_seconds: int,
@@ -243,6 +244,7 @@ def _write_encrypted_manifest(
         "kind": kind,
         "file": archive.name,
         "created_at": created_at,
+        "snapshot_created_at": snapshot_created_at,
         "encrypted_sha256": _sha256(archive),
         "encrypted_size_bytes": archive.stat().st_size,
         "retention_days": retention_days,
@@ -273,6 +275,10 @@ def _load_encrypted_manifest(path: Path, *, role: str, kind: str) -> dict[str, A
         or not math.isfinite(float(manifest["created_at"]))
         or manifest["created_at"] < 0
         or manifest["created_at"] > time.time() + 300
+        or type(manifest.get("snapshot_created_at")) not in (int, float)
+        or not math.isfinite(float(manifest["snapshot_created_at"]))
+        or manifest["snapshot_created_at"] < 0
+        or manifest["snapshot_created_at"] > manifest["created_at"]
         or type(manifest.get("encrypted_size_bytes")) is not int
         or manifest["encrypted_size_bytes"] <= 0
         or not isinstance(manifest.get("encrypted_sha256"), str)
@@ -447,6 +453,7 @@ def backup(args: argparse.Namespace) -> dict[str, Any]:
         manifest = _write_encrypted_manifest(
             archive, role=config["role"], kind="full",
             created_at=float(result["created_at"]),
+            snapshot_created_at=float(result["snapshot_created_at"]),
             retention_days=config["backup_days"],
             rpo_candidate_seconds=config["rpo_seconds"],
             scratch_restore_candidate_seconds=config["scratch_restore_seconds"],
@@ -476,6 +483,7 @@ def ledger(args: argparse.Namespace) -> dict[str, Any]:
         manifest = _write_encrypted_manifest(
             archive, role=config["role"], kind="ledger",
             created_at=float(result["created_at"]),
+            snapshot_created_at=float(result["snapshot_created_at"]),
             retention_days=config["ledger_days"],
             rpo_candidate_seconds=config["ledger_seconds"],
             scratch_restore_candidate_seconds=config["scratch_restore_seconds"],
