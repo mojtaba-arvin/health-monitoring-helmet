@@ -214,6 +214,7 @@ def _age_decrypt(source: Path, destination: Path, identity: Path, age_bin: str) 
             capture_output=True,
             text=True,
         )
+        os.chown(temporary, 10001, 10001)
         os.chmod(temporary, 0o600)
         os.replace(temporary, destination)
     except Exception:
