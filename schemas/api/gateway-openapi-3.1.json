@@ -646,7 +646,7 @@
   },
   "info": {
     "description": "Canonical public API. The former /v1 paths remain compatible until 2027-06-22 and return deprecation and migration headers.",
-    "title": "Health Monitoring Helmet Gateway API",
+    "title": "Amin-Negar Gateway API",
     "version": "1.0.0"
   },
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
