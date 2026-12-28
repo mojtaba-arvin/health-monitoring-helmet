@@ -128,6 +128,7 @@ def _run_worker(
     stage: Path,
     *,
     read_only_volume: bool,
+    attach_volume: bool = True,
     output: str | None = None,
     bundle: str | None = None,
     ledger: str | None = None,
@@ -139,12 +140,15 @@ def _run_worker(
         "docker", "run", "--rm", "--network", "none", "--read-only",
         "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
         "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m",
-        "--volumes-from", volume_ref,
+    ]
+    if attach_volume:
+        command.extend(["--volumes-from", volume_ref])
+    command.extend([
         "--mount", "type=bind,src=" + str(stage) + ",dst=/run/helmet-dr",
-        "--entrypoint", "python", image,
+        "--entrypoint", "python3", image,
         "-m", "tools.dr.worker", action, "--role", role,
         "--staging-dir", "/run/helmet-dr",
-    ]
+    ])
     if output:
         command.extend(["--output", output])
     if bundle:
@@ -460,7 +464,7 @@ def verify(args: argparse.Namespace) -> dict[str, Any]:
         _age_decrypt(ledger_archive, ledger_bundle, config["identity"], config["age_bin"])
         result = _run_worker(
             config["container"], config["role"], "verify", stage,
-            read_only_volume=True,
+            read_only_volume=True, attach_volume=False,
             bundle="/run/helmet-dr/bundle.tar.gz",
             ledger="/run/helmet-dr/ledger.tar.gz",
         )
