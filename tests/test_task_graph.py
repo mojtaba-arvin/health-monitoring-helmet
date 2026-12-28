@@ -1311,13 +1311,29 @@ class TaskGraphTests(unittest.TestCase):
             1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029,
             1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1039, 1040,
             1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1055, 1067, 1099, 1263,
-            1167, 1195, 1197, 1198, 1199, 1200, 1274, 1275, 1277, 1296, 1301, 1352, 1447,
+            1167, 1195, 1197, 1198, 1199, 1200, 1274, 1275, 1277, 1296, 1301, 1352, 1447, 1510,
         }
         mapped = [task.get("issue") for task in plan["tasks"]]
         for issue_number in expected:
             with self.subTest(issue=issue_number):
                 self.assertEqual(mapped.count(issue_number), 1)
-        self.assertEqual(len(plan["tasks"]), 312)
+        self.assertEqual(len(plan["tasks"]), 313)
+
+    def test_dependabot_authorized_merge_task_is_registered_with_fail_closed_scope(self):
+        plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
+        plan = load_plan(plan_path)
+        matches = [task for task in plan["tasks"] if task.get("issue") == 1510]
+        self.assertEqual(len(matches), 1)
+        task = matches[0]
+        self.assertEqual(task["id"], "M4-CI-DEPENDABOT-AUTO-MERGE")
+        self.assertEqual(task["status"], "verified")
+        self.assertEqual(task["completed_by_pr"], 1516)
+        self.assertEqual(task["execution_readiness"], "READY")
+        self.assertIn("tools/merge.sh", task["paths"])
+        self.assertIn("docs/spec/AGENT-READINESS.md", task["paths"])
+        self.assertIn("tests/test_task_graph.py", task["paths"])
+        self.assertFalse(task["human_gate"])
+        self.assertFalse(task["mandatory_gate"])
 
     def test_task_issue_ids_and_stable_task_ids_are_unique(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
