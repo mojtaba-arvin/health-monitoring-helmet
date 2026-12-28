@@ -451,7 +451,7 @@ impl LocationFusion {
         {
             for (column, intermediate_cell) in intermediate_row.iter_mut().enumerate() {
                 for (index, transition_value) in transition_row.iter().enumerate() {
-                    *intermediate_cell += transition_value * self.covariance[index][column];
+                    *intermediate_cell += *transition_value * self.covariance[index][column];
                 }
             }
         }
@@ -461,7 +461,7 @@ impl LocationFusion {
                 for (intermediate_value, transition_value) in
                     intermediate_row.iter().zip(transition_row.iter())
                 {
-                    *predicted_cell += intermediate_value * transition_value;
+                    *predicted_cell += *intermediate_value * *transition_value;
                 }
             }
         }
