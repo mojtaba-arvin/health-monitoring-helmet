@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:health-monitoring-helmet:schema:feature-flag:v1",
-  "title": "Health Monitoring Helmet local feature flag",
+  "title": "Amin-Negar local feature flag",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "flag_id", "owner_tenant_id", "flag_class", "description", "revision", "created_at", "updated_at", "rules"],
