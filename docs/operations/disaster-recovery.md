@@ -159,18 +159,18 @@ sudo journalctl -u helmet-dr-backup.service -u helmet-dr-ledger.service -u helme
 
 1. Stop the Central service container and preserve the failed host/volume where possible.
 2. Mount the off-host backup destination and provision the same Central image. Preserve the existing Central mTLS identity/certificate bundle separately; do not generate a replacement identity as part of database recovery.
-3. Confirm the latest Central full snapshot and newest Central recovery ledger. The worker prefers an independent ledger captured after the snapshot and otherwise uses the checksum-verified ledger embedded in that full snapshot; if neither is valid and current enough, restore fails closed.
+3. Confirm the latest Central full snapshot and newest Central recovery ledger. The CLI selects the newest full snapshot with a fresh independent ledger captured after that snapshot. If the newest full snapshot is newer than the latest independent ledger, it automatically selects the previous full snapshot within retention. The embedded ledger is also verified but is not a substitute for post-snapshot deletion/replay state; if no safe pair exists, restore fails closed.
 4. Run `tools/dr/cli.py restore` with `HELMET_DR_ROLE=central` and the stopped Central container name. The worker restores to a new database file, reconciles device tombstones and event-retention watermarks monotonically, validates it, and atomically replaces the live database.
 5. Keep Central stopped until the restore result reports successful integrity, schema, foreign-key, tombstone, watermark, and read-back checks.
 6. Start Central, verify its health and preserved mTLS identity, then allow Gateway outbox deliveries to replay idempotently. Confirm event deduplication and deletion invariants.
 
 ### Simultaneous Gateway and Central loss
 
-Restore both services from their independently encrypted snapshots and their selected recovery ledgers (newer independent ledger when available, otherwise the embedded ledger). Restore Central first when Gateway outbox delivery depends on it; then restore Gateway and replay pending outbox deliveries. If both hosts are lost, the data-loss boundary is the last completed off-host full snapshot. The current candidate is 20 minutes, not a guarantee.
+Restore both services from their independently encrypted snapshots and fresh independent recovery ledgers captured after each selected database snapshot. Restore Central first when Gateway outbox delivery depends on it; then restore Gateway and replay pending outbox deliveries. If both hosts are lost, the data-loss boundary is the last completed off-host full snapshot. The current candidate is 20 minutes, not a guarantee.
 
 ### Failed verification or stale recovery data
 
-Do not start a service from a partially restored database. Keep it stopped, preserve the failed volume, and select the newest earlier snapshot whose encrypted checksum, manifest, schema, and SQLite checks all pass. A missing/corrupt embedded ledger, or an independent ledger older than the snapshot when the embedded ledger is also invalid, is a fail-closed condition; do not bypass it or start the service with potentially stale deletion state.
+Do not start a service from a partially restored database. Keep it stopped, preserve the failed volume, and select the newest earlier snapshot whose encrypted checksum, manifest, schema, and SQLite checks all pass. The selected full snapshot must contain a valid embedded baseline ledger and have a fresh independent ledger captured after its database snapshot. If no such pair exists within retention, fail closed; do not bypass the check or start the service with potentially stale deletion state.
 
 ## 7. Integrity and privacy invariants
 
