@@ -314,16 +314,21 @@ Signed-off-by: dependabot[bot] <support@github.com>"""
         main_sha = "f" * 40
         with patch.object(commit.subprocess, "run") as run:
             run.side_effect = [
+                SimpleNamespace(returncode=0, stdout="false\n", stderr=""),
                 SimpleNamespace(returncode=0, stdout="", stderr=""),
                 SimpleNamespace(returncode=0, stdout=main_sha + "\n", stderr=""),
             ]
             self.assertEqual(commit._current_main_sha(), main_sha)
         self.assertEqual(
             run.call_args_list[0].args[0],
-            ["git", "fetch", "--no-tags", "origin", "refs/heads/main:refs/remotes/origin/main"],
+            ["git", "rev-parse", "--is-shallow-repository"],
         )
         self.assertEqual(
             run.call_args_list[1].args[0],
+            ["git", "fetch", "--no-tags", "origin", "refs/heads/main:refs/remotes/origin/main"],
+        )
+        self.assertEqual(
+            run.call_args_list[2].args[0],
             ["git", "rev-parse", "--verify", "refs/remotes/origin/main"],
         )
 
@@ -390,7 +395,8 @@ Signed-off-by: dependabot[bot] <support@github.com>"""
         workflow = (ROOT / ".github" / "workflows" / "ci-pr.yml").read_text(encoding="utf-8")
         self.assertIn("--is-gateway-merge", workflow)
         self.assertIn("--allow-gateway-merge", workflow)
-        self.assertIn("git rev-list --parents -n1", workflow)
+        self.assertIn('git cat-file -p "$commit_sha" | awk', workflow)
+        self.assertIn('$1 == "parent" { print $2 }', workflow)
         self.assertIn("git show -s --format=%ae", workflow)
         self.assertIn('--parent-shas "$parent1,$parent2"', workflow)
         self.assertIn('--base-sha "$BASE_SHA"', workflow)
