@@ -8,7 +8,7 @@ ConditionPathIsMountPoint=/mnt/helmet-backups
 [Service]
 Type=oneshot
 User=root
-EnvironmentFile=/etc/helmet/dr.env
+EnvironmentFile=/etc/helmet/dr-verify.env
 RuntimeDirectory=helmet-dr
 RuntimeDirectoryMode=0700
 ExecStart=/usr/bin/python3 /opt/health-monitoring-helmet/tools/dr/cli.py verify
