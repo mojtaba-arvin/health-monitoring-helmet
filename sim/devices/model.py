@@ -158,28 +158,32 @@ def _validate_profile_header(profile: Mapping[str, Any]) -> tuple[str, int, list
     return profile_id, revision, raw_buses, raw_devices
 
 
+def _parse_virtual_bus(item: Any, bus_ids: set[str]) -> tuple[VirtualBus, str]:
+    if not isinstance(item, Mapping):
+        raise ValueError("each bus descriptor must be an object")
+    bus_id, kind = item.get("bus_id"), item.get("kind")
+    frequency, optional = item.get("frequency_hz"), item.get("optional")
+    if not isinstance(bus_id, str) or not bus_id or bus_id in bus_ids:
+        raise ValueError("bus identifiers must be unique non-empty strings")
+    if not isinstance(kind, str) or not kind:
+        raise ValueError(f"bus {bus_id} has no interface kind")
+    if frequency is not None and (type(frequency) is not int or frequency <= 0):
+        raise ValueError(f"bus {bus_id} has an invalid declared frequency")
+    if type(optional) is not bool:
+        raise ValueError(f"bus {bus_id} must declare optional as a boolean")
+    return VirtualBus(bus_id, kind, frequency, optional), kind
+
+
 def _build_virtual_buses(raw_buses: list) -> tuple[list[VirtualBus], set[str], dict[str, str]]:
     buses: list[VirtualBus] = []
     bus_ids: set[str] = set()
     bus_kinds: dict[str, str] = {}
     for item in raw_buses:
-        if not isinstance(item, Mapping):
-            raise ValueError("each bus descriptor must be an object")
-        bus_id, kind = item.get("bus_id"), item.get("kind")
-        frequency, optional = item.get("frequency_hz"), item.get("optional")
-        if not isinstance(bus_id, str) or not bus_id or bus_id in bus_ids:
-            raise ValueError("bus identifiers must be unique non-empty strings")
-        if not isinstance(kind, str) or not kind:
-            raise ValueError(f"bus {bus_id} has no interface kind")
-        if frequency is not None and (type(frequency) is not int or frequency <= 0):
-            raise ValueError(f"bus {bus_id} has an invalid declared frequency")
-        if type(optional) is not bool:
-            raise ValueError(f"bus {bus_id} must declare optional as a boolean")
-        bus_ids.add(bus_id)
-        bus_kinds[bus_id] = kind
-        buses.append(VirtualBus(bus_id, kind, frequency, optional))
+        bus, kind = _parse_virtual_bus(item, bus_ids)
+        bus_ids.add(bus.bus_id)
+        bus_kinds[bus.bus_id] = kind
+        buses.append(bus)
     return buses, bus_ids, bus_kinds
-
 
 def _device_driver_metadata(item: Mapping[str, Any]) -> tuple[str | None, str | None, str | None]:
     driver = item.get("driver")
@@ -195,59 +199,83 @@ def _device_driver_metadata(item: Mapping[str, Any]) -> tuple[str | None, str | 
     return driver_id, driver_version, revision
 
 
+def _device_bus_assignment(
+    device_id: str, role: str, driver_id: str, interface: Any,
+    bus_ids: set[str], bus_kinds: dict[str, str],
+) -> str | None:
+    if not isinstance(interface, Mapping):
+        raise ValueError(f"device {device_id} has an invalid interface descriptor")
+    bus_id = interface.get("bus_id")
+    if bus_id is None:
+        return None
+    if not isinstance(bus_id, str) or bus_id not in bus_ids:
+        raise ValueError(f"device {device_id} references an undeclared bus")
+    if role in _ENVIRONMENTAL_ROLES and driver_id in {BME280_DRIVER_ID, BME680_DRIVER_ID}:
+        interface_kind = interface.get("kind")
+        if interface_kind not in {"i2c", "spi"} or bus_kinds[bus_id] != interface_kind:
+            raise ValueError("environmental driver interface kind must match an explicit I2C or SPI bus")
+    return bus_id
+
+
 def _assigned_device_buses(
     device_id: str, role: str, driver_id: str, interfaces: list,
     bus_ids: set[str], bus_kinds: dict[str, str],
 ) -> tuple[str, ...]:
     assigned: list[str] = []
     for interface in interfaces:
-        if not isinstance(interface, Mapping):
-            raise ValueError(f"device {device_id} has an invalid interface descriptor")
-        bus_id = interface.get("bus_id")
-        if bus_id is None:
-            continue
-        if not isinstance(bus_id, str) or bus_id not in bus_ids:
-            raise ValueError(f"device {device_id} references an undeclared bus")
-        if role in _ENVIRONMENTAL_ROLES and driver_id in {BME280_DRIVER_ID, BME680_DRIVER_ID}:
-            interface_kind = interface.get("kind")
-            if interface_kind not in {"i2c", "spi"} or bus_kinds[bus_id] != interface_kind:
-                raise ValueError("environmental driver interface kind must match an explicit I2C or SPI bus")
-        if bus_id not in assigned:
+        bus_id = _device_bus_assignment(device_id, role, driver_id, interface, bus_ids, bus_kinds)
+        if bus_id is not None and bus_id not in assigned:
             assigned.append(bus_id)
     return tuple(assigned)
 
 
-def _build_virtual_device(
-    item: Mapping[str, Any], bus_ids: set[str], bus_kinds: dict[str, str]
-) -> VirtualDevice:
+def _validate_device_identity(item: Any) -> tuple[str, str, str, str]:
     if not isinstance(item, Mapping):
         raise ValueError("each device descriptor must be an object")
     device_id, role = item.get("device_id"), item.get("role")
     vendor, model = item.get("vendor"), item.get("model")
-    driver_id, driver_version, source_revision = _device_driver_metadata(item)
     if not isinstance(device_id, str) or not device_id:
         raise ValueError("device identifiers must be non-empty strings")
     if not isinstance(role, str) or not role:
         raise ValueError(f"device {device_id} has no role")
     if not isinstance(vendor, str) or not vendor or not isinstance(model, str) or not model:
         raise ValueError(f"device {device_id} must declare vendor and model")
+    return device_id, role, vendor, model
+
+
+def _validate_device_driver(item: Mapping[str, Any], device_id: str) -> tuple[str, str, str | None]:
+    driver_id, driver_version, source_revision = _device_driver_metadata(item)
     if not isinstance(driver_id, str) or not driver_id:
         raise ValueError(f"device {device_id} must declare a driver ID")
     if not isinstance(driver_version, str) or not driver_version:
         raise ValueError(f"device {device_id} must declare a driver version")
+    return driver_id, driver_version, source_revision
+
+
+def _validate_device_capabilities(
+    item: Mapping[str, Any], device_id: str
+) -> tuple[list, tuple[str, ...]]:
     interfaces, capabilities = item.get("interfaces"), item.get("capabilities")
     if not isinstance(interfaces, list) or not isinstance(capabilities, list):
         raise ValueError(f"device {device_id} must declare interfaces and capabilities arrays")
-    assigned_buses = _assigned_device_buses(device_id, role, driver_id, interfaces, bus_ids, bus_kinds)
     if any(not isinstance(value, str) or not value for value in capabilities):
         raise ValueError(f"device {device_id} has an invalid capability")
+    return interfaces, tuple(capabilities)
+
+
+def _build_virtual_device(
+    item: Mapping[str, Any], bus_ids: set[str], bus_kinds: dict[str, str]
+) -> VirtualDevice:
+    device_id, role, vendor, model = _validate_device_identity(item)
+    driver_id, driver_version, source_revision = _validate_device_driver(item, device_id)
+    interfaces, capabilities = _validate_device_capabilities(item, device_id)
+    assigned_buses = _assigned_device_buses(device_id, role, driver_id, interfaces, bus_ids, bus_kinds)
     return VirtualDevice(
         device_id=device_id, role=role, vendor=vendor, model=model,
         driver_id=driver_id, driver_version=driver_version,
         driver_source_revision=source_revision, bus_ids=assigned_buses,
-        capabilities=tuple(capabilities),
+        capabilities=capabilities,
     )
-
 
 def _build_virtual_devices(
     raw_devices: list, bus_ids: set[str], bus_kinds: dict[str, str]
