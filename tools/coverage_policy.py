@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Versioned Rust-workspace coverage reporting and non-gating regression analysis."""
+"""Versioned Rust/Python production coverage reporting and non-gating regression analysis."""
 from __future__ import annotations
 
 import argparse
@@ -314,7 +314,7 @@ def build_report(
             branch_delta = None
             if old.get("branch_percent") is not None and new.get("branch_percent") is not None:
                 branch_delta = round(new["branch_percent"] - old["branch_percent"], 2)
-                if name in {"helmet-core", "helmet-proto"} and branch_delta < 0:
+                if name in {"rust:helmet-core", "rust:helmet-proto"} and branch_delta < 0:
                     regressions.append({
                         "module": name, "metric": "branch_percent",
                         "baseline": old["branch_percent"], "current": new["branch_percent"],
