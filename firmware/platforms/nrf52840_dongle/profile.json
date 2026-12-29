@@ -56,5 +56,12 @@
     "charger",
     "clinical_accuracy"
   ],
-  "devices": []
+  "devices": [],
+  "secure_boot": {
+    "status": "UNVERIFIED",
+    "evidence_level": "NONE",
+    "bootloader": null,
+    "trust_anchor_ref": null,
+    "rollback_protection": false
+  }
 }
