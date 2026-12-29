@@ -291,6 +291,10 @@ class DeviceLifecycleRepository:
         expires_at: float,
     ) -> None:
         with closing(self.store._connect()) as db:
+            db.execute(
+                "DELETE FROM device_lifecycle_challenges WHERE expires_at<=?",
+                (float(self.clock()),),
+            )
             try:
                 db.execute(
                     """
@@ -662,10 +666,11 @@ class DeviceLifecycleService:
 
     @staticmethod
     def _actor_id(principal: Any) -> str:
-        actor = getattr(principal, "user_id", None) or f"local-{principal.role}"
-        if not isinstance(actor, str) or _IDENTIFIER.fullmatch(actor) is None:
+        actor = getattr(principal, "user_id", None) or f"role:{principal.role}"
+        if not isinstance(actor, str) or not actor:
             raise DeviceLifecycleValidationError("actor identifier is invalid")
-        return actor
+        digest = hashlib.sha256(actor.encode("utf-8")).hexdigest()[:24]
+        return f"actor-{digest}"
 
     def _inventory(self, tenant_id: str, device_instance_id: str) -> dict[str, Any]:
         records = self.device_registry.list_devices(
@@ -787,8 +792,10 @@ class DeviceLifecycleService:
                 actor_id=self._actor_id(principal),
             )
         except Exception:
-            self.provisioning.revoke_device(principal, identity["device_id"])
-            self.repository.delete_challenge(challenge_id)
+            try:
+                self.provisioning.revoke_device(principal, identity["device_id"])
+            finally:
+                self.repository.delete_challenge(challenge_id)
             raise
         self.repository.delete_challenge(challenge_id)
         return record
