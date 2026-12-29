@@ -15,7 +15,7 @@ from typing import Any, Mapping, Protocol
 
 from gateway.device_registry import DeviceRegistry, DeviceRegistryError
 from gateway.profile_registry import ProfileRegistry, ProfileRegistryError
-from gateway.provisioning import DeviceBinding, ProvisioningError, ProvisioningService
+from gateway.provisioning import DeviceBinding, ProvisioningService
 
 LIFECYCLE_STATES = frozenset({"PROVISIONED", "ACTIVE", "SUSPENDED", "RETIRED"})
 ENROLLMENT_METHODS = frozenset({"qr", "ble", "usb", "factory_token"})
@@ -949,7 +949,9 @@ class DeviceLifecycleService:
             }
         try:
             self.provisioning.factory_reset(principal, record["device_id"])
-        except ProvisioningError:
+        except PermissionError:
+            raise
+        except Exception:
             identity = self.provisioning.get_identity(principal, record["device_id"])
             if identity is not None and identity.get("state") == "active":
                 identity = self.provisioning.revoke_device(principal, record["device_id"])
