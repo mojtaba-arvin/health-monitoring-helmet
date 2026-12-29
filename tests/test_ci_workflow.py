@@ -214,13 +214,17 @@ class CiWorkflowTests(unittest.TestCase):
 
     def test_authorized_merge_gate_rechecks_exact_head_base_and_idempotency(self):
         workflow = (WORKFLOWS / "authorized-merge-v2.yml").read_text(encoding="utf-8")
-        self.assertIn('ELIGIBLE_PRS="$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/pulls?per_page=100"', workflow)
-        self.assertIn('if [[ -z "$ELIGIBLE_PRS" ]]; then', workflow)
-        self.assertIn('PR_NUMBER="$ELIGIBLE_PRS"', workflow)
+        self.assertIn('OPEN_PRS="$(gh api --paginate "repos/$GH_REPO/pulls?state=open&per_page=100"', workflow)
+        self.assertNotIn('commits/$HEAD_SHA/pulls', workflow)
+        self.assertIn('tools/eligible_pr.py --repo "$GH_REPO" --head "$HEAD_SHA"', workflow)
+        self.assertIn("unique)", workflow)
+        self.assertIn("no_match)", workflow)
+        self.assertIn("ambiguous)", workflow)
+        self.assertIn('PR_NUMBER="$(jq -r \'.pr_number\' <<< "$RESOLUTION")"', workflow)
         self.assertIn('(.user.login == "mojtaba-arvin")', workflow)
         self.assertIn('(.user.login == "dependabot[bot]" and', workflow)
-        self.assertIn('any(.labels[]?; .name == "dependencies")', workflow)
-        self.assertIn('any(.labels[]?; .name == "allow-automation-commits")', workflow)
+        resolver = (ROOT / "tools" / "eligible_pr.py").read_text(encoding="utf-8")
+        self.assertIn('_DEPENDABOT_LABELS = frozenset({"dependencies", "allow-automation-commits"})', resolver)
         self.assertIn(".head.sha == $head", workflow)
         self.assertIn('.base.ref == "main"', workflow)
         self.assertIn("BASE_SHA=\"$(jq -r '.base.sha' <<< \"$PR_DATA\")\"", workflow)
@@ -229,8 +233,32 @@ class CiWorkflowTests(unittest.TestCase):
         self.assertIn('".github/workflows/commit-identity.yml:pull_request_target"', workflow)
         self.assertIn('".github/workflows/branch-name-enforcement.yml:pull_request"', workflow)
         self.assertIn("later workflow completion will re-evaluate this PR", workflow)
-        self.assertIn("No unique eligible maintainer or Dependabot PR targets main at this exact head; nothing to merge.", workflow)
+        self.assertIn("No eligible open PR targets this exact head; nothing to merge.", workflow)
+        self.assertIn("Multiple eligible open PRs target this exact head; refusing to merge.", workflow)
         self.assertNotIn("sleep 10", workflow)
+
+
+    def test_merge_script_rechecks_all_exact_head_workflows_with_full_arguments(self):
+        merge_script = (ROOT / "tools" / "merge.sh").read_text(encoding="utf-8")
+        final_recheck = merge_script.split(
+            "# Re-read the exact-head workflow evidence after branch-update and head checks.",
+            1,
+        )[1].split("# Request native Auto-merge", 1)[0]
+        self.assertIn(
+            '(.event == "pull_request" or .event == "pull_request_target")',
+            final_recheck,
+        )
+        self.assertIn("{id, name, path, status, conclusion, head_sha, event, pull_requests, created_at}", final_recheck)
+        for required_call in (
+            'require_workflow "ci-pr" ".github/workflows/ci-pr.yml" "pull_request" "t1"',
+            'require_workflow "Commit identity" ".github/workflows/commit-identity.yml" "pull_request_target" "Commit identity"',
+            'require_workflow "Branch name enforcement" ".github/workflows/branch-name-enforcement.yml" "pull_request" "enforce"',
+            'require_workflow "supply-chain" ".github/workflows/supply-chain.yml" "pull_request" "source-dependencies"',
+            'require_workflow "container-image" ".github/workflows/container-image.yml" "pull_request" "image"',
+        ):
+            self.assertIn(required_call, final_recheck)
+        self.assertNotIn('require_workflow "ci-pr" "t1"', final_recheck)
+        self.assertNotIn('require_workflow "ci-docs" "docs"', final_recheck)
 
     def test_merge_gate_requires_code_ci_for_protected_markdown_paths(self):
         workflow = (WORKFLOWS / "authorized-merge-v2.yml").read_text(encoding="utf-8")
