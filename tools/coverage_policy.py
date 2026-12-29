@@ -26,7 +26,7 @@ EXCLUDED_CRATES = (
     "crates/helmet-transport-ble/",
     "crates/helmet-transport-irda-sir/",
 )
-CANDIDATE_THRESHOLDS = {"core_line_percent": 80.0, "workspace_line_percent": 60.0}
+CANDIDATE_THRESHOLDS = {"core_line_percent": 80.0, "repository_line_percent": 60.0}
 
 EXCLUDED_PYTHON_PARTS = {
     "tests", "docs", "examples", "benchmarks", "fixtures", "generated",
@@ -328,7 +328,7 @@ def build_report(
         "source_sha": source_sha,
         "tool_versions": {"cargo_llvm_cov": tool_version, "python": python_version},
         "scope": {
-            "repository_wide": "Rust workspace members only",
+            "repository_wide": "Rust workspace members and tracked Python production modules",
             "core": list(CORE_PREFIXES),
             "note": (
                 "Repository coverage combines Rust workspace members and tracked Python "
@@ -339,7 +339,7 @@ def build_report(
         "candidate_thresholds": {
             "binding": False,
             "core_line_percent": CANDIDATE_THRESHOLDS["core_line_percent"],
-            "workspace_line_percent": CANDIDATE_THRESHOLDS["workspace_line_percent"],
+            "repository_line_percent": CANDIDATE_THRESHOLDS["repository_line_percent"],
         },
         "exclusions": {
             "version": EXCLUSIONS_VERSION,
@@ -370,7 +370,7 @@ def build_report(
 def render_markdown(report: dict[str, Any]) -> str:
     core, repository = report["core"], report["repository"]
     lines = [
-        "# Rust coverage report",
+        "# Repository coverage report",
         "",
         f"Source SHA: {report['source_sha']}",
         f"cargo-llvm-cov: {report['tool_versions']['cargo_llvm_cov']}",
@@ -385,9 +385,9 @@ def render_markdown(report: dict[str, Any]) -> str:
         f"| Python production | {report['python']['lines_covered']}/{report['python']['lines_found']} ({report['python']['line_percent']}%) | 0/0 (n/a) | {report['python']['files']} |" if report["python"] is not None else "| Python production | not collected | n/a | 0 |",
         f"| Repository total | {repository['lines_covered']}/{repository['lines_found']} ({repository['line_percent']}%) | {repository['branches_covered']}/{repository['branches_found']} ({repository['branch_percent']}%) | {repository['files']} |",
         "",
-        "## Per-crate coverage",
+        "## Per-module coverage",
         "",
-        "| Crate | Lines | Branches | Trend |",
+        "| Module | Lines | Branches | Trend |",
         "|---|---:|---:|---|",
     ]
     for name, item in report["modules"].items():
@@ -410,7 +410,7 @@ def render_markdown(report: dict[str, Any]) -> str:
         "## Candidate thresholds (non-binding)",
         "",
         f"- Core line coverage: {report['candidate_thresholds']['core_line_percent']}% candidate.",
-        f"- Rust workspace line coverage: {report['candidate_thresholds']['workspace_line_percent']}% candidate.",
+        f"- Repository line coverage: {report['candidate_thresholds']['repository_line_percent']}% candidate.",
         "- Absolute thresholds are informational only; no threshold is enforced until accepted by policy.",
         "",
         "## Exclusions",
