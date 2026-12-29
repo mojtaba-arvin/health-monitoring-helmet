@@ -162,7 +162,7 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         manifest = (ROOT / "firmware" / "Cargo.toml").read_text(encoding="utf-8")
         lockfile = (ROOT / "firmware" / "Cargo.lock").read_text(encoding="utf-8")
         for package, version in (
-            ("embassy-time", "0.5.0"),
+            ("embassy-time", "0.5.2"),
             ("embassy-time-driver", "0.2.3"),
             ("embassy-time-queue-utils", "0.3.2"),
         ):
