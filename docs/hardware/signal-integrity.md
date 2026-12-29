@@ -127,7 +127,7 @@ Do not infer a maximum trace length, impedance target, pull-up value, or bus-cap
 - [Manufacturer source register](reference-designs/helmet-nrf52840-max86141/SOURCES.md)
 - [Interface and pin map](reference-designs/helmet-nrf52840-max86141/INTERFACE.md)
 - [Component manifest](reference-designs/helmet-nrf52840-max86141/component-manifest.json)
-- [BOM CSV](reference-designs/helmet-nrf52840-max86141/BOM.bom)
+- [BOM file](reference-designs/helmet-nrf52840-max86141/BOM.bom)
 - [KiCad schematic](reference-designs/helmet-nrf52840-max86141/nrf52840_max86141.kicad_sch)
 - [KiCad PCB](reference-designs/helmet-nrf52840-max86141/nrf52840_max86141.kicad_pcb)
 
@@ -135,7 +135,7 @@ Do not infer a maximum trace length, impedance target, pull-up value, or bus-cap
 - [Manufacturer source register](reference-designs/helmet-stm32h7-icm42686/SOURCES.md)
 - [Interface and pin map](reference-designs/helmet-stm32h7-icm42686/INTERFACE.md)
 - [Component manifest](reference-designs/helmet-stm32h7-icm42686/component-manifest.json)
-- [BOM CSV](reference-designs/helmet-stm32h7-icm42686/BOM.bom)
+- [BOM file](reference-designs/helmet-stm32h7-icm42686/BOM.bom)
 - [KiCad schematic](reference-designs/helmet-stm32h7-icm42686/stm32h7_icm42686.kicad_sch)
 - [KiCad PCB](reference-designs/helmet-stm32h7-icm42686/stm32h7_icm42686.kicad_pcb)
 
