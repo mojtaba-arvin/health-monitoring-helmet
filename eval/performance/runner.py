@@ -109,19 +109,21 @@ def make_event(seed: int, device_number: int, sequence: int) -> dict[str, Any]:
         "fault_code": None,
         "source_class": "synthetic",
         "human_data": False,
-        "traceparent": f"00-{trace_id}-{sequence:016x}-01",
     }
 
 
 def post_event(base_url: str, device_token: str, payload: dict[str, Any]) -> dict[str, Any]:
     body = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    device_number = int(str(payload["device_id"]).rsplit("-", 1)[1])
+    sequence = int(payload["sequence"])
+    trace_id = f"{device_number:016x}{sequence:016x}"
     request = urllib.request.Request(
         base_url.rstrip("/") + "/v1/events",
         data=body,
         headers={
             "Authorization": "Bearer " + device_token,
             "Content-Type": "application/json",
-            "traceparent": payload["traceparent"],
+            "traceparent": f"00-{trace_id}-{sequence:016x}-01",
         },
         method="POST",
     )
