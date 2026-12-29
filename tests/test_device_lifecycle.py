@@ -212,6 +212,17 @@ class DeviceLifecycleTests(unittest.TestCase):
         record, _, _ = self.enroll()
         self.assertEqual(record["lifecycle_state"], "PROVISIONED")
         self.assertEqual(record["revision"], 1)
+        with self.assertRaises(DeviceLifecycleStateError):
+            self.lifecycle.repository.transition(
+                "tenant-a",
+                record["device_instance_id"],
+                expected_revision=record["revision"],
+                to_state="RETIRED",
+                action="retire",
+                actor_id="admin-1",
+                outcome="success",
+                metadata={},
+            )
 
         active = self.lifecycle.activate(
             self.admin, "helmet-unit-001", expected_revision=record["revision"]
