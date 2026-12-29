@@ -778,8 +778,10 @@ class DeviceLifecycleService:
                     reason_code="invalid_channel_proof",
                 )
             finally:
-                self.provisioning.repository.delete_challenge(challenge_id)
-                self.repository.delete_challenge(challenge_id)
+                try:
+                    self.provisioning.repository.delete_challenge(challenge_id)
+                finally:
+                    self.repository.delete_challenge(challenge_id)
             raise PermissionError("enrollment channel proof is invalid")
         try:
             identity = self.provisioning.complete_enrollment(principal, challenge_id, nonce)
