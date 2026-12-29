@@ -94,7 +94,7 @@ jobs:
           source deploy/secrets/tool-versions.env
           go install filippo.io/age/cmd/age@"${AGE_VERSION}"
           go install filippo.io/age/cmd/age-keygen@"${AGE_VERSION}"
-          printf '%s\\n' "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          printf '%s\n' "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
           test -x "$(go env GOPATH)/bin/age"
           test -x "$(go env GOPATH)/bin/age-keygen"
 
