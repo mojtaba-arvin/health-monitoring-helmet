@@ -1,5 +1,7 @@
 name: firmware-matrix
 
+run-name: firmware-matrix [gateway_request_id=${{ inputs.gateway_request_id }}]
+
 on:
   pull_request:
     paths:
@@ -37,6 +39,10 @@ on:
       - ".github/workflows/firmware-matrix.yml"
   workflow_dispatch:
     inputs:
+      gateway_request_id:
+        description: Optional Gateway request ID used to correlate the dispatched run
+        required: false
+        type: string
       source_sha:
         description: Exact current main commit to build
         required: true
