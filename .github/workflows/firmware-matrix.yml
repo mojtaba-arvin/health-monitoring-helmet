@@ -1,5 +1,7 @@
 name: firmware-matrix
 
+run-name: firmware-matrix [gateway_request_id=${{ inputs.gateway_request_id }}]
+
 on:
   pull_request:
     paths:
@@ -37,9 +39,42 @@ on:
       - ".github/workflows/firmware-matrix.yml"
   workflow_dispatch:
     inputs:
+      gateway_request_id:
+        description: Optional Gateway request ID used to correlate the dispatched run
+        required: false
+        type: string
       source_sha:
         description: Exact current main commit to build
         required: true
+        type: string
+      refresh_bsp_lockfile:
+        description: Generate and upload a lockfile for an exact admitted BSP PR
+        required: false
+        default: false
+        type: boolean
+      target_pr_number:
+        description: Exact open BSP PR number for lockfile refresh
+        required: false
+        type: string
+      target_head_sha:
+        description: Exact BSP PR head SHA
+        required: false
+        type: string
+      target_base_sha:
+        description: Exact BSP PR base SHA
+        required: false
+        type: string
+      manifest_path:
+        description: BSP Cargo manifest path under crates/helmet-bsp-*
+        required: false
+        type: string
+      target_triple:
+        description: Exact Rust target triple for the BSP check
+        required: false
+        type: string
+      features:
+        description: Exact comma-separated Cargo features for the BSP check
+        required: false
         type: string
 
 permissions:
@@ -51,7 +86,7 @@ concurrency:
 
 jobs:
   plan:
-    if: github.event_name != 'workflow_dispatch' || inputs.source_sha == github.sha
+    if: github.event_name != 'workflow_dispatch' || (inputs.source_sha == github.sha && inputs.refresh_bsp_lockfile != true)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -162,8 +197,110 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  refresh_bsp_lockfile:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.refresh_bsp_lockfile == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Checkout trusted workflow policy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Validate exact BSP PR admission
+        id: admission
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ inputs.target_pr_number }}
+          EXPECTED_HEAD_SHA: ${{ inputs.target_head_sha }}
+          EXPECTED_BASE_SHA: ${{ inputs.target_base_sha }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          MANIFEST_PATH: ${{ inputs.manifest_path }}
+          TARGET_TRIPLE: ${{ inputs.target_triple }}
+          FEATURES: ${{ inputs.features }}
+        run: |
+          set -euo pipefail
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
+          [[ "$EXPECTED_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$EXPECTED_BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$SOURCE_SHA" = "$GITHUB_SHA"
+          [[ "$MANIFEST_PATH" =~ ^crates/helmet-bsp-[a-z0-9-]+/Cargo\.toml$ ]]
+          [[ "$TARGET_TRIPLE" =~ ^(thumbv7em-none-eabi|thumbv7em-none-eabihf|xtensa-esp32s3-none-elf)$ ]]
+          [[ "$FEATURES" =~ ^[A-Za-z0-9,_-]+$ ]]
+          gh api "repos/$GH_REPO/pulls/$PR_NUMBER" > "$RUNNER_TEMP/pr.json"
+          python3 - "$RUNNER_TEMP/pr.json" "$EXPECTED_HEAD_SHA" "$EXPECTED_BASE_SHA" "$GH_REPO" "$MANIFEST_PATH" "$GITHUB_OUTPUT" <<'PY'
+          import json, re, sys
+          path, head, base, repo, manifest, output = sys.argv[1:]
+          pr = json.load(open(path, encoding="utf-8"))
+          labels = {item.get("name") for item in pr.get("labels", [])}
+          checks = {
+              "PR is open": pr.get("state") == "open",
+              "PR is ready": pr.get("draft") is False,
+              "base is main": pr.get("base", {}).get("ref") == "main",
+              "exact head": pr.get("head", {}).get("sha") == head,
+              "exact base": pr.get("base", {}).get("sha") == base,
+              "same repository": pr.get("head", {}).get("repo", {}).get("full_name") == repo and pr.get("base", {}).get("repo", {}).get("full_name") == repo,
+              "automation authorization label": "allow-automation-commits" in labels,
+              "safe BSP manifest": bool(re.fullmatch(r"crates/helmet-bsp-[a-z0-9-]+/Cargo\.toml", manifest)),
+          }
+          failed = [name for name, ok in checks.items() if not ok]
+          if failed:
+              raise SystemExit("BSP lock refresh refused: " + "; ".join(failed))
+          branch = pr.get("head", {}).get("ref", "")
+          if not branch.startswith(("feat/issue-", "fix/issue-", "ci/issue-", "chore/issue-")):
+              raise SystemExit("Unexpected BSP PR branch namespace.")
+          lockfile = manifest.rsplit("/", 1)[0] + "/Cargo.lock"
+          with open(output, "a", encoding="utf-8") as stream:
+              stream.write(f"branch={branch}\nlockfile={lockfile}\n")
+          PY
+      - name: Fetch and checkout exact BSP PR head
+        env:
+          EXPECTED_HEAD_SHA: ${{ inputs.target_head_sha }}
+          BRANCH: ${{ steps.admission.outputs.branch }}
+        run: |
+          set -euo pipefail
+          git fetch origin "refs/heads/$BRANCH:refs/remotes/origin/bsp-lock-refresh"
+          test "$(git rev-parse refs/remotes/origin/bsp-lock-refresh)" = "$EXPECTED_HEAD_SHA"
+          git checkout --detach "$EXPECTED_HEAD_SHA"
+      - name: Install pinned BSP toolchain and target
+        env:
+          TARGET_TRIPLE: ${{ inputs.target_triple }}
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.88.0 --profile minimal
+          rustup target add --toolchain 1.88.0 "$TARGET_TRIPLE"
+      - name: Generate and verify exact BSP lockfile
+        env:
+          MANIFEST_PATH: ${{ inputs.manifest_path }}
+          TARGET_TRIPLE: ${{ inputs.target_triple }}
+          FEATURES: ${{ inputs.features }}
+          LOCKFILE_PATH: ${{ steps.admission.outputs.lockfile }}
+        run: |
+          set -euo pipefail
+          export CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback
+          cargo +1.88.0 generate-lockfile --manifest-path "$MANIFEST_PATH"
+          cargo +1.88.0 test --manifest-path "$MANIFEST_PATH" --locked --lib
+          cargo +1.88.0 check --manifest-path "$MANIFEST_PATH" --locked --target "$TARGET_TRIPLE" --features "$FEATURES"
+          if [[ -f "${MANIFEST_PATH%/Cargo.toml}/check_licenses.py" ]]; then
+            python3 "${MANIFEST_PATH%/Cargo.toml}/check_licenses.py" --manifest-path "$MANIFEST_PATH" --locked --features "$FEATURES" --toolchain 1.88.0
+          fi
+          echo "Generated lockfile SHA-256: $(sha256sum "$LOCKFILE_PATH" | cut -d" " -f1)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Generated package count: $(grep -c "^\[\[package\]\]" "$LOCKFILE_PATH")" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload generated BSP lockfile artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bsp-lock-${{ inputs.target_pr_number }}-${{ inputs.target_head_sha }}
+          path: ${{ steps.admission.outputs.lockfile }}
+          if-no-files-found: error
+          retention-days: 7
+
   sign:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && inputs.refresh_bsp_lockfile != true
     needs: [plan, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
