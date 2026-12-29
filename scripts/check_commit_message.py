@@ -10,6 +10,12 @@ SUBJECT_RE = re.compile(r"^(feat|fix|test|docs|refactor|perf|ci|build|chore|audi
 ISSUE_RE = re.compile(r"^Issue: #[1-9][0-9]*$")
 GATEWAY_BOT_EMAIL = "365439602+mojtaba-repository-automation[bot]@users.noreply.github.com"
 GATEWAY_BRANCH_RE = re.compile(r"^[a-z0-9][a-z0-9._/-]*$")
+# Historical Gateway merge commits retained by the two explicitly migrated replacement PRs.
+# This mapping is not a branch-creation allowlist and does not relax bot/parent/ancestry checks.
+LEGACY_GATEWAY_MERGE_BRANCHES = {
+    "ci/issue-1526": frozenset({"ci/issue-935"}),
+    "feat/issue-1528": frozenset({"feat/issue-1013"}),
+}
 DEPENDABOT_BOT_EMAIL = "49699333+dependabot[bot]@users.noreply.github.com"
 DEPENDABOT_SIGNOFF = "Signed-off-by: dependabot[bot] <support@github.com>"
 DEPENDABOT_SUBJECT_RE = re.compile(
@@ -233,9 +239,13 @@ def validate_lockfile_automation_commit(
     if author_email != LOCKFILE_AUTOMATION_BOT_EMAIL:
         errors.append("author email is not the exact allowlisted GitHub Actions bot identity")
     normalized = message.replace("\r\n", "\n")
-    if normalized.endswith("\n"):
-        errors.append("message must not end with an extra newline")
-    if normalized != LOCKFILE_AUTOMATION_MESSAGE:
+    # git show --format=%B emits the commit object's canonical terminal newline.
+    # Accept that one byte only for this exact SHA/author/path allowlist; reject
+    # any additional newline or any change to the message content.
+    if normalized not in {
+        LOCKFILE_AUTOMATION_MESSAGE,
+        LOCKFILE_AUTOMATION_MESSAGE + "\n",
+    }:
         errors.append("message does not exactly match the allowlisted firmware lockfile commit")
     if (
         len(changed_paths) != len(LOCKFILE_AUTOMATION_PATHS)
@@ -256,9 +266,19 @@ def validate(
         if expected_branch is None or not GATEWAY_BRANCH_RE.fullmatch(expected_branch):
             return ["expected branch must be a validated lowercase PR head ref"]
         expected = f"Merge branch 'main' into {expected_branch}"
-        if normalized != expected:
+        # git show --format=%B exposes the commit object's single canonical
+        # terminal newline. Accept exactly that newline, but reject extra blank
+        # lines and any change to the message content.
+        message_text = normalized[:-1] if normalized.endswith("\n") else normalized
+        if message_text.endswith("\n"):
             return ["Gateway merge message must exactly match the approved main-into-PR-head format"]
-        return []
+        if message_text == expected:
+            return []
+        legacy_refs = LEGACY_GATEWAY_MERGE_BRANCHES.get(expected_branch, frozenset())
+        legacy_match = re.fullmatch(r"Merge branch 'main' into ([a-z0-9][a-z0-9._/-]*)", message_text)
+        if legacy_match and legacy_match.group(1) in legacy_refs:
+            return []
+        return ["Gateway merge message must exactly match the approved main-into-PR-head format"]
 
     lines = normalized.split("\n")
     subject = lines[0].strip() if lines else ""

@@ -112,6 +112,61 @@ class GatewayMergeCommitPolicyTests(unittest.TestCase):
                 expected_branch="ci/issue-936",
             )
         )
+        # The two replacement PRs retain valid historical Gateway merges from
+        # their superseded source branches; each legacy ref is bound to one exact
+        # current PR branch and cannot be reused across migrations.
+        self.assertEqual(
+            [],
+            validate(
+                "Merge branch 'main' into ci/issue-935",
+                allow_gateway_merge=True,
+                expected_branch="ci/issue-1526",
+            ),
+        )
+        self.assertEqual(
+            [],
+            validate(
+                "Merge branch 'main' into feat/issue-1013",
+                allow_gateway_merge=True,
+                expected_branch="feat/issue-1528",
+            ),
+        )
+        self.assertTrue(
+            validate(
+                "Merge branch 'main' into feat/issue-1013",
+                allow_gateway_merge=True,
+                expected_branch="ci/issue-1526",
+            )
+        )
+        self.assertTrue(
+            validate(
+                "Merge branch 'main' into ci/issue-999",
+                allow_gateway_merge=True,
+                expected_branch="ci/issue-1526",
+            )
+        )
+        for gateway_message, head_ref in (
+            ("Merge branch 'main' into ci/issue-1526\n", "ci/issue-1526"),
+            ("Merge branch 'main' into ci/issue-935\n", "ci/issue-1526"),
+            ("Merge branch 'main' into feat/issue-1528\n", "feat/issue-1528"),
+            ("Merge branch 'main' into feat/issue-1013\n", "feat/issue-1528"),
+        ):
+            with self.subTest(gateway_message=repr(gateway_message), head_ref=head_ref):
+                self.assertEqual(
+                    [],
+                    validate(
+                        gateway_message,
+                        allow_gateway_merge=True,
+                        expected_branch=head_ref,
+                    ),
+                )
+        self.assertTrue(
+            validate(
+                "Merge branch 'main' into feat/issue-1013\n\n",
+                allow_gateway_merge=True,
+                expected_branch="feat/issue-1528",
+            )
+        )
         self.assertEqual(
             [],
             validate("feat(observability): add metrics\n\nIssue: #1013"),
@@ -129,15 +184,17 @@ class GatewayMergeCommitPolicyTests(unittest.TestCase):
             "crates/helmet-bsp-stm32h753zi/Cargo.lock",
             "crates/helmet-bsp-stm32wl55jc/Cargo.lock",
         ]
-        self.assertEqual(
-            [],
-            validate_lockfile_automation_commit(
-                "e04012fd74c7ae146150ce05f42f85d4caccb084",
-                "41898282+github-actions[bot]@users.noreply.github.com",
-                message,
-                paths,
-            ),
-        )
+        for message_file_content in (message, message + "\n"):
+            with self.subTest(message_file_content=repr(message_file_content)):
+                self.assertEqual(
+                    [],
+                    validate_lockfile_automation_commit(
+                        "e04012fd74c7ae146150ce05f42f85d4caccb084",
+                        "41898282+github-actions[bot]@users.noreply.github.com",
+                        message_file_content,
+                        paths,
+                    ),
+                )
 
     def test_lockfile_automation_exception_rejects_any_identity_message_or_path_change(self):
         message = (
@@ -158,6 +215,9 @@ class GatewayMergeCommitPolicyTests(unittest.TestCase):
             ("e04012fd74c7ae146150ce05f42f85d4caccb084",
              "41898282+github-actions[bot]@users.noreply.github.com",
              message + "\nextra", paths),
+            ("e04012fd74c7ae146150ce05f42f85d4caccb084",
+             "41898282+github-actions[bot]@users.noreply.github.com",
+             message + "\n\n", paths),
             ("e04012fd74c7ae146150ce05f42f85d4caccb084",
              "41898282+github-actions[bot]@users.noreply.github.com",
              message, paths + ["README.md"]),
