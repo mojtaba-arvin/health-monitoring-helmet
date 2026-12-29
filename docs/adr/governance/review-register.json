@@ -242,7 +242,14 @@
     },
     {
       "adr_id": "ADR-0036",
-      "path": "docs/adr/0036-worker-privacy-api.md",
+      "path": "docs/adr/0036-encrypted-offhost-disaster-recovery.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0037",
+      "path": "docs/adr/0037-worker-privacy-api.md",
       "review_status": "not_reviewed",
       "last_reviewed": null,
       "next_review_due": null
