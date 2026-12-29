@@ -6,6 +6,7 @@ COPY api/ ./api/
 COPY central/ ./central/
 COPY gateway/ ./gateway/
 COPY observability/ ./observability/
+COPY tools/dr/ ./tools/dr/
 RUN useradd --uid 10001 --create-home central && mkdir -p /data && chown -R central:central /app /data
 USER 10001:10001
 ENV CENTRAL_DB_PATH=/data/central.sqlite3
