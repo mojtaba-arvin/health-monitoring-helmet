@@ -93,7 +93,7 @@ class CoveragePolicyTests(unittest.TestCase):
         self.assertEqual(report["core"]["line_percent"], 100.0)
         self.assertEqual(report["repository"]["lines_found"], 3)
         self.assertEqual(report["repository"]["lines_covered"], 2)
-        self.assertEqual(report["modules"]["helmet-location"]["line_percent"], 50.0)
+        self.assertEqual(report["modules"]["rust:helmet-location"]["line_percent"], 50.0)
 
     def test_test_only_records_do_not_increase_repository_coverage(self) -> None:
         self.write_source("crates/helmet-core/src/lib.rs", "pub fn core() {}\n")
@@ -118,7 +118,7 @@ class CoveragePolicyTests(unittest.TestCase):
             json.dumps({
                 "source_sha": "previous",
                 "modules": {
-                    "helmet-core": {
+                    "rust:helmet-core": {
                         "lines_found": 2,
                         "lines_covered": 2,
                         "line_percent": 100.0,
@@ -136,7 +136,7 @@ class CoveragePolicyTests(unittest.TestCase):
         )
 
         self.assertEqual(report["baseline"]["status"], "available")
-        self.assertTrue(any(item["module"] == "helmet-core" for item in report["regressions"]))
+        self.assertTrue(any(item["module"] == "rust:helmet-core" for item in report["regressions"]))
         self.assertFalse(report["candidate_thresholds"]["binding"])
         self.assertEqual(report["candidate_thresholds"]["core_line_percent"], 80.0)
 
@@ -169,6 +169,19 @@ class CoveragePolicyTests(unittest.TestCase):
 
         self.assertEqual(parsed["crates/helmet-core/src/lib.rs"]["lines"], {1: 1})
         self.assertEqual(parsed["crates/helmet-core/src/lib.rs"]["branches"], {(2, "0", "0"): 1})
+
+
+    def test_python_production_scope_excludes_tests_and_docs(self) -> None:
+        self.assertFalse(coverage_policy.is_excluded_python_path("tools/coverage_policy.py"))
+        self.assertTrue(coverage_policy.is_excluded_python_path("tests/test_coverage_policy.py"))
+        self.assertTrue(coverage_policy.is_excluded_python_path("docs/example.py"))
+
+    def test_python_line_metrics_count_only_executable_source_lines(self) -> None:
+        item = coverage_policy.python_file_metrics({1: 1, 2: 1, 3: 1}, {1, 3})
+        self.assertEqual(item["lines_found"], 3)
+        self.assertEqual(item["lines_covered"], 2)
+        self.assertEqual(item["line_percent"], 66.67)
+        self.assertEqual(item["branches_found"], 0)
 
 
 if __name__ == "__main__":
