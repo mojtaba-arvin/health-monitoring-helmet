@@ -10,7 +10,7 @@ This document records component timing limits and manufacturer layout instructio
 
 | Reference profile | Host and logic target | Sensor and source revision | Candidate bus | I2C disposition |
 |---|---|---|---|---|
-| [nRF52840 / MAX86141](reference-designs/helmet-nrf52840-max86141/README.md) | u-blox NINA-B306-01B-00; 1.8 V host-side logic target, source UBX-17052099 R15 (2026-02-16) | Analog Devices MAX86141ENP+; MAX86140/MAX86141 Data Sheet Rev. 5 (2023-08-24) | Four-wire SPI: SCLK, SDI, SDO, active-low CSB | MAX86141 has no I2C interface. Do not assign I2C to this profile. |
+| [nRF52840 / MAX86141](reference-designs/helmet-nrf52840-max86141/README.md) | u-blox NINA-B306-01B-00; 1.8 V host-side logic target, source UBX-17052099 R15 (2026-02-16) | Analog Devices MAX86141ENP+; MAX86140/MAX86141 Data Sheet Rev. 5 (document 19-100051; PDF footer 7/23) | Four-wire SPI: SCLK, SDI, SDO, active-low CSB | MAX86141 has no I2C interface. Do not assign I2C to this profile. |
 | [STM32H7 / ICM-42686-P](reference-designs/helmet-stm32h7-icm42686/README.md) | STM32H753ZIT6; 3.3 V host target, source DS12117 Rev. 10 | TDK InvenSense ICM-42686-P; DS-000348 Rev. 1.4 (2024-11-19) | Four-wire SPI: SCLK, SDI, SDO, active-low CS | The component also supports I2C, but this candidate maps SPI and does not route I2C. I2C values below are an alternative-interface reference only. |
 
 The MAX86141 data sheet describes SPI/QSPI/Micro-wire/DSP-compatible host interfaces; it does not specify I2C. The ICM-42686-P data sheet supports I3C, I2C, and SPI. Its I2C typical circuit uses open-drain SDA/SCL and requires pull-up resistors (10 kΩ is shown as an example); for I2C mode, AP_CS is tied to VDDIO. The current STM32 candidate instead maps AP_CS as active-low SPI chip select. Do not change bus mode without revising the pin map, schematic, firmware contract, and evidence baseline.
@@ -19,7 +19,7 @@ The MAX86141 data sheet describes SPI/QSPI/Micro-wire/DSP-compatible host interf
 
 ### 2.1 MAX86141 — four-wire SPI
 
-Source: Analog Devices, *MAX86140/MAX86141 Data Sheet*, Rev. 5, 2023-08-24:
+Source: Analog Devices, *MAX86140/MAX86141 Data Sheet*, document 19-100051, Rev. 5 (PDF footer 7/23):
 - Electrical Characteristics, Table on PDF page 8.
 - Detailed SPI Timing, PDF page 53.
 - Layout Guidelines, PDF page 49.
@@ -28,6 +28,7 @@ Source: Analog Devices, *MAX86140/MAX86141 Data Sheet*, Rev. 5, 2023-08-24:
 | Parameter | Datasheet value | Interpretation for this candidate |
 |---|---:|---|
 | SCLK frequency | 4 MHz maximum | Do not configure this sensor above 4 MHz. |
+| SCLK/SDI/CSB input thresholds | VIL 0.4 V maximum; VIH 1.4 V minimum | Datasheet digital-I/O limits under the stated 1.8 V supply conditions; nominal host voltage match is not measured margin. |
 | SCLK period | 125 ns minimum | Datasheet timing limit. |
 | SCLK high / low pulse width | 40 ns minimum each | Datasheet timing limit. |
 | CSB fall to first SCLK rising edge (`tCSS0`) | 20 ns minimum | CSB setup requirement. |
@@ -43,7 +44,7 @@ Source: Analog Devices, *MAX86140/MAX86141 Data Sheet*, Rev. 5, 2023-08-24:
 
 The data sheet marks the SPI timing table as guaranteed by design, not production tested. It does not specify a board-level maximum trace length, controlled impedance, total SPI bus capacitance, or SCLK rise/fall-time limit for this candidate. Those values remain UNSET.
 
-**Pull-ups:** the typical application circuit shows an external pull-up on INT and says its value is system-dependent. The candidate maps INT to J1 but does not select a resistor. Record `INT pull-up = UNSET` until the host input mode, reset state, rail, leakage, and measured bus load are designed. The source does not specify SPI-line pull-up values; do not invent them.
+**Pull-ups:** the typical application circuits show system-dependent pull-ups on INT and, depending on GPIO mode, GPIO1/GPIO2; the data sheet explicitly says resistor values must be based on the system design. This candidate maps INT/GPIO signals but selects no resistor or GPIO output mode. Record each applicable pull-up as UNSET until host input mode, reset state, rail, leakage, and measured load are designed. The source does not specify SPI-line pull-up values; do not invent them.
 
 ### 2.2 ICM-42686-P — four-wire SPI
 
@@ -67,7 +68,7 @@ Source: TDK InvenSense, *ICM-42686-P Datasheet*, DS-000348 Rev. 1.4:
 
 Table 6's typical operating-circuit header states VDD = VDDIO = 1.8 V and TA = 25°C unless otherwise noted; its note says the timing values are based on characterization of five parts over temperature and voltage. This candidate's interface map uses a 3.3 V host target. Do not treat the pinout-only candidate as proof of timing margin at the host, connector, or routed-board level.
 
-The datasheet's SPI configuration table lists `SPI_SLEW_RATE = 5` for the SPI driver setting and warns that strong output slew can induce ground bounce. This is a register-level device setting, not a measured board result. Firmware selection and physical edge validation remain separate acceptance items.
+The datasheet gives `DRIVE_CONFIG` reset value `0x05`; its interface-setting table lists `SPI_SLEW_RATE = 5` for SPI. The register controls the sensor's output pins (including SDO/interrupt outputs), not the host's SCLK driver; setting `101` corresponds to the `< 2 ns` output-slew range. The datasheet's ground-bounce warning appears in its I3C-mode note, so it is a reason to review output-edge/return-path behavior, not evidence of an SPI failure. The host-generated SCLK edge must independently satisfy Table 6. No register setting or physical edge has been verified on this candidate.
 
 ### 2.3 ICM-42686-P — I2C alternative, not routed
 
@@ -78,7 +79,7 @@ The same DS-000348 Rev. 1.4 data sheet specifies Fast-mode Plus I2C up to 1 MHz.
 - Repeated START hold/setup: 0.26 µs minimum; data setup: 50 ns minimum; STOP setup and bus-free time: 0.5 µs minimum.
 - The typical I2C application circuit states that SDA/SCL are open drain and require pull-ups; 10 kΩ is an example, not a selected value for this design.
 
-These are component-interface limits, not measurements or a selection for the current candidate. The actual I2C bus capacitance, pull-up resistance, sink-current margin, trace geometry, and rise/fall waveforms are all UNSET. The current STM32 profile is SPI; no I2C pull-ups are specified or fitted.
+These are component-interface limits, not measurements or a selection for the current candidate. Table 5's typical operating-circuit header uses VDD = VDDIO = 1.8 V at 25°C unless otherwise noted; this STM32 candidate targets 3.3 V, so do not claim the alternative I2C timing margin at 3.3 V without a reviewed source condition and measurement. The actual I2C bus capacitance, pull-up resistance, sink-current margin, trace geometry, and rise/fall waveforms are all UNSET. The current STM32 profile is SPI; no I2C pull-ups are specified or fitted.
 
 ## 3. Routing, loading, and grounding disposition
 
@@ -98,7 +99,7 @@ These are component-interface limits, not measurements or a selection for the cu
 
 The MAX86140/MAX86141 Rev. 5 Layout Guidelines recommend shorting VDD_ANA and VDD_DIG on the PCB; shorting GND_ANA, GND_DIG, and PGND to one PCB ground plane at the edge of the WLP grid; and placing the ground connection/via close to the AFE. The same section recommends shielding PD_IN with PD_GND to reduce parasitic capacitive coupling. Apply these as layout requirements when the candidate is actually routed. The current schematic has no connected nets, so no ground-plane topology or shielding implementation is claimed.
 
-The separate names PGND, GND_ANA, GND_DIG, and PD_GND in the interface map are pin/signal names, not evidence that separate isolated planes have been designed. Follow the cited manufacturer layout guidance rather than inventing a star point, split-plane geometry, or via count.
+The separate names PGND, GND_ANA, GND_DIG, and PD_GND in the interface map are pin/signal names, not evidence that separate isolated planes have been designed. The data sheet also says to connect PD_GND to PCB GND at one point. Follow the cited manufacturer layout guidance rather than inventing a star point, split-plane geometry, or via count.
 
 ### 3.2 ICM-42686-P grounding and reserved pins
 
