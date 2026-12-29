@@ -30,7 +30,7 @@ CANDIDATE_THRESHOLDS = {"core_line_percent": 80.0, "repository_line_percent": 60
 
 EXCLUDED_PYTHON_PARTS = {
     "tests", "docs", "examples", "benchmarks", "fixtures", "generated",
-    "vendor", ".venv", "venv", "__pycache__", "evidence", "research",
+    "vendor", ".venv", "venv", "__pycache__", "target", "build", "dist", "node_modules", "evidence", "research",
 }
 
 
@@ -409,7 +409,7 @@ def render_markdown(report: dict[str, Any]) -> str:
     if report["baseline"]["status"] != "available":
         lines.append("No compatible main-branch baseline artifact was available; this run establishes or refreshes the baseline.")
     elif not report["regressions"]:
-        lines.append("No per-crate line-coverage or core/proto branch-coverage regressions were detected.")
+        lines.append("No per-module line-coverage or core/proto branch-coverage regressions were detected.")
     else:
         lines.extend(f"- {json.dumps(item, sort_keys=True)}" for item in report["regressions"])
     lines.extend([
