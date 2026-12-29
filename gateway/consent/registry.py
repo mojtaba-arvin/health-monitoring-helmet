@@ -253,6 +253,25 @@ class ConsentEnforcer:
             return ConsentDecision(False, "RECIPIENT_NOT_ALLOW_LISTED")
         if data_class in {"operational_alert", "operational_metadata"}:
             return ConsentDecision(True, "ALERT_ONLY_OPERATIONAL_METADATA_ALLOWED")
+        return self._authorize_human_data(
+            subject_ref=subject_ref,
+            purpose=purpose,
+            scope=scope,
+            recipient=recipient,
+            consent_id=consent_id,
+            now=now,
+        )
+
+    def _authorize_human_data(
+        self,
+        *,
+        subject_ref: str | None,
+        purpose: str,
+        scope: str,
+        recipient: str,
+        consent_id: str | None,
+        now: float | None,
+    ) -> ConsentDecision:
         if self.policy.alert_only_mode:
             return ConsentDecision(False, "ALERT_ONLY_MODE")
         if not self.policy.human_data_authorized:
@@ -266,6 +285,27 @@ class ConsentEnforcer:
         record = self.registry.get(consent_id)
         if record is None:
             return ConsentDecision(False, "CONSENT_NOT_FOUND", consent_id)
+        return self._authorize_record(
+            record,
+            subject_ref=subject_ref,
+            purpose=purpose,
+            scope=scope,
+            recipient=recipient,
+            consent_id=consent_id,
+            now=now,
+        )
+
+    def _authorize_record(
+        self,
+        record: ConsentRecord,
+        *,
+        subject_ref: str,
+        purpose: str,
+        scope: str,
+        recipient: str,
+        consent_id: str,
+        now: float | None,
+    ) -> ConsentDecision:
         if record.policy_version != self.policy.policy_version:
             return ConsentDecision(False, "CONSENT_POLICY_VERSION_MISMATCH", consent_id)
         timestamp = float(time.time() if now is None else now)
