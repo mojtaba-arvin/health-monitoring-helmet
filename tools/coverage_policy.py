@@ -9,7 +9,7 @@ import re
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-REPORT_SCHEMA_VERSION = 1
+REPORT_SCHEMA_VERSION = 2
 POLICY_VERSION = 2
 EXCLUSIONS_VERSION = 2
 CORE_PREFIXES = ("crates/helmet-core/src/", "crates/helmet-proto/src/")
@@ -273,7 +273,8 @@ def build_report(
         try:
             candidate = json.loads(baseline_path.read_text(encoding="utf-8"))
             same_policy = (
-                candidate.get("policy_version") == POLICY_VERSION
+                candidate.get("report_schema_version") == REPORT_SCHEMA_VERSION
+                and candidate.get("policy_version") == POLICY_VERSION
                 and candidate.get("exclusions_version") == EXCLUSIONS_VERSION
             )
             same_tools = candidate.get("tool_versions", {}).get("cargo_llvm_cov") == tool_version
