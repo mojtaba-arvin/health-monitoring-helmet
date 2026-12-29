@@ -65,8 +65,11 @@ def collect_python_coverage(source_root: Path) -> tuple[dict[str, dict[str, Any]
         and not is_excluded_python_path(path)
     }
     tracer = trace.Trace(count=True, trace=False, ignoredirs=[sys.prefix, sys.exec_prefix])
-    suite = unittest.defaultTestLoader.discover(str(root / "tests"))
-    test_result = tracer.runfunc(unittest.TextTestRunner(verbosity=2).run, suite)
+    def run_tests() -> Any:
+        suite = unittest.defaultTestLoader.discover(str(root / "tests"))
+        return unittest.TextTestRunner(verbosity=2).run(suite)
+
+    test_result = tracer.runfunc(run_tests)
     if not test_result.wasSuccessful():
         raise RuntimeError("Python unit tests failed while collecting coverage")
 
@@ -334,8 +337,9 @@ def build_report(
             "core": list(CORE_PREFIXES),
             "note": (
                 "Repository coverage combines Rust workspace members and tracked Python "
-                "production modules. Dart, TypeScript, shell, YAML, hardware design, and "
-                "non-workspace firmware crates are explicitly excluded rather than counted as zero."
+                "production modules. Python is line-only and in-process unittest execution; "
+                "subprocess-only Python paths are not traced. Dart, TypeScript, shell, YAML, "
+                "hardware design, and non-workspace firmware crates are excluded, not counted as zero."
             ),
         },
         "candidate_thresholds": {
@@ -351,6 +355,7 @@ def build_report(
             "inline_test_files": inline_excluded,
             "non_workspace_crates": list(EXCLUDED_CRATES),
             "python_directories": sorted(EXCLUDED_PYTHON_PARTS),
+            "python_subprocesses": "subprocess-only Python execution is not traced",
             "other_languages": ["Dart", "TypeScript", "shell", "YAML", "hardware design"],
         },
         "core": aggregate(core_items),
@@ -402,7 +407,7 @@ def render_markdown(report: dict[str, Any]) -> str:
         )
     lines.extend(["", "## Regression observations", ""])
     if report["baseline"]["status"] != "available":
-        lines.append("No successful main-branch baseline artifact was available; this run establishes or refreshes the baseline.")
+        lines.append("No compatible main-branch baseline artifact was available; this run establishes or refreshes the baseline.")
     elif not report["regressions"]:
         lines.append("No per-crate line-coverage or core/proto branch-coverage regressions were detected.")
     else:
