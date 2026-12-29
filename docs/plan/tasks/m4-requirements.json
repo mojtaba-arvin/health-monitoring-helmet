@@ -286,9 +286,14 @@
       "tier": "T1",
       "paths": [
         "firmware/boot/",
+        "firmware/src/lib.rs",
+        "firmware/Cargo.toml",
+        "firmware/platforms/*/profile.json",
+        "crates/helmet-bsp-contract/",
         "crates/helmet-bsp-*/",
         "schemas/secure-boot-policy.schema.json",
-        "tests/test_secure_boot_policy.py"
+        "tests/test_secure_boot_policy.py",
+        "docs/security/secure-boot-policy.md"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -313,7 +318,7 @@
       "research": false,
       "parallel_group": "Z",
       "issue": 1046,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Each supported firmware target declares whether secure boot is supported, unsupported, or unverified and identifies its boot-chain verification capabilities. For supported profiles, firmware artifacts and boot metadata are authenticated before execution according to a pinned, board-specific trust policy. Unsupported hardware never receives a fabricated secure-boot claim.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -321,7 +326,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Define board-specific secure-boot capabilities and implement the deterministic software verification path",
+      "next_action": "Run secure-boot schema/profile and Rust policy tests, then exact-head CI; keep all real board claims unverified until target evidence exists.",
       "external_prerequisites": [],
       "parent_issue": 894
     },
