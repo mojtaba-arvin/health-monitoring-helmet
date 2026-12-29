@@ -1,6 +1,4 @@
 name: firmware-matrix
-run-name: firmware-matrix ${{ inputs.gateway_request_id || github.run_id }}
-
 run-name: firmware-matrix [gateway_request_id=${{ inputs.gateway_request_id }}]
 
 on:
