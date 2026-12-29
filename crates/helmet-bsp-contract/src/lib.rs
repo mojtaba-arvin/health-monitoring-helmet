@@ -239,7 +239,11 @@ impl SecureBootDescriptor {
 fn is_external_trust_anchor(value: &str) -> bool {
     ["pkcs11:", "hsm://", "kms://", "secure-element://"]
         .iter()
-        .any(|prefix| value.starts_with(prefix))
+        .any(|prefix| {
+            value.strip_prefix(prefix).is_some_and(|reference| {
+                !reference.is_empty() && !reference.chars().any(char::is_whitespace)
+            })
+        })
 }
 
 /// Validated hardware profile plus build and physical-evidence provenance.
@@ -530,6 +534,20 @@ mod tests {
             trust_anchor_ref: Some("repo://secrets/boot-key"),
             rollback_protection: true,
         };
+        let empty_anchor = SecureBootDescriptor {
+            status: SecureBootStatus::Supported,
+            evidence_level: SecureBootEvidenceLevel::TargetRuntime,
+            bootloader: Some("mcuboot-2.1.0"),
+            trust_anchor_ref: Some("pkcs11:"),
+            rollback_protection: true,
+        };
+        let whitespace_anchor = SecureBootDescriptor {
+            status: SecureBootStatus::Supported,
+            evidence_level: SecureBootEvidenceLevel::TargetRuntime,
+            bootloader: Some("mcuboot-2.1.0"),
+            trust_anchor_ref: Some("hsm://   "),
+            rollback_protection: true,
+        };
         let inflated_unverified = SecureBootDescriptor {
             status: SecureBootStatus::Unverified,
             evidence_level: SecureBootEvidenceLevel::PhysicalHil,
@@ -543,6 +561,14 @@ mod tests {
         );
         assert_eq!(
             repository_secret.validate(),
+            Err(BspContractError::InvalidSecureBootDescriptor)
+        );
+        assert_eq!(
+            empty_anchor.validate(),
+            Err(BspContractError::InvalidSecureBootDescriptor)
+        );
+        assert_eq!(
+            whitespace_anchor.validate(),
             Err(BspContractError::InvalidSecureBootDescriptor)
         );
         assert_eq!(
