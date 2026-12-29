@@ -108,7 +108,9 @@
         "M4-WORKER-API-AUTH",
         "M4-FND-PRIVACY-CONSENT",
         "M4-S10-WORKER-APP",
-        "M4-S11-OTEL"
+        "M4-S11-OTEL",
+        "M4-S7-FULL-E2E",
+        "M4-FND-FEATURE-FLAGS"
       ],
       "acceptance": [
         "test_worker_privacy_summary_is_derived_from_authenticated_assignment_scope",
