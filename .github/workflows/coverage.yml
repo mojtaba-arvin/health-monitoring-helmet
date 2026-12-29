@@ -1,8 +1,13 @@
 name: Coverage
-run-name: Coverage / ${{ github.event.pull_request.number || github.ref_name }} / ${{ github.event.pull_request.head.sha || github.sha }}
+run-name: Coverage / ${{ github.event.pull_request.number || github.ref_name }} / ${{ github.event.pull_request.head.sha || github.sha }} [gateway_request_id=${{ inputs.gateway_request_id }}]
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      gateway_request_id:
+        description: Optional Gateway request ID used to correlate the dispatched baseline read-back run
+        required: false
+        type: string
 
   pull_request:
     paths:
