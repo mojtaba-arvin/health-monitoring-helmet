@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "name": "health-monitoring-helmet-1000-device-benchmark",
+  "seed": 955,
+  "device_count": 1000,
+  "ci_events_per_device": 2,
+  "ci_concurrency": 16,
+  "think_time_seconds": 5,
+  "profiles": {
+    "ci": {"mode": "python", "events_per_device": 2},
+    "load": {"mode": "k6", "vus": 1000, "duration": "60s"},
+    "soak": {"mode": "k6", "vus": 1000, "duration": "10m"}
+  },
+  "event": {
+    "source_class": "synthetic",
+    "human_data": false,
+    "state": "current",
+    "fault_code": null
+  },
+  "claims": {
+    "capacity_claim": false,
+    "production_slo_claim": false,
+    "safety_claim": false
+  }
+}
