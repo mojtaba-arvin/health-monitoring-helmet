@@ -147,7 +147,7 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         workflow = (ROOT / ".github" / "workflows" / "ci-tier2.yml").read_text(encoding="utf-8")
         install = "python3 -m pip install --disable-pip-version-check -r requirements-trace.txt"
         self.assertIn(install, workflow)
-        self.assertIn("pyarrow==26.0.1", (ROOT / "requirements-trace.txt").read_text(encoding="utf-8"))
+        self.assertIn("pyarrow==27.0.0", (ROOT / "requirements-trace.txt").read_text(encoding="utf-8"))
         self.assertLess(workflow.index(install), workflow.index("bash tools/ci_check.sh full"))
 
     def test_tier2_linker_explicitly_retains_renode_boot_counter(self) -> None:
@@ -162,7 +162,7 @@ LOAD 0x000200 0x00000100 0x00000100 0x00002000 0x00002000 R E 0x1000
         manifest = (ROOT / "firmware" / "Cargo.toml").read_text(encoding="utf-8")
         lockfile = (ROOT / "firmware" / "Cargo.lock").read_text(encoding="utf-8")
         for package, version in (
-            ("embassy-time", "0.5.0"),
+            ("embassy-time", "0.5.2"),
             ("embassy-time-driver", "0.2.3"),
             ("embassy-time-queue-utils", "0.3.2"),
         ):
