@@ -25,6 +25,9 @@ pub const SUPPORT_MATURITY: BspSupportMaturity = BspSupportMaturity::Unverified;
 /// A physical PCA10059 unit and its label revision have not been inspected.
 pub const PHYSICAL_STATUS: BspPhysicalStatus = BspPhysicalStatus::Unverified;
 
+/// Secure-boot status; no physical root-of-trust evidence is claimed.
+pub const SECURE_BOOT: SecureBootDescriptor = SecureBootDescriptor::unverified();
+
 /// Facilities exposed by the nRF52840 SoC and the pinned Embassy HAL.
 /// These are compile-time capabilities, not proof of board routing or runtime behavior.
 pub const BOARD_CAPABILITIES: CapabilitySet = CapabilitySet::EMPTY
@@ -90,7 +93,7 @@ pub const DESCRIPTOR: BspDescriptor<'static> = BspDescriptor {
     build_metadata: BUILD_METADATA,
     support_maturity: SUPPORT_MATURITY,
     physical_status: PHYSICAL_STATUS,
-    secure_boot: SecureBootDescriptor::unverified(),
+    secure_boot: SECURE_BOOT,
 };
 
 /// Stateless host-testable BSP contract implementation.
