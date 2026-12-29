@@ -25,6 +25,9 @@ pub const SUPPORT_MATURITY: BspSupportMaturity = BspSupportMaturity::Unverified;
 /// A physical Pico board and its silkscreen revision have not been inspected.
 pub const PHYSICAL_STATUS: BspPhysicalStatus = BspPhysicalStatus::Unverified;
 
+/// Secure-boot status; no physical root-of-trust evidence is claimed.
+pub const SECURE_BOOT: SecureBootDescriptor = SecureBootDescriptor::unsupported();
+
 /// Facilities documented for the RP2040/Pico reference design.
 /// These are compile-time capabilities, not proof of runtime behavior.
 pub const BOARD_CAPABILITIES: CapabilitySet = CapabilitySet::EMPTY
@@ -98,7 +101,7 @@ pub const DESCRIPTOR: BspDescriptor<'static> = BspDescriptor {
     build_metadata: BUILD_METADATA,
     support_maturity: SUPPORT_MATURITY,
     physical_status: PHYSICAL_STATUS,
-    secure_boot: SecureBootDescriptor::unsupported(),
+    secure_boot: SECURE_BOOT,
 };
 
 /// Stateless host-testable BSP contract implementation.
