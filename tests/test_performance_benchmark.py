@@ -78,6 +78,9 @@ class PerformanceBenchmarkTests(unittest.TestCase):
         script = LOAD_SCRIPT_PATH.read_text(encoding="utf-8")
         self.assertIn('executor: "constant-vus"', script)
         self.assertIn('const seed = Number(__ENV.SEED || "955")', script)
+        self.assertIn("const runId = __ENV.RUN_ID", script)
+        self.assertIn("RUN_ID must be a 32-character hexadecimal UUID", script)
+        self.assertIn("runId.slice(0, 16)", script)
         self.assertIn('new Trend("queue_depth")', script)
         self.assertIn('new Trend("queue_wait_ms")', script)
         self.assertIn('human_data: false', script)
@@ -121,6 +124,14 @@ class PerformanceBenchmarkTests(unittest.TestCase):
         self.assertEqual(profile["event_count"], 2000)
         self.assertEqual(profile["source_sha"], SOURCE_SHA)
         self.assertEqual(profile["workload_sha256"], self.workload_sha)
+        self.assertRegex(profile["run_id"], r"^[0-9a-f]{32}$")
+        self.assertTrue(
+            all(
+                event_id.startswith(f"bench-955-955-{profile['run_id']}-")
+                for event_id in BenchmarkMockHandler.event_ids
+            )
+        )
+        self.assertEqual(report["run_identity"]["run_uuid"], profile["run_id"])
         self.assertEqual(report["environment"]["architecture"], __import__("platform").machine())
         self.assertTrue(report["environment"]["platform"])
         self.assertTrue(report["tool_versions"]["python"])
@@ -128,6 +139,13 @@ class PerformanceBenchmarkTests(unittest.TestCase):
         self.assertLess(report["render"]["rendered_rows"], 1000)
         self.assertFalse(report["claims"]["capacity_claim"])
         self.assertFalse(report["claims"]["production_slo_claim"])
+
+    def test_event_ids_are_scoped_to_unique_run_identity(self):
+        first = runner.make_event(955, "a" * 32, 1, 1)
+        second = runner.make_event(955, "b" * 32, 1, 1)
+        self.assertNotEqual(first["event_id"], second["event_id"])
+        self.assertEqual(first["device_id"], second["device_id"])
+        self.assertEqual(first["sequence"], second["sequence"])
 
     def test_latency_and_resource_percentiles_are_exported_without_claiming_targets(self):
         def fake_post(_base_url, _device_token, _payload):
