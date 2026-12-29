@@ -807,7 +807,8 @@
         "drivers/catalog/README.md",
         "docs/adr/governance/review-register.json",
         "docs/plan/tasks/m4-post-1090-platform-quality.json",
-        "profiles/catalog.yaml"
+        "profiles/catalog.yaml",
+        "docs/plan/tasks/m4-post-1090-hardware-sim.json"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -825,7 +826,8 @@
         "M4-S4-CI-MATRIX",
         "M4-S10-WORKER-PRIVACY-API",
         "M4-FND-DEVICE-LIFECYCLE",
-        "M4-S11-DR"
+        "M4-S11-DR",
+        "M4-S13-SIGNAL-INTEGRITY"
       ],
       "acceptance": [
         "test_bme680_chip_identity_and_interface_tuple_are_exact",
@@ -851,7 +853,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implementation is in PR #1542. The task graph serializes shared profile, ADR-register, and platform-quality paths after M4-S10-WORKER-PRIVACY-API (#1543), M4-FND-DEVICE-LIFECYCLE (#1031), and the already-verified M4-S11-DR profile reconciliation (#977). Refresh against current main after those PRs merge, resolve the shared files, then pass exact-head T1 and merge; keep physical-board support unverified.",
+      "next_action": "Implementation is in PR #1542. The task graph serializes the shared hardware-sim task fragment and profile/ADR paths after M4-S13-SIGNAL-INTEGRITY (#994), M4-S10-WORKER-PRIVACY-API (#1543), M4-FND-DEVICE-LIFECYCLE (#1031), and the already-verified M4-S11-DR profile reconciliation (#977). Refresh against current main after those PRs merge, resolve the shared files, then pass exact-head T1 and merge; keep physical-board support unverified.",
       "external_prerequisites": [],
       "parent_issue": 907
     }
