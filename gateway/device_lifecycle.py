@@ -699,6 +699,24 @@ class DeviceLifecycleService:
         if state == "ACTIVE":
             return record
         if state == "SUSPENDED":
+            identity = self.provisioning.get_identity(principal, record["device_id"])
+            key_states = self.provisioning.repository.list_key_states(
+                principal.tenant_id, record["device_id"]
+            )
+            current_epoch = identity.get("current_key_epoch") if identity else None
+            current_state = next(
+                (item["state"] for item in key_states if item["key_epoch"] == current_epoch),
+                None,
+            )
+            if (
+                identity is None
+                or identity.get("state") != "revoked"
+                or current_state != "revoked"
+                or any(item["state"] == "revocation_pending" for item in key_states)
+            ):
+                raise DeviceLifecycleStateError(
+                    "pending key revocation or wipe must be resolved before reactivation"
+                )
             identity = self.provisioning.recover_device(principal, record["device_id"])
         else:
             identity = self.provisioning.get_identity(principal, record["device_id"])
