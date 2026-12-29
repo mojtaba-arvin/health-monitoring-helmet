@@ -1,0 +1,95 @@
+name: Coverage
+run-name: Coverage / ${{ github.event.pull_request.number || github.ref_name }} / ${{ github.event.pull_request.head.sha || github.sha }}
+
+on:
+  pull_request:
+    paths:
+      - "crates/**/*.rs"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "tools/coverage_policy.py"
+      - "tests/test_coverage_policy.py"
+      - ".github/workflows/coverage.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "crates/**/*.rs"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "tools/coverage_policy.py"
+      - "tests/test_coverage_policy.py"
+      - ".github/workflows/coverage.yml"
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: coverage-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  coverage:
+    name: Rust workspace coverage and regression report
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CARGO_TERM_COLOR: always
+      SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - name: Checkout exact source revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Install pinned Rust coverage toolchain
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.88.0 --profile minimal --component llvm-tools-preview
+          rustup default 1.88.0
+          cargo install cargo-llvm-cov --version 0.9.4 --locked
+          tool_version="$(cargo +1.88.0 llvm-cov --version); $(rustc +1.88.0 --version)"
+          echo "CARGO_LLVM_COV_VERSION=$tool_version" >> "$GITHUB_ENV"
+          echo "Coverage toolchain: $tool_version" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Collect Rust workspace line and branch coverage
+        run: |
+          set -euo pipefail
+          mkdir -p coverage
+          cargo +1.88.0 llvm-cov --workspace --lcov --output-path coverage/coverage.lcov
+
+      - name: Download latest successful main-branch baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/coverage-baseline"
+          run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/coverage.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].id // empty')"
+          if [[ -n "$run_id" ]]; then
+            gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name coverage-report --dir "$RUNNER_TEMP/coverage-baseline" || true
+          fi
+
+      - name: Build core, workspace, per-crate, and regression report
+        run: |
+          set -euo pipefail
+          baseline="$RUNNER_TEMP/coverage-baseline/report.json"
+          if [[ -f "$baseline" ]]; then
+            python3 tools/coverage_policy.py --lcov coverage/coverage.lcov --source-root . --source-sha "$SOURCE_SHA" --tool-version "$CARGO_LLVM_COV_VERSION" --baseline "$baseline" --json-out coverage/report.json --markdown-out coverage/report.md
+          else
+            python3 tools/coverage_policy.py --lcov coverage/coverage.lcov --source-root . --source-sha "$SOURCE_SHA" --tool-version "$CARGO_LLVM_COV_VERSION" --json-out coverage/report.json --markdown-out coverage/report.md
+          fi
+          cat coverage/report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report and raw LCOV
+        if: always() && hashFiles('coverage/report.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-report
+          path: |
+            coverage/report.json
+            coverage/report.md
+            coverage/coverage.lcov
+          retention-days: 90
