@@ -454,12 +454,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "helmet-bsp-contract"
+version = "0.1.0"
+dependencies = [
+ "helmet-hal",
+]
+
+[[package]]
 name = "helmet-bsp-stm32h753zi"
 version = "0.1.0"
 dependencies = [
  "cortex-m",
  "cortex-m-rt",
  "embassy-stm32",
+ "helmet-bsp-contract",
  "helmet-hal",
 ]
 
