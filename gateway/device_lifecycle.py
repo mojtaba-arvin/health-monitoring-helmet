@@ -288,6 +288,30 @@ class DeviceLifecycleRepository:
                 (challenge_id,),
             )
 
+    def record_enrollment_attempt(
+        self,
+        *,
+        tenant_id: str,
+        device_instance_id: str,
+        method: str,
+        actor_id: str,
+        reason_code: str,
+    ) -> None:
+        with closing(self.store._connect()) as db:
+            self._insert_event(
+                db,
+                tenant_id=tenant_id,
+                device_instance_id=device_instance_id,
+                revision=1,
+                action="enroll",
+                from_state=None,
+                to_state="PROVISIONED",
+                actor_id=actor_id,
+                outcome="denied",
+                occurred_at=float(self.clock()),
+                metadata={"enrollment_method": method, "reason_code": reason_code},
+            )
+
     def create_record(
         self,
         *,
@@ -658,6 +682,13 @@ class DeviceLifecycleService:
         if not self.enrollment_verifier.verify(
             pending["method"], binding, challenge_id, nonce, proof
         ):
+            self.repository.record_enrollment_attempt(
+                tenant_id=pending["tenant_id"],
+                device_instance_id=pending["device_instance_id"],
+                method=pending["method"],
+                actor_id=pending["actor_id"],
+                reason_code="invalid_channel_proof",
+            )
             self.provisioning.repository.delete_challenge(challenge_id)
             self.repository.delete_challenge(challenge_id)
             raise PermissionError("enrollment channel proof is invalid")
