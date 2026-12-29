@@ -54,6 +54,8 @@ def collect_python_coverage(source_root: Path) -> tuple[dict[str, dict[str, Any]
     import unittest
 
     root = source_root.resolve()
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
     tracked = subprocess.run(
         ["git", "ls-files", "*.py"], cwd=root, check=True, capture_output=True, text=True
     ).stdout.splitlines()
