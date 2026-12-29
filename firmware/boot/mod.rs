@@ -278,6 +278,7 @@ fn is_sha1(value: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    extern crate alloc;
     use super::*;
     use alloc::{string::String, vec, vec::Vec};
     use helmet_bsp_contract::{SecureBootEvidenceLevel, SecureBootStatus};
@@ -320,7 +321,6 @@ mod tests {
                 "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
             ),
             signature: vec![1, 2, 3],
-            signing_key_id: String::from("external-boot-root-v1"),
         }
     }
 
