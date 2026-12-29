@@ -959,7 +959,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-FND-COVERAGE",
             "M4-FND-DATA-CATALOG",
             "M4-FND-DESIGN-SYSTEM",
-            "M4-FND-DEVICE-LIFECYCLE",
             "M4-FND-FHIR",
             "M4-FND-FMEA",
             "M4-FND-IEEE11073",
@@ -1023,6 +1022,7 @@ class TaskGraphTests(unittest.TestCase):
         }
         expected_blocked = {"M4-FND-FEATURE-FLAGS"}
         completed_tasks = {
+            "M4-FND-DEVICE-LIFECYCLE": 1545,
             "M4-FND-MAINTAINABILITY": 1344,
             "M4-S10-WORKER-APP": 1251,
             "M4-S10-BLE-PAIRING": 1428,
