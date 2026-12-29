@@ -259,6 +259,27 @@ class DeviceLifecycleRepository:
             ).fetchone()
         return self._record(row) if row else None
 
+    def list_key_states(self, tenant_id: str, device_id: str) -> list[dict[str, Any]]:
+        """Read only non-secret key-state fields from the existing provisioning store."""
+        if (
+            not isinstance(tenant_id, str)
+            or _IDENTIFIER.fullmatch(tenant_id) is None
+            or not isinstance(device_id, str)
+            or _IDENTIFIER.fullmatch(device_id) is None
+        ):
+            raise DeviceLifecycleValidationError("tenant and device identity identifiers are invalid")
+        with closing(self.store._connect()) as db:
+            rows = db.execute(
+                """
+                SELECT key_epoch, provider_id, state
+                FROM device_identity_keys
+                WHERE tenant_id=? AND device_id=?
+                ORDER BY key_epoch ASC, provider_id ASC
+                """,
+                (tenant_id, device_id),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
     def create_challenge(
         self,
         *,
@@ -762,7 +783,7 @@ class DeviceLifecycleService:
             return record
         if state == "SUSPENDED":
             identity = self.provisioning.get_identity(principal, record["device_id"])
-            key_states = self.provisioning.repository.list_key_states(
+            key_states = self.repository.list_key_states(
                 principal.tenant_id, record["device_id"]
             )
             current_epoch = identity.get("current_key_epoch") if identity else None
@@ -858,7 +879,7 @@ class DeviceLifecycleService:
                     "retirement cannot proceed until delivery credentials are restricted"
                 )
             return self._retirement_pending(principal, record)
-        key_states = self.provisioning.repository.list_key_states(
+        key_states = self.repository.list_key_states(
             principal.tenant_id, record["device_id"]
         )
         if not key_states or any(item["state"] != "destroyed" for item in key_states):
@@ -886,7 +907,7 @@ class DeviceLifecycleService:
     def _retirement_pending(
         self, principal: Any, record: dict[str, Any]
     ) -> dict[str, Any]:
-        key_states = self.provisioning.repository.list_key_states(
+        key_states = self.repository.list_key_states(
             principal.tenant_id, record["device_id"]
         )
         pending = [
