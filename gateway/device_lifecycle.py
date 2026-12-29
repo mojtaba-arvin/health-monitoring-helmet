@@ -902,7 +902,10 @@ class DeviceLifecycleService:
         profile_sha256: str,
     ) -> dict[str, Any]:
         self.provisioning.authorization.authorize(
-            principal, role="operator", purpose="manage_device_profile_binding"
+            principal,
+            role="operator",
+            purpose="manage_device_profile_binding",
+            profile_id=profile_id,
         )
         if (
             not isinstance(device_instance_ids, list)
@@ -950,6 +953,17 @@ class DeviceLifecycleService:
         profile_revision: int,
         profile_sha256: str,
     ) -> dict[str, Any]:
+        if device_instance_id not in principal.device_ids:
+            return self._bulk_reject(
+                principal, device_instance_id, "device_scope_denied", record_event=False
+            )
+        self.provisioning.authorization.authorize(
+            principal,
+            role="operator",
+            purpose="manage_device_profile_binding",
+            device_id=device_instance_id,
+            profile_id=profile_id,
+        )
         record = self.repository.get(principal.tenant_id, device_instance_id)
         if record is None or record["lifecycle_state"] != "ACTIVE":
             return self._bulk_reject(principal, device_instance_id, "device_not_active")
@@ -985,9 +999,14 @@ class DeviceLifecycleService:
         }
 
     def _bulk_reject(
-        self, principal: Any, device_instance_id: str, reason_code: str
+        self,
+        principal: Any,
+        device_instance_id: str,
+        reason_code: str,
+        *,
+        record_event: bool = True,
     ) -> dict[str, Any]:
-        if self.repository.get(principal.tenant_id, device_instance_id):
+        if record_event and self.repository.get(principal.tenant_id, device_instance_id):
             self.repository.append_event(
                 principal.tenant_id,
                 device_instance_id,
@@ -1007,7 +1026,9 @@ class DeviceLifecycleService:
             principal, role="operator", purpose="view_device_inventory"
         )
         inventory = self.device_registry.list_devices(
-            principal.tenant_id, include_decommissioned=True
+            principal.tenant_id,
+            device_ids=set(principal.device_ids),
+            include_decommissioned=True,
         )
         projection = []
         for device in inventory:
@@ -1048,7 +1069,10 @@ class DeviceLifecycleService:
         self, principal: Any, device_instance_id: str, *, limit: int = 100
     ) -> list[dict[str, Any]]:
         self.provisioning.authorization.authorize(
-            principal, role="operator", purpose="view_device_inventory"
+            principal,
+            role="operator",
+            purpose="view_device_inventory",
+            device_id=device_instance_id,
         )
         return self.repository.list_events(
             principal.tenant_id, device_instance_id, limit=limit
