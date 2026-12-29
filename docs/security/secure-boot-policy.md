@@ -30,7 +30,7 @@ Any failure produces `BootDecision::RecoveryRequired`; it never falls back to ex
 
 ## Trust-anchor custody
 
-The policy stores only an external public-key reference, such as a PKCS#11, HSM, KMS, or secure-element URI. Private keys, key bytes, tokens, and repository secrets are not accepted as policy values. A target verifier is responsible for resolving the reference through the board's provisioned trust mechanism.
+The policy stores only an external public-key reference, such as a PKCS#11, HSM, KMS, or secure-element URI. Private keys, key bytes, tokens, and repository secrets are not accepted as policy values. The URI must contain a non-empty, whitespace-free object or endpoint after its scheme; bare scheme prefixes are invalid. A target verifier is responsible for resolving the reference through the board's provisioned trust mechanism.
 
 The protected release workflow is:
 
