@@ -356,6 +356,12 @@ class DeviceLifecycleTests(unittest.TestCase):
         self.assertFalse(pending["wipe_complete"])
         self.assertEqual(pending["pending_key_epochs"], [1])
         self.assertNotEqual(pending["record"]["lifecycle_state"], "RETIRED")
+        with self.assertRaises(DeviceLifecycleStateError):
+            self.lifecycle.activate(
+                self.admin,
+                record["device_instance_id"],
+                expected_revision=pending["record"]["revision"],
+            )
 
         self.provider.fail_destroy = False
         retired = self.lifecycle.retire(
