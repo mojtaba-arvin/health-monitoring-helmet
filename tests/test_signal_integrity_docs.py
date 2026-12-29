@@ -94,7 +94,7 @@ class SignalIntegrityGuideTests(unittest.TestCase):
             "GND_ANA, GND_DIG, and PGND",
             "single PCB ground plane",
             "PD_IN node be fully shielded by the PD_GND node",
-            "PD_GND pin should be attached to PCB GND in only one point",
+            "connect PD_GND to PCB GND at one point",
             "pin 6 as GND",
             "reserved pins 7 and 11 to connect to GND",
         ):
