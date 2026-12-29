@@ -185,7 +185,10 @@ def _build_virtual_buses(raw_buses: list) -> tuple[list[VirtualBus], set[str], d
         buses.append(bus)
     return buses, bus_ids, bus_kinds
 
-def _device_driver_metadata(item: Mapping[str, Any]) -> tuple[str | None, str | None, str | None]:
+
+def _device_driver_metadata(
+    item: Mapping[str, Any],
+) -> tuple[str | None, str | None, str | None]:
     driver = item.get("driver")
     driver_id = driver.get("id") if isinstance(driver, Mapping) else None
     driver_version = driver.get("version") if isinstance(driver, Mapping) else None
@@ -213,7 +216,9 @@ def _device_bus_assignment(
     if role in _ENVIRONMENTAL_ROLES and driver_id in {BME280_DRIVER_ID, BME680_DRIVER_ID}:
         interface_kind = interface.get("kind")
         if interface_kind not in {"i2c", "spi"} or bus_kinds[bus_id] != interface_kind:
-            raise ValueError("environmental driver interface kind must match an explicit I2C or SPI bus")
+            raise ValueError(
+                "environmental driver interface kind must match an explicit I2C or SPI bus"
+            )
     return bus_id
 
 
@@ -223,7 +228,9 @@ def _assigned_device_buses(
 ) -> tuple[str, ...]:
     assigned: list[str] = []
     for interface in interfaces:
-        bus_id = _device_bus_assignment(device_id, role, driver_id, interface, bus_ids, bus_kinds)
+        bus_id = _device_bus_assignment(
+            device_id, role, driver_id, interface, bus_ids, bus_kinds
+        )
         if bus_id is not None and bus_id not in assigned:
             assigned.append(bus_id)
     return tuple(assigned)
@@ -238,12 +245,19 @@ def _validate_device_identity(item: Any) -> tuple[str, str, str, str]:
         raise ValueError("device identifiers must be non-empty strings")
     if not isinstance(role, str) or not role:
         raise ValueError(f"device {device_id} has no role")
-    if not isinstance(vendor, str) or not vendor or not isinstance(model, str) or not model:
+    if (
+        not isinstance(vendor, str)
+        or not vendor
+        or not isinstance(model, str)
+        or not model
+    ):
         raise ValueError(f"device {device_id} must declare vendor and model")
     return device_id, role, vendor, model
 
 
-def _validate_device_driver(item: Mapping[str, Any], device_id: str) -> tuple[str, str, str | None]:
+def _validate_device_driver(
+    item: Mapping[str, Any], device_id: str
+) -> tuple[str, str, str | None]:
     driver_id, driver_version, source_revision = _device_driver_metadata(item)
     if not isinstance(driver_id, str) or not driver_id:
         raise ValueError(f"device {device_id} must declare a driver ID")
@@ -269,13 +283,16 @@ def _build_virtual_device(
     device_id, role, vendor, model = _validate_device_identity(item)
     driver_id, driver_version, source_revision = _validate_device_driver(item, device_id)
     interfaces, capabilities = _validate_device_capabilities(item, device_id)
-    assigned_buses = _assigned_device_buses(device_id, role, driver_id, interfaces, bus_ids, bus_kinds)
+    assigned_buses = _assigned_device_buses(
+        device_id, role, driver_id, interfaces, bus_ids, bus_kinds
+    )
     return VirtualDevice(
         device_id=device_id, role=role, vendor=vendor, model=model,
         driver_id=driver_id, driver_version=driver_version,
         driver_source_revision=source_revision, bus_ids=assigned_buses,
         capabilities=capabilities,
     )
+
 
 def _build_virtual_devices(
     raw_devices: list, bus_ids: set[str], bus_kinds: dict[str, str]
