@@ -25,6 +25,9 @@ pub const SUPPORT_MATURITY: BspSupportMaturity = BspSupportMaturity::Unverified;
 /// A physical DevKitC-1 board and its silkscreen revision have not been inspected.
 pub const PHYSICAL_STATUS: BspPhysicalStatus = BspPhysicalStatus::Unverified;
 
+/// Secure-boot status; no physical root-of-trust evidence is claimed.
+pub const SECURE_BOOT: SecureBootDescriptor = SecureBootDescriptor::unverified();
+
 /// Documented non-radio facilities; RF/network features are deliberately excluded.
 pub const BOARD_CAPABILITIES: CapabilitySet = CapabilitySet::EMPTY
     .with(PlatformCapability::Spi)
@@ -88,7 +91,7 @@ pub const DESCRIPTOR: BspDescriptor<'static> = BspDescriptor {
     build_metadata: BUILD_METADATA,
     support_maturity: SUPPORT_MATURITY,
     physical_status: PHYSICAL_STATUS,
-    secure_boot: SecureBootDescriptor::unverified(),
+    secure_boot: SECURE_BOOT,
 };
 
 /// Stateless host-testable BSP contract implementation.
