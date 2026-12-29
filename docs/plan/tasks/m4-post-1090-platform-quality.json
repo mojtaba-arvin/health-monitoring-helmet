@@ -998,7 +998,7 @@
       "research": false,
       "parallel_group": "AJ",
       "issue": 1036,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Complete source 4.8 coverage reporting with separate domain-core and repository-wide measures, per-module trend and regression reports. The source's 80% core/60% overall figures are candidate thresholds until measured and accepted by policy.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -1006,7 +1006,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Complete source 4.8 coverage reporting with separate domain-core and repository-wide measures, per-module trend and regression reports. The source's 80% core/60% overall figures are candidate thresholds until measured and accepted by policy",
+      "next_action": "Implementation is in PR #1549. Exact-head PR coverage run #52634237691 passed and uploaded coverage-report (SHA-256 20357f4882ab3129e49cf6d899069cca5e89056881386f5c7d20a60cb6004239). After merge, dispatch the main coverage workflow to upload the canonical baseline, then dispatch a second main run to read back and compare that artifact. Close parent #1036 only after the main baseline and read-back verification pass.",
       "external_prerequisites": [],
       "parent_issue": 894
     },
