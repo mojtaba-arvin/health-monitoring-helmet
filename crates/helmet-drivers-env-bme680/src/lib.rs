@@ -7,9 +7,7 @@
 //! gas resistance in ohms, IAQ, VOC, or any health interpretation.
 
 use helmet_core::{InputStatus, SequenceNumber, TimestampMicros};
-use helmet_hal::bus::{
-    BusError, I2cAddress, I2cBus, OperationBounds, SpiBus, SpiConfig, SpiMode,
-};
+use helmet_hal::bus::{BusError, I2cAddress, I2cBus, OperationBounds, SpiBus, SpiConfig, SpiMode};
 use helmet_hal::peripherals::MonotonicClock;
 use helmet_hal::{
     EnvironmentalPort, EnvironmentalSample, RawGasResistance, SampleMetadata, SampleRead,
@@ -69,11 +67,7 @@ pub trait RegisterIo {
     ) -> Result<(), BusError<Self::Error>>;
 
     /// Write one register byte using a bounded transaction.
-    fn write_registers(
-        &mut self,
-        register: u8,
-        bytes: &[u8],
-    ) -> Result<(), BusError<Self::Error>>;
+    fn write_registers(&mut self, register: u8, bytes: &[u8]) -> Result<(), BusError<Self::Error>>;
 
     /// Wait for a bounded number of microseconds.
     fn delay_us(&mut self, delay_us: u32);
@@ -193,8 +187,7 @@ impl Bme680Config {
             return false;
         }
         let maximum_wait = u64::from(self.poll_interval_us) * u64::from(self.max_poll_attempts);
-        maximum_wait >= self.minimum_conversion_us()
-            && maximum_wait <= MAX_CONVERSION_TIMEOUT_US
+        maximum_wait >= self.minimum_conversion_us() && maximum_wait <= MAX_CONVERSION_TIMEOUT_US
     }
 
     const fn ctrl_meas_sleep(self) -> u8 {
@@ -272,9 +265,7 @@ pub struct Bme680Calibration {
 impl Bme680Calibration {
     /// Decode and validate the complete 42-byte factory calibration image.
     pub fn decode(raw_bytes: [u8; CALIBRATION_LENGTH]) -> Result<Self, DriverFault> {
-        if raw_bytes.iter().all(|byte| *byte == 0)
-            || raw_bytes.iter().all(|byte| *byte == 0xFF)
-        {
+        if raw_bytes.iter().all(|byte| *byte == 0) || raw_bytes.iter().all(|byte| *byte == 0xFF) {
             return Err(DriverFault::InvalidCalibration);
         }
 
@@ -444,14 +435,11 @@ impl<B: I2cBus, D: DelayUs> RegisterIo for I2cAdapter<B, D> {
         if output.len() > MAX_REGISTER_READ_BYTES {
             return Err(BusError::TransferTooLarge);
         }
-        self.bus.write_read(self.address, &[register], output, self.bounds)
+        self.bus
+            .write_read(self.address, &[register], output, self.bounds)
     }
 
-    fn write_registers(
-        &mut self,
-        register: u8,
-        bytes: &[u8],
-    ) -> Result<(), BusError<Self::Error>> {
+    fn write_registers(&mut self, register: u8, bytes: &[u8]) -> Result<(), BusError<Self::Error>> {
         if bytes.len() != 1 {
             return Err(BusError::InvalidArgument);
         }
@@ -510,11 +498,7 @@ impl<B: SpiBus, D: DelayUs> SpiAdapter<B, D> {
         (self.bus, self.delay)
     }
 
-    fn read_physical(
-        &mut self,
-        address: u8,
-        output: &mut [u8],
-    ) -> Result<(), BusError<B::Error>> {
+    fn read_physical(&mut self, address: u8, output: &mut [u8]) -> Result<(), BusError<B::Error>> {
         if output.is_empty() {
             return Err(BusError::InvalidArgument);
         }
@@ -535,14 +519,11 @@ impl<B: SpiBus, D: DelayUs> SpiAdapter<B, D> {
         Ok(())
     }
 
-    fn write_physical(
-        &mut self,
-        address: u8,
-        value: u8,
-    ) -> Result<(), BusError<B::Error>> {
+    fn write_physical(&mut self, address: u8, value: u8) -> Result<(), BusError<B::Error>> {
         let tx = [address & 0x7F, value];
         let mut rx = [0u8; 2];
-        self.bus.transfer(self.chip_select, &tx, &mut rx, self.bounds)
+        self.bus
+            .transfer(self.chip_select, &tx, &mut rx, self.bounds)
     }
 
     fn select_page(&mut self, register: u8) -> Result<(), BusError<B::Error>> {
@@ -550,10 +531,7 @@ impl<B: SpiBus, D: DelayUs> SpiAdapter<B, D> {
         let mut current = [0u8; 1];
         self.read_physical(SPI_MEM_PAGE_ADDRESS, &mut current)?;
         if current[0] & 0x01 != target_page {
-            self.write_physical(
-                SPI_MEM_PAGE_ADDRESS,
-                (current[0] & !0x01) | target_page,
-            )?;
+            self.write_physical(SPI_MEM_PAGE_ADDRESS, (current[0] & !0x01) | target_page)?;
         }
         Ok(())
     }
@@ -571,11 +549,7 @@ impl<B: SpiBus, D: DelayUs> RegisterIo for SpiAdapter<B, D> {
         self.read_physical(register & 0x7F, output)
     }
 
-    fn write_registers(
-        &mut self,
-        register: u8,
-        bytes: &[u8],
-    ) -> Result<(), BusError<Self::Error>> {
+    fn write_registers(&mut self, register: u8, bytes: &[u8]) -> Result<(), BusError<Self::Error>> {
         if bytes.len() != 1 {
             return Err(BusError::InvalidArgument);
         }
@@ -752,8 +726,8 @@ impl<IO: RegisterIo, C: MonotonicClock> Bme680Driver<IO, C> {
         self.io
             .read_registers(REG_COEFF3, &mut raw[COEFF1_LENGTH + COEFF2_LENGTH..])
             .map_err(map_bus_error)?;
-        let calibration = Bme680Calibration::decode(raw)
-            .map_err(|_| DriverFault::InvalidCalibration)?;
+        let calibration =
+            Bme680Calibration::decode(raw).map_err(|_| DriverFault::InvalidCalibration)?;
         self.calibration = Some(calibration);
         Ok(())
     }
@@ -881,8 +855,7 @@ impl<IO: RegisterIo, C: MonotonicClock> Bme680Driver<IO, C> {
         if frequency == 0 {
             return Err(DriverFault::ClockUnavailable);
         }
-        let micros = (u128::from(self.clock.now_ticks()) * 1_000_000u128)
-            / u128::from(frequency);
+        let micros = (u128::from(self.clock.now_ticks()) * 1_000_000u128) / u128::from(frequency);
         u64::try_from(micros).map_err(|_| DriverFault::TimestampOverflow)
     }
 
@@ -913,16 +886,15 @@ fn calculate_heater_resistance(
     if !heater.is_valid() {
         return Err(DriverFault::InvalidConfiguration);
     }
-    let var1 = ((i64::from(heater.ambient_temperature_c) * i64::from(calibration.par_gh3))
-        / 1_000)
-        * 256;
+    let var1 =
+        ((i64::from(heater.ambient_temperature_c) * i64::from(calibration.par_gh3)) / 1_000) * 256;
     let var2 = (i64::from(calibration.par_gh1) + 784)
         * ((((i64::from(calibration.par_gh2) + 154_009)
             * i64::from(heater.target_temperature_c)
             * 5)
             / 100)
             + 3_276_800)
-            / 10;
+        / 10;
     let var3 = var1 + (var2 / 2);
     let var4 = var3 / (i64::from(calibration.res_heat_range) + 4);
     let var5 = (131 * i64::from(calibration.res_heat_val)) + 65_536;
