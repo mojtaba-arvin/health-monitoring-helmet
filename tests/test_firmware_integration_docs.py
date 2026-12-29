@@ -20,6 +20,9 @@ class FirmwareIntegrationDocsTests(unittest.TestCase):
         cls.sensor = SENSOR_GUIDE.read_text(encoding="utf-8")
         cls.catalog = BOARD_CATALOG.read_text(encoding="utf-8")
         cls.matrix_source = (ROOT / "tools" / "firmware_matrix.py").read_text(encoding="utf-8")
+        cls.build_matrix = json.loads(
+            (ROOT / "firmware" / "build-matrix.yaml").read_text(encoding="utf-8")
+        )
         cls.workflow = (ROOT / ".github" / "workflows" / "firmware-matrix.yml").read_text(
             encoding="utf-8"
         )
@@ -28,17 +31,21 @@ class FirmwareIntegrationDocsTests(unittest.TestCase):
         )
 
     def test_board_guide_commands_match_matrix(self) -> None:
-        nrf_build = (
-            "cargo build --manifest-path firmware/Cargo.toml --locked "
-            "--target thumbv7em-none-eabihf --features nrf52840 --release"
+        profile_ids = (
+            "esp32s3-devkitc1-v1_1-n8r8-compile-only",
+            "nrf52840-dongle-compile-only",
+            "nucleo-h753zi-mb1364-compile-only",
+            "renode-nrf52840-dk-simulator",
+            "rp2040-pico-compile-only",
+            "stm32u585ci-compile-only",
+            "stm32wl55jc-compile-only",
         )
-        stm32_check = (
-            "cargo +1.88.0 check --manifest-path crates/helmet-bsp-second-vendor/Cargo.toml "
-            "--target thumbv8m.main-none-eabihf --features stm32u585ci --locked"
-        )
-        for command in (nrf_build, stm32_check):
-            with self.subTest(command=command):
-                self.assertIn(command, self.board)
+        for profile_id in profile_ids:
+            with self.subTest(profile_id=profile_id):
+                configured_ids = {item["profile_id"] for item in self.build_matrix["profiles"]}
+                self.assertIn(profile_id, configured_ids)
+                self.assertIn(profile_id, self.catalog)
+                self.assertIn(profile_id, self.board)
 
         for command in (
             "python3 tools/firmware_matrix.py plan",
@@ -48,12 +55,9 @@ class FirmwareIntegrationDocsTests(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertIn(command, self.board)
 
-        for profile_id in ("renode-nrf52840-dk-simulator", "stm32u585ci-compile-only"):
-            self.assertIn(f'"profile_id": "{profile_id}"', self.matrix_source)
-            self.assertIn(profile_id, self.catalog)
-
-        self.assertIn('"target_triple": "thumbv7em-none-eabihf"', self.matrix_source)
-        self.assertIn('"target_triple": "thumbv8m.main-none-eabihf"', self.matrix_source)
+        target_triples = {item["target_triple"] for item in self.build_matrix["profiles"]}
+        self.assertIn("thumbv7em-none-eabihf", target_triples)
+        self.assertIn("thumbv8m.main-none-eabihf", target_triples)
         self.assertIn("firmware-matrix", self.workflow)
         self.assertIn("tools/firmware_matrix.py", self.workflow)
         self.assertIn('test "$SOURCE_SHA" = "$EXPECTED_SHA"', self.workflow)
@@ -108,7 +112,8 @@ class FirmwareIntegrationDocsTests(unittest.TestCase):
         stm32 = profiles["stm32u585ci-compile-only"]
 
         self.assertEqual("UNVERIFIED", renode["physical_status"])
-        self.assertFalse(renode["maturity"]["target_build_verified"])
+        self.assertTrue(renode["maturity"]["target_build_verified"])
+        self.assertEqual(renode["evidence"]["target_build_verified"]["workflow_run_id"], 52172424044)
         self.assertFalse(renode["maturity"]["simulator_verified"])
         self.assertEqual("UNVERIFIED", stm32["physical_status"])
         self.assertTrue(stm32["maturity"]["target_build_verified"])

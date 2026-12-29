@@ -64,96 +64,21 @@
   },
   "profiles": [
     {
-      "profile_id": "synthetic-mixed-vendor-example",
-      "kind": "synthetic_fixture",
-      "identity": {
-        "vendor": "Example Lab",
-        "model": "Synthetic Carrier A / Synthetic MCU-X1",
-        "revision": "UNVERIFIED"
-      },
-      "source": {
-        "path": "examples/hardware-profile/synthetic-mixed-vendor/profile.json",
-        "sha": "5f38b7e9fa4824330fbf922cfb96fc8ac2373a87"
-      },
-      "maturity": {
-        "candidate": true,
-        "descriptor_valid": false,
-        "capability_compatible": false,
-        "driver_implemented": false,
-        "host_conformant": false,
-        "target_build_verified": false,
-        "simulator_verified": false,
-        "physically_verified": false
-      },
-      "evidence": {
-        "candidate": {
-          "source_path": "examples/hardware-profile/synthetic-mixed-vendor/profile.json",
-          "source_sha": "5f38b7e9fa4824330fbf922cfb96fc8ac2373a87"
-        }
-      },
-      "physical_status": "UNVERIFIED",
-      "assembly_id": null,
-      "accepted_manifest": null,
-      "limitations": [
-        "Fictional example only; no physical carrier, MCU, sensor or assembly exists.",
-        "Schema validity is not capability compatibility, driver support, calibration or physical evidence."
-      ]
-    },
-    {
-      "profile_id": "stm32u585ci-compile-only",
+      "profile_id": "esp32s3-devkitc1-v1_1-n8r8-compile-only",
       "kind": "platform_compile_target",
       "identity": {
-        "vendor": "STMicroelectronics",
-        "model": "STM32U585CI",
+        "vendor": "Espressif",
+        "model": "ESP32-S3-DevKitC-1 v1.1 / ESP32-S3-WROOM-1-N8R8",
         "revision": "UNVERIFIED"
       },
       "source": {
-        "path": "firmware/platforms/second_vendor/profile.json",
-        "sha": "5f38b7e9fa4824330fbf922cfb96fc8ac2373a87"
+        "path": "firmware/platforms/esp32s3/profile.json",
+        "sha": "5b5f98b631f3a70aba4628d6003e5590580218ec"
       },
-      "maturity": {
-        "candidate": true,
-        "descriptor_valid": false,
-        "capability_compatible": false,
-        "driver_implemented": false,
-        "host_conformant": false,
-        "target_build_verified": true,
-        "simulator_verified": false,
-        "physically_verified": false
-      },
-      "evidence": {
-        "candidate": {
-          "source_path": "firmware/platforms/second_vendor/profile.json",
-          "source_sha": "5f38b7e9fa4824330fbf922cfb96fc8ac2373a87"
-        },
-        "target_build_verified": {
-          "workflow": "ci-pr",
-          "workflow_run_id": 49211651696,
-          "workflow_url": "https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/runs/49211651696",
-          "commit_sha": "829965ec443383f9b42cebf6319112450d5748ae",
-          "target_triple": "thumbv8m.main-none-eabihf"
-        }
-      },
-      "physical_status": "UNVERIFIED",
-      "assembly_id": null,
-      "accepted_manifest": null,
-      "limitations": [
-        "BSP-only compile target; no board is selected and no sensor is installed.",
-        "The build verifies compilation only; it does not establish hardware availability, electrical compatibility, host conformance or physical support."
-      ]
-    },
-    {
-      "profile_id": "renode-nrf52840-dk-simulator",
-      "kind": "simulator_target",
-      "identity": {
-        "vendor": "Renode",
-        "model": "nRF52840 DK simulator model",
-        "revision": "SIMULATOR_MODEL"
-      },
-      "source": {
-        "path": "firmware/src/platform.rs",
-        "sha": "5f38b7e9fa4824330fbf922cfb96fc8ac2373a87"
-      },
+      "buildable": true,
+      "build_profile_id": "esp32s3-devkitc1-v1_1-n8r8-compile-only",
+      "emulator_status": "UNSUPPORTED",
+      "emulator_reason": "No maintained ESP32-S3 emulator is wired into repository CI; this profile proves compile/link only.",
       "maturity": {
         "candidate": true,
         "descriptor_valid": false,
@@ -166,16 +91,19 @@
       },
       "evidence": {
         "candidate": {
-          "source_path": "firmware/src/platform.rs",
-          "source_sha": "5f38b7e9fa4824330fbf922cfb96fc8ac2373a87"
-        }
+          "source_path": "firmware/platforms/esp32s3/profile.json",
+          "source_sha": "5b5f98b631f3a70aba4628d6003e5590580218ec",
+          "notes": "PR exact-head firmware-matrix run 52186713416 passed target build and manifest verification. Mainline signed-artifact read-back remains pending; physical board, runtime, and HIL evidence are not claimed."
+        },
+        "target_build_verified": null,
+        "simulator": null,
+        "physical": null
       },
       "physical_status": "UNVERIFIED",
       "assembly_id": null,
       "accepted_manifest": null,
       "limitations": [
-        "Static Renode profile exposes GPIO output only and contains no installed sensor descriptors.",
-        "No physical board, assembly, sensor, calibration or HIL result is claimed."
+        "No Wi-Fi/BLE stack, RF performance, regulatory, sensor, or physical HIL claim."
       ]
     },
     {
@@ -196,7 +124,7 @@
         "capability_compatible": false,
         "driver_implemented": false,
         "host_conformant": false,
-        "target_build_verified": false,
+        "target_build_verified": true,
         "simulator_verified": false,
         "physically_verified": false
       },
@@ -204,6 +132,18 @@
         "candidate": {
           "source_path": "firmware/platforms/nrf52840_dongle/profile.json",
           "source_sha": "7755e2d30bafed73052f7eef6bd659500360f2d3"
+        },
+        "target_build_verified": {
+          "workflow_url": "https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/runs/52172424044",
+          "source_sha": "f0a498222f31e04d419614f86381832df8307a79",
+          "profile_id": "nrf52840-dongle-compile-only",
+          "build_job": "build (target/thumbv7em-none-eabihf/release/no_sensor, bsp-example-binary)",
+          "sign_job": "sign (target/thumbv7em-none-eabihf/release/no_sensor, bsp-example-binary)",
+          "build_conclusion": "success",
+          "sign_conclusion": "success",
+          "signed_artifact_readback": "passed",
+          "physical_status": "UNVERIFIED",
+          "workflow_run_id": 52172424044
         }
       },
       "physical_status": "UNVERIFIED",
@@ -212,7 +152,283 @@
       "limitations": [
         "BSP-only compile target; no sensor is installed and the exact physical dongle hardware revision must be read from its label.",
         "Compile/link evidence does not verify the MBR/USB bootloader partition, DFU deployment, physical wiring, RF performance, regulatory compliance, or HIL."
+      ],
+      "buildable": true,
+      "emulator_status": "UNSUPPORTED",
+      "emulator_reason": "No maintained PCA10059 runtime emulator is configured; this profile proves compile/link only.",
+      "build_profile_id": "nrf52840-dongle-compile-only"
+    },
+    {
+      "profile_id": "nucleo-h753zi-mb1364-compile-only",
+      "kind": "platform_compile_target",
+      "identity": {
+        "vendor": "STMicroelectronics",
+        "model": "NUCLEO-H753ZI (MB1364) / STM32H753ZIT6",
+        "revision": "UNVERIFIED"
+      },
+      "source": {
+        "path": "firmware/platforms/stm32h753zi/profile.json",
+        "sha": "b30c14e36f6224643e9d2ccfa3c6fbd4dbda6ab5"
+      },
+      "buildable": true,
+      "build_profile_id": "nucleo-h753zi-mb1364-compile-only",
+      "emulator_status": "UNSUPPORTED",
+      "emulator_reason": "No verified STM32H753 emulator is wired into repository CI; this profile proves compile/link only.",
+      "maturity": {
+        "candidate": true,
+        "descriptor_valid": false,
+        "capability_compatible": false,
+        "driver_implemented": false,
+        "host_conformant": false,
+        "target_build_verified": false,
+        "simulator_verified": false,
+        "physically_verified": false
+      },
+      "evidence": {
+        "candidate": {
+          "source_path": "firmware/platforms/stm32h753zi/profile.json",
+          "source_sha": "b30c14e36f6224643e9d2ccfa3c6fbd4dbda6ab5",
+          "notes": "PR exact-head firmware-matrix run 52186713416 passed target build and manifest verification. Mainline signed-artifact read-back remains pending; physical board, runtime, and HIL evidence are not claimed."
+        },
+        "target_build_verified": null,
+        "simulator": null,
+        "physical": null
+      },
+      "physical_status": "UNVERIFIED",
+      "assembly_id": null,
+      "accepted_manifest": null,
+      "limitations": [
+        "No Ethernet/USB runtime, external-memory, sensor, or physical HIL claim."
       ]
+    },
+    {
+      "profile_id": "renode-nrf52840-dk-simulator",
+      "kind": "simulator_target",
+      "identity": {
+        "vendor": "Renode",
+        "model": "nRF52840 DK simulator model",
+        "revision": "SIMULATOR_MODEL"
+      },
+      "source": {
+        "path": "firmware/src/platform.rs",
+        "sha": "6445d9b65ef5645a5e3d8ac156385b510302c9a0"
+      },
+      "maturity": {
+        "candidate": true,
+        "descriptor_valid": false,
+        "capability_compatible": false,
+        "driver_implemented": false,
+        "host_conformant": false,
+        "target_build_verified": true,
+        "simulator_verified": false,
+        "physically_verified": false
+      },
+      "evidence": {
+        "candidate": {
+          "source_path": "firmware/src/platform.rs",
+          "source_sha": "6445d9b65ef5645a5e3d8ac156385b510302c9a0"
+        },
+        "target_build_verified": {
+          "workflow_url": "https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/runs/52172424044",
+          "source_sha": "f0a498222f31e04d419614f86381832df8307a79",
+          "profile_id": "renode-nrf52840-dk-simulator",
+          "build_job": "build (target/thumbv7em-none-eabihf/release/helmet-firmware, firmware-binary)",
+          "sign_job": "sign (target/thumbv7em-none-eabihf/release/helmet-firmware, firmware-binary)",
+          "build_conclusion": "success",
+          "sign_conclusion": "success",
+          "signed_artifact_readback": "passed",
+          "physical_status": "UNVERIFIED",
+          "workflow_run_id": 52172424044
+        }
+      },
+      "physical_status": "UNVERIFIED",
+      "assembly_id": null,
+      "accepted_manifest": null,
+      "limitations": [
+        "Static Renode profile exposes GPIO output only and contains no installed sensor descriptors.",
+        "No physical board, assembly, sensor, calibration or HIL result is claimed."
+      ],
+      "buildable": true,
+      "emulator_status": "SUPPORTED",
+      "emulator_reason": "A Renode harness exists at firmware/renode/run.sh; this matrix compiles and signs the target but does not execute the simulator, so runtime evidence remains UNVERIFIED.",
+      "build_profile_id": "renode-nrf52840-dk-simulator"
+    },
+    {
+      "profile_id": "rp2040-pico-compile-only",
+      "kind": "platform_compile_target",
+      "identity": {
+        "vendor": "Raspberry Pi",
+        "model": "Pico (RP2040)",
+        "revision": "UNVERIFIED"
+      },
+      "source": {
+        "path": "firmware/platforms/rp2040/profile.json",
+        "sha": "880c593bb950bbcacaaf6f085017a58e3b1badfa"
+      },
+      "buildable": true,
+      "build_profile_id": "rp2040-pico-compile-only",
+      "emulator_status": "UNSUPPORTED",
+      "emulator_reason": "No verified RP2040 emulator is wired into repository CI; this profile proves compile/link only.",
+      "maturity": {
+        "candidate": true,
+        "descriptor_valid": false,
+        "capability_compatible": false,
+        "driver_implemented": false,
+        "host_conformant": false,
+        "target_build_verified": false,
+        "simulator_verified": false,
+        "physically_verified": false
+      },
+      "evidence": {
+        "candidate": {
+          "source_path": "firmware/platforms/rp2040/profile.json",
+          "source_sha": "880c593bb950bbcacaaf6f085017a58e3b1badfa",
+          "notes": "PR exact-head firmware-matrix run 52186713416 passed target build and manifest verification. Mainline signed-artifact read-back remains pending; physical board, runtime, and HIL evidence are not claimed."
+        },
+        "target_build_verified": null,
+        "simulator": null,
+        "physical": null
+      },
+      "physical_status": "UNVERIFIED",
+      "assembly_id": null,
+      "accepted_manifest": null,
+      "limitations": [
+        "No PIO runtime, UF2 flashing, sensor, or physical HIL claim."
+      ]
+    },
+    {
+      "profile_id": "stm32u585ci-compile-only",
+      "kind": "platform_compile_target",
+      "identity": {
+        "vendor": "STMicroelectronics",
+        "model": "STM32U585CI",
+        "revision": "UNVERIFIED"
+      },
+      "source": {
+        "path": "firmware/platforms/second_vendor/profile.json",
+        "sha": "cc11814b88245b262464e312c6e8ddb151e2f736"
+      },
+      "maturity": {
+        "candidate": true,
+        "descriptor_valid": false,
+        "capability_compatible": false,
+        "driver_implemented": false,
+        "host_conformant": false,
+        "target_build_verified": true,
+        "simulator_verified": false,
+        "physically_verified": false
+      },
+      "evidence": {
+        "candidate": {
+          "source_path": "firmware/platforms/second_vendor/profile.json",
+          "source_sha": "cc11814b88245b262464e312c6e8ddb151e2f736"
+        },
+        "target_build_verified": {
+          "workflow_url": "https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/runs/52172424044",
+          "source_sha": "f0a498222f31e04d419614f86381832df8307a79",
+          "profile_id": "stm32u585ci-compile-only",
+          "build_job": "build (target/thumbv8m.main-none-eabihf/release/deps/libhelmet_bsp_second_vendor-*.rlib, bsp-library)",
+          "sign_job": "sign (target/thumbv8m.main-none-eabihf/release/deps/libhelmet_bsp_second_vendor-*.rlib, bsp-library)",
+          "build_conclusion": "success",
+          "sign_conclusion": "success",
+          "signed_artifact_readback": "passed",
+          "physical_status": "UNVERIFIED",
+          "workflow_run_id": 52172424044
+        }
+      },
+      "physical_status": "UNVERIFIED",
+      "assembly_id": null,
+      "accepted_manifest": null,
+      "limitations": [
+        "BSP-only compile target; no board is selected and no sensor is installed.",
+        "The build verifies compilation only; it does not establish hardware availability, electrical compatibility, host conformance or physical support."
+      ],
+      "buildable": true,
+      "emulator_status": "UNSUPPORTED",
+      "emulator_reason": "No maintained STM32U585CI emulator is declared; this profile proves compile/link only.",
+      "build_profile_id": "stm32u585ci-compile-only"
+    },
+    {
+      "profile_id": "stm32wl55jc-compile-only",
+      "kind": "platform_compile_target",
+      "identity": {
+        "vendor": "STMicroelectronics",
+        "model": "STM32WL55JC MCU-only; no carrier selected",
+        "revision": "UNVERIFIED"
+      },
+      "source": {
+        "path": "firmware/platforms/stm32wl55jc/profile.json",
+        "sha": "a58cbbbb057579f94c8a2e0f4caeedd9a225cc42"
+      },
+      "buildable": true,
+      "build_profile_id": "stm32wl55jc-compile-only",
+      "emulator_status": "UNSUPPORTED",
+      "emulator_reason": "No verified STM32WL55 emulator is wired into repository CI; this profile proves compile/link only for the MCU core target.",
+      "maturity": {
+        "candidate": true,
+        "descriptor_valid": false,
+        "capability_compatible": false,
+        "driver_implemented": false,
+        "host_conformant": false,
+        "target_build_verified": false,
+        "simulator_verified": false,
+        "physically_verified": false
+      },
+      "evidence": {
+        "candidate": {
+          "source_path": "firmware/platforms/stm32wl55jc/profile.json",
+          "source_sha": "a58cbbbb057579f94c8a2e0f4caeedd9a225cc42",
+          "notes": "PR exact-head firmware-matrix run 52186713416 passed target build and manifest verification. Mainline signed-artifact read-back remains pending; physical board, runtime, and HIL evidence are not claimed."
+        },
+        "target_build_verified": null,
+        "simulator": null,
+        "physical": null
+      },
+      "physical_status": "UNVERIFIED",
+      "assembly_id": null,
+      "accepted_manifest": null,
+      "limitations": [
+        "Integrated radio descriptor is silicon metadata only; no RF front end, antenna, radio driver, regulatory, LoRaWAN, sensor, or physical HIL claim."
+      ]
+    },
+    {
+      "profile_id": "synthetic-mixed-vendor-example",
+      "kind": "synthetic_fixture",
+      "identity": {
+        "vendor": "Example Lab",
+        "model": "Synthetic Carrier A / Synthetic MCU-X1",
+        "revision": "UNVERIFIED"
+      },
+      "source": {
+        "path": "examples/hardware-profile/synthetic-mixed-vendor/profile.json",
+        "sha": "278090e811f899ff8a4ab72b1e20f8b6e4ee9b60"
+      },
+      "maturity": {
+        "candidate": true,
+        "descriptor_valid": false,
+        "capability_compatible": false,
+        "driver_implemented": false,
+        "host_conformant": false,
+        "target_build_verified": false,
+        "simulator_verified": false,
+        "physically_verified": false
+      },
+      "evidence": {
+        "candidate": {
+          "source_path": "examples/hardware-profile/synthetic-mixed-vendor/profile.json",
+          "source_sha": "278090e811f899ff8a4ab72b1e20f8b6e4ee9b60"
+        }
+      },
+      "physical_status": "UNVERIFIED",
+      "assembly_id": null,
+      "accepted_manifest": null,
+      "limitations": [
+        "Fictional example only; no physical carrier, MCU, sensor or assembly exists.",
+        "Schema validity is not capability compatibility, driver support, calibration or physical evidence."
+      ],
+      "buildable": false,
+      "emulator_status": "NOT_APPLICABLE",
+      "emulator_reason": "Synthetic schema-validation fixture; not a firmware or hardware target."
     }
   ]
 }
