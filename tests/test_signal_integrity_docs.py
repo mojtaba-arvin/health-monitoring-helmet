@@ -15,14 +15,14 @@ class SignalIntegrityGuideTests(unittest.TestCase):
             "helmet-stm32h7-icm42686",
             "reference-designs/helmet-nrf52840-max86141/INTERFACE.md",
             "reference-designs/helmet-nrf52840-max86141/SOURCES.md",
-            "reference-designs/helmet-nrf52840-max86141/BOM.csv",
-            "reference-designs/helmet-nrf52840-max86141/helmet-nrf52840-max86141.kicad_sch",
-            "reference-designs/helmet-nrf52840-max86141/helmet-nrf52840-max86141.kicad_pcb",
+            "reference-designs/helmet-nrf52840-max86141/BOM.bom",
+            "reference-designs/helmet-nrf52840-max86141/nrf52840_max86141.kicad_sch",
+            "reference-designs/helmet-nrf52840-max86141/nrf52840_max86141.kicad_pcb",
             "reference-designs/helmet-stm32h7-icm42686/INTERFACE.md",
             "reference-designs/helmet-stm32h7-icm42686/SOURCES.md",
-            "reference-designs/helmet-stm32h7-icm42686/BOM.csv",
-            "reference-designs/helmet-stm32h7-icm42686/helmet-stm32h7-icm42686.kicad_sch",
-            "reference-designs/helmet-stm32h7-icm42686/helmet-stm32h7-icm42686.kicad_pcb",
+            "reference-designs/helmet-stm32h7-icm42686/BOM.bom",
+            "reference-designs/helmet-stm32h7-icm42686/stm32h7_icm42686.kicad_sch",
+            "reference-designs/helmet-stm32h7-icm42686/stm32h7_icm42686.kicad_pcb",
         )
         for item in required:
             with self.subTest(item=item):
