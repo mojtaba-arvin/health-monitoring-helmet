@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -570,6 +571,58 @@ class DisasterRecoveryTests(unittest.TestCase):
             dr_cli._load_encrypted_manifest(
                 dr_cli._manifest_path(archive), role="gateway", kind="full"
             )
+
+    def test_real_age_cli_round_trips_encrypted_backup(self) -> None:
+        age_bin = shutil.which("age")
+        age_keygen = shutil.which("age-keygen")
+        if age_bin is None or age_keygen is None:
+            if os.environ.get("CI", "").lower() == "true":
+                self.fail("CI must install the pinned age and age-keygen binaries")
+            self.skipTest("pinned age CLI is not installed locally")
+
+        identity = self.root / "real-age-identity.txt"
+        subprocess.run(
+            [age_keygen, "-o", str(identity)],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        recipient = subprocess.run(
+            [age_keygen, "-y", str(identity)],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        self.assertRegex(recipient, r"^age1[0-9a-z]+$")
+        self.assertEqual(identity.stat().st_mode & 0o777, 0o600)
+
+        source = self.root / "real-backup.tar"
+        encrypted = self.root / "real-backup.tar.age"
+        decrypted = self.root / "real-backup.restored.tar"
+        payload = b"synthetic disaster-recovery backup payload\\n" * 64
+        source.write_bytes(payload)
+
+        dr_cli._age_encrypt(source, encrypted, recipient, age_bin)
+        ciphertext = encrypted.read_bytes()
+        self.assertNotEqual(ciphertext, payload)
+        self.assertNotIn(identity.read_bytes(), ciphertext)
+
+        with patch.object(dr_cli.os, "chown"):
+            dr_cli._age_decrypt(encrypted, decrypted, identity, age_bin)
+        self.assertEqual(decrypted.read_bytes(), payload)
+
+    def test_ci_installs_age_from_the_pinned_tool_version(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        workflow = (root / ".github/workflows/ci-pr.yml").read_text(encoding="utf-8")
+        tool_versions = (root / "deploy/secrets/tool-versions.env").read_text(
+            encoding="utf-8"
+        )
+        self.assertRegex(tool_versions, r"(?m)^AGE_VERSION=v[0-9.]+$")
+        self.assertIn('go install filippo.io/age/cmd/age@"${AGE_VERSION}"', workflow)
+        self.assertIn(
+            'go install filippo.io/age/cmd/age-keygen@"${AGE_VERSION}"', workflow
+        )
+        self.assertIn('>> "$GITHUB_PATH"', workflow)
 
     def test_ephemeral_test_brokers_are_explicitly_excluded_from_backup_inventory(self) -> None:
         root = Path(__file__).resolve().parents[1]
