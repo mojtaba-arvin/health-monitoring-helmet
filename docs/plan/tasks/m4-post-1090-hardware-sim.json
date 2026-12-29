@@ -803,7 +803,9 @@
         "tests/test_driver_conformance.py",
         "tests/test_hardware_compatibility_matrix.py",
         "sim/environment/__init__.py",
-        "sim/environment/README.md"
+        "sim/environment/README.md",
+        "drivers/catalog/README.md",
+        "docs/adr/governance/review-register.json"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -812,7 +814,8 @@
         "M4-DRIVER-CONFORMANCE",
         "M4-S12-GNSS-M10",
         "M4-S6-WIZARD-SIM-ACTIVATION",
-        "M4-S4-BSP-NRF-DONGLE"
+        "M4-S4-BSP-NRF-DONGLE",
+        "M4-FND-ADR-GOVERNANCE"
       ],
       "acceptance": [
         "test_bme680_chip_identity_and_interface_tuple_are_exact",
