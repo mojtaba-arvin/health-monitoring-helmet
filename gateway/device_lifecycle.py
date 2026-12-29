@@ -823,7 +823,30 @@ class DeviceLifecycleService:
         if inventory["lifecycle_state"] in {"DECOMMISSIONED", "QUARANTINED"}:
             raise DeviceLifecycleStateError("quarantined or retired inventory cannot be activated")
         if state == "ACTIVE":
-            return record
+            identity = self.provisioning.get_identity(principal, record["device_id"])
+            key_is_current = bool(
+                identity
+                and identity.get("state") in {"active", "rotation_pending"}
+                and self.provisioning.is_current_key(
+                    principal.tenant_id,
+                    record["device_id"],
+                    identity["current_key_epoch"],
+                    identity["key_provider_id"],
+                    identity["key_handle_id"],
+                )
+            )
+            if key_is_current:
+                return record
+            return self.repository.transition(
+                principal.tenant_id,
+                device_instance_id,
+                expected_revision=expected_revision,
+                to_state="SUSPENDED",
+                action="suspend",
+                actor_id=self._actor_id(principal),
+                outcome="restricted",
+                metadata={"delivery_restricted": True, "reason_code": "identity_not_current"},
+            )
         if state == "SUSPENDED":
             identity = self.provisioning.get_identity(principal, record["device_id"])
             key_states = self.repository.list_key_states(
@@ -894,6 +917,11 @@ class DeviceLifecycleService:
         if record["lifecycle_state"] == "RETIRED":
             raise DeviceLifecycleStateError("retired devices cannot be suspended")
         if record["lifecycle_state"] == "SUSPENDED":
+            identity = self.provisioning.get_identity(principal, record["device_id"])
+            if identity is not None and identity.get("state") not in {"revoked", "factory_reset"}:
+                identity = self.provisioning.revoke_device(principal, record["device_id"])
+                if identity.get("state") != "revoked":
+                    raise DeviceLifecycleStateError("identity revocation did not complete")
             return record
         identity = self.provisioning.revoke_device(principal, record["device_id"])
         if identity.get("state") != "revoked":
