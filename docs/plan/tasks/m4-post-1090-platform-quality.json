@@ -868,7 +868,7 @@
       "research": false,
       "parallel_group": "AG",
       "issue": 1031,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Complete source foundation 4.19 device lifecycle state transitions: provisioned, active, suspended, retired; safe QR/BLE/USB/factory-token enrollment workflows; fleet/bulk update interaction; and decommission credential wipe/revocation.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -876,7 +876,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Complete source foundation 4.19 device lifecycle state transitions: provisioned, active, suspended, retired; safe QR/BLE/USB/factory-token enrollment workflows; fleet/bulk update interaction; and decommission credential wipe/revocation",
+      "next_action": "Implement the versioned lifecycle state machine, secure enrollment-channel verification, suspension/retirement credential controls, fleet projection, and profile-compatible bulk updates; then run focused and exact-head CI.",
       "external_prerequisites": [],
       "parent_issue": 894
     },
