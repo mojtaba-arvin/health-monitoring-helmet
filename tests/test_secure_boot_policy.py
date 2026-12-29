@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -105,6 +106,16 @@ class SecureBootPolicyTests(unittest.TestCase):
         self.assertIn("hsm://", trust_anchor["pattern"])
         self.assertIn("kms://", trust_anchor["pattern"])
         self.assertIn("secure-element://", trust_anchor["pattern"])
+        pattern = trust_anchor["pattern"]
+        for invalid in ("pkcs11:", "hsm://", "kms://", "secure-element://", "pkcs11:   "):
+            self.assertIsNone(re.fullmatch(pattern, invalid), invalid)
+        for valid in (
+            "pkcs11:token=helmet;object=boot-root",
+            "hsm://tenant/boot-root",
+            "kms://project/boot-root",
+            "secure-element://slot/boot-root",
+        ):
+            self.assertIsNotNone(re.fullmatch(pattern, valid), valid)
         serialized = json.dumps(schema).lower()
         self.assertNotIn('"private_key"', serialized)
         self.assertNotIn('"secret"', serialized)
