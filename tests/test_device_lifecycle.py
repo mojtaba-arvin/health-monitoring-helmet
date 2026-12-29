@@ -212,6 +212,12 @@ class DeviceLifecycleTests(unittest.TestCase):
         record, _, _ = self.enroll()
         self.assertEqual(record["lifecycle_state"], "PROVISIONED")
         self.assertEqual(record["revision"], 1)
+        schema_path = (
+            Path(__file__).resolve().parents[1] / "schemas" / "device-lifecycle.schema.json"
+        )
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        self.assertEqual(set(record), set(schema["properties"]))
+        self.assertFalse(schema["additionalProperties"])
         with self.assertRaises(DeviceLifecycleStateError):
             self.lifecycle.repository.transition(
                 "tenant-a",
