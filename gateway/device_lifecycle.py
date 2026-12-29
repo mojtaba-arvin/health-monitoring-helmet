@@ -7,6 +7,7 @@ import hmac
 import json
 import math
 import re
+import sqlite3
 import time
 from contextlib import closing
 from dataclasses import dataclass
@@ -306,7 +307,7 @@ class DeviceLifecycleRepository:
                     """,
                     (challenge_id, tenant_id, device_instance_id, method, actor_id, expires_at),
                 )
-            except Exception as exc:
+            except sqlite3.IntegrityError as exc:
                 raise DeviceLifecycleConflictError(
                     "lifecycle enrollment challenge already exists"
                 ) from exc
