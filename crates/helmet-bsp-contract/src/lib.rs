@@ -139,6 +139,107 @@ fn is_non_empty_token(value: &str) -> bool {
     !value.is_empty() && !value.chars().any(char::is_whitespace)
 }
 
+/// Secure-boot capability reported by a board-support package.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum SecureBootStatus {
+    /// A target boot chain is verified with an external trust anchor and rollback protection.
+    Supported,
+    /// The hardware has no supported immutable secure-boot root in this product profile.
+    Unsupported,
+    /// The silicon may support a boot chain, but target enforcement is not evidenced.
+    Unverified,
+}
+
+/// Strongest evidence actually available for a board's secure-boot claim.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub enum SecureBootEvidenceLevel {
+    /// No secure-boot evidence is recorded.
+    None,
+    /// Host-side policy tests only; this never proves target enforcement.
+    HostPolicy,
+    /// Exact-target runtime evidence exists.
+    TargetRuntime,
+    /// Physical hardware-in-the-loop evidence exists.
+    PhysicalHil,
+}
+
+/// Board-specific secure-boot capability and evidence declaration.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct SecureBootDescriptor {
+    /// Whether this board has a supported, unsupported, or unverified boot chain.
+    pub status: SecureBootStatus,
+    /// Evidence level supporting the declaration.
+    pub evidence_level: SecureBootEvidenceLevel,
+    /// Exact bootloader identity when known; absent means no verified bootloader claim.
+    pub bootloader: Option<&'static str>,
+    /// External public-key trust-anchor reference; never a private key or repository secret.
+    pub trust_anchor_ref: Option<&'static str>,
+    /// Whether monotonic version/rollback enforcement is proven on this target.
+    pub rollback_protection: bool,
+}
+
+impl SecureBootDescriptor {
+    /// Conservative declaration for targets without target-level secure-boot evidence.
+    pub const fn unverified() -> Self {
+        Self {
+            status: SecureBootStatus::Unverified,
+            evidence_level: SecureBootEvidenceLevel::None,
+            bootloader: None,
+            trust_anchor_ref: None,
+            rollback_protection: false,
+        }
+    }
+
+    /// Declaration for hardware without a supported immutable secure-boot root.
+    pub const fn unsupported() -> Self {
+        Self {
+            status: SecureBootStatus::Unsupported,
+            evidence_level: SecureBootEvidenceLevel::None,
+            bootloader: None,
+            trust_anchor_ref: None,
+            rollback_protection: false,
+        }
+    }
+
+    /// Whether this descriptor is strong enough to claim secure boot is enabled.
+    pub fn is_enabled(&self) -> bool {
+        self.status == SecureBootStatus::Supported
+            && self.evidence_level >= SecureBootEvidenceLevel::TargetRuntime
+            && self.bootloader.is_some_and(|value| !value.trim().is_empty())
+            && self.trust_anchor_ref.is_some_and(is_external_trust_anchor)
+            && self.rollback_protection
+    }
+
+    /// Reject unsupported or evidence-inflated secure-boot declarations.
+    pub fn validate(&self) -> Result<(), BspContractError> {
+        let valid = match self.status {
+            SecureBootStatus::Supported => self.is_enabled(),
+            SecureBootStatus::Unsupported => {
+                self.evidence_level == SecureBootEvidenceLevel::None
+                    && self.bootloader.is_none()
+                    && self.trust_anchor_ref.is_none()
+                    && !self.rollback_protection
+            }
+            SecureBootStatus::Unverified => {
+                self.evidence_level <= SecureBootEvidenceLevel::HostPolicy
+                    && self.trust_anchor_ref.is_none()
+                    && !self.rollback_protection
+            }
+        };
+        if valid {
+            Ok(())
+        } else {
+            Err(BspContractError::InvalidSecureBootDescriptor)
+        }
+    }
+}
+
+fn is_external_trust_anchor(value: &str) -> bool {
+    ["pkcs11:", "hsm://", "kms://", "secure-element://"]
+        .iter()
+        .any(|prefix| value.starts_with(prefix))
+}
+
 /// Validated hardware profile plus build and physical-evidence provenance.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct BspDescriptor<'a> {
@@ -150,6 +251,8 @@ pub struct BspDescriptor<'a> {
     pub support_maturity: BspSupportMaturity,
     /// Physical assembly status, independent of compilation.
     pub physical_status: BspPhysicalStatus,
+    /// Secure-boot capability and evidence; host tests never imply hardware enforcement.
+    pub secure_boot: SecureBootDescriptor,
 }
 
 impl BspDescriptor<'_> {
@@ -158,6 +261,7 @@ impl BspDescriptor<'_> {
         validate_profile(&self.hardware_profile, requirements)
             .map_err(BspContractError::ProfileValidation)?;
         self.build_metadata.validate()?;
+        self.secure_boot.validate()?;
         if !self
             .support_maturity
             .supported_by(self.build_metadata.evidence_level)
@@ -291,6 +395,8 @@ pub enum BspContractError {
     EvidenceMismatch,
     /// Physical HIL status is not backed by physical HIL evidence.
     PhysicalEvidenceMismatch,
+    /// Secure-boot status, evidence, trust anchor, or rollback claim is inconsistent.
+    InvalidSecureBootDescriptor,
     /// Compile-only evidence was promoted to runtime initialization.
     InitializationEvidenceMismatch,
     /// Required capability is absent from an initialization report.
@@ -385,7 +491,62 @@ mod tests {
             build_metadata: metadata(evidence_level),
             support_maturity,
             physical_status,
+            secure_boot: SecureBootDescriptor::unverified(),
         }
+    }
+
+    #[test]
+    fn secure_boot_requires_target_evidence_external_anchor_and_rollback_protection() {
+        let supported = SecureBootDescriptor {
+            status: SecureBootStatus::Supported,
+            evidence_level: SecureBootEvidenceLevel::TargetRuntime,
+            bootloader: Some("mcuboot-2.1.0"),
+            trust_anchor_ref: Some("pkcs11:token=helmet;object=boot-root"),
+            rollback_protection: true,
+        };
+        assert_eq!(supported.validate(), Ok(()));
+        assert!(supported.is_enabled());
+        assert_eq!(SecureBootDescriptor::unverified().validate(), Ok(()));
+        assert_eq!(SecureBootDescriptor::unsupported().validate(), Ok(()));
+        assert!(!SecureBootDescriptor::unverified().is_enabled());
+        assert!(!SecureBootDescriptor::unsupported().is_enabled());
+    }
+
+    #[test]
+    fn secure_boot_rejects_host_only_and_repository_local_trust_anchors() {
+        let host_only = SecureBootDescriptor {
+            status: SecureBootStatus::Supported,
+            evidence_level: SecureBootEvidenceLevel::HostPolicy,
+            bootloader: Some("mcuboot-2.1.0"),
+            trust_anchor_ref: Some("hsm://tenant/boot-root"),
+            rollback_protection: true,
+        };
+        let repository_secret = SecureBootDescriptor {
+            status: SecureBootStatus::Supported,
+            evidence_level: SecureBootEvidenceLevel::TargetRuntime,
+            bootloader: Some("mcuboot-2.1.0"),
+            trust_anchor_ref: Some("repo://secrets/boot-key"),
+            rollback_protection: true,
+        };
+        let inflated_unverified = SecureBootDescriptor {
+            status: SecureBootStatus::Unverified,
+            evidence_level: SecureBootEvidenceLevel::PhysicalHil,
+            bootloader: None,
+            trust_anchor_ref: None,
+            rollback_protection: false,
+        };
+        assert_eq!(
+            host_only.validate(),
+            Err(BspContractError::InvalidSecureBootDescriptor)
+        );
+        assert_eq!(
+            repository_secret.validate(),
+            Err(BspContractError::InvalidSecureBootDescriptor)
+        );
+        assert_eq!(
+            inflated_unverified.validate(),
+            Err(BspContractError::InvalidSecureBootDescriptor)
+        );
     }
 
     #[test]
