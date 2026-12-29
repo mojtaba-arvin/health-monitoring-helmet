@@ -965,16 +965,34 @@ class DeviceLifecycleService:
                 expected_revision=inventory["revision"],
                 actor_id=self._actor_id(principal),
             )
-        retired = self.repository.transition(
-            principal.tenant_id,
-            device_instance_id,
-            expected_revision=expected_revision,
-            to_state="RETIRED",
-            action="retire",
-            actor_id=self._actor_id(principal),
-            outcome="success",
-            metadata={"wipe_complete": True},
-        )
+        try:
+            retired = self.repository.transition(
+                principal.tenant_id,
+                device_instance_id,
+                expected_revision=expected_revision,
+                to_state="RETIRED",
+                action="retire",
+                actor_id=self._actor_id(principal),
+                outcome="success",
+                metadata={"wipe_complete": True},
+            )
+        except DeviceLifecycleConflictError:
+            latest = self.repository.get(principal.tenant_id, device_instance_id)
+            if latest is None:
+                raise
+            if latest["lifecycle_state"] == "RETIRED":
+                retired = latest
+            else:
+                retired = self.repository.transition(
+                    principal.tenant_id,
+                    device_instance_id,
+                    expected_revision=latest["revision"],
+                    to_state="RETIRED",
+                    action="retire",
+                    actor_id=self._actor_id(principal),
+                    outcome="success",
+                    metadata={"wipe_complete": True},
+                )
         return {"retired": True, "state": "RETIRED", "record": retired, "pending_key_epochs": []}
 
     def _retirement_pending(
