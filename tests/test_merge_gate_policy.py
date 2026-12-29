@@ -186,5 +186,16 @@ class MergeGatePolicyTests(unittest.TestCase):
         self.assertIn('required workflow $LABEL is $RUN_STATUS/$RUN_CONCLUSION', merge_script)
 
 
+    def test_authorized_merge_resolves_pr_from_exact_open_head_inventory(self):
+        workflow = (ROOT / ".github" / "workflows" / "authorized-merge-v2.yml").read_text()
+        self.assertIn('gh api --paginate "repos/$GH_REPO/pulls?state=open&per_page=100"', workflow)
+        self.assertIn("python tools/eligible_pr.py --repo", workflow)
+        self.assertIn('case "$RESOLUTION_STATUS" in', workflow)
+        self.assertIn("ambiguous)", workflow)
+        self.assertIn("No eligible open PR targets this exact head", workflow)
+        self.assertNotIn('commits/$HEAD_SHA/pulls', workflow)
+
+
+
 if __name__ == "__main__":
     unittest.main()
