@@ -323,6 +323,18 @@ class DeviceLifecycleTests(unittest.TestCase):
             )
         )
 
+    def test_external_identity_revocation_is_reflected_in_lifecycle_state(self):
+        record, _, _ = self.enroll()
+        active = self.lifecycle.activate(
+            self.admin, record["device_instance_id"], expected_revision=record["revision"]
+        )
+        self.provisioning.revoke_device(self.admin, record["device_id"])
+
+        observed = self.lifecycle.activate(
+            self.admin, record["device_instance_id"], expected_revision=active["revision"]
+        )
+        self.assertEqual(observed["lifecycle_state"], "SUSPENDED")
+
     def test_retirement_revokes_identity_and_triggers_secure_wipe_contract(self):
         record, _, _ = self.enroll()
         active = self.lifecycle.activate(
