@@ -629,6 +629,240 @@
         ],
         "type": "object"
       },
+      "WorkerErasureRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "type": "number"
+          },
+          "idempotent_replay": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending_review"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "status",
+          "created_at",
+          "message",
+          "idempotent_replay"
+        ],
+        "type": "object"
+      },
+      "WorkerErasureRequestCreate": {
+        "additionalProperties": false,
+        "maxProperties": 0,
+        "type": "object"
+      },
+      "WorkerPrivacyConsent": {
+        "additionalProperties": false,
+        "properties": {
+          "consent_id": {
+            "type": "string"
+          },
+          "consent_text_version": {
+            "type": "string"
+          },
+          "effective_at": {
+            "type": "number"
+          },
+          "expires_at": {
+            "type": "number"
+          },
+          "idempotent_replay": {
+            "type": "boolean"
+          },
+          "policy_version": {
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "optional_diagnostics"
+            ],
+            "type": "string"
+          },
+          "recipients": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "revoked_at": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "scope": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "revoked",
+              "expired"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "consent_id",
+          "purpose",
+          "policy_version",
+          "consent_text_version",
+          "scope",
+          "recipients",
+          "effective_at",
+          "expires_at",
+          "revoked_at",
+          "status",
+          "idempotent_replay"
+        ],
+        "type": "object"
+      },
+      "WorkerPrivacyConsentCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "purpose": {
+            "enum": [
+              "optional_diagnostics"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "purpose"
+        ],
+        "type": "object"
+      },
+      "WorkerPrivacyConsentPage": {
+        "additionalProperties": false,
+        "properties": {
+          "consents": {
+            "items": {
+              "$ref": "#/components/schemas/WorkerPrivacyConsent"
+            },
+            "type": "array"
+          },
+          "policy_version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "policy_version",
+          "consents"
+        ],
+        "type": "object"
+      },
+      "WorkerPrivacyConsentRevocation": {
+        "additionalProperties": false,
+        "maxProperties": 0,
+        "type": "object"
+      },
+      "WorkerPrivacySummary": {
+        "additionalProperties": false,
+        "properties": {
+          "alert_only_mode": {
+            "type": "boolean"
+          },
+          "consent_text_version": {
+            "type": "string"
+          },
+          "data_recipients": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "scope": {
+                  "type": "string"
+                },
+                "service": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "service",
+                "scope"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "device_scope": {
+            "type": "string"
+          },
+          "external_recipients": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "human_data_enabled": {
+            "type": "boolean"
+          },
+          "incident_scope": {
+            "type": "string"
+          },
+          "optional_diagnostics_block_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "optional_diagnostics_consent_status": {
+            "enum": [
+              "not_recorded",
+              "active",
+              "revoked",
+              "expired",
+              "inactive_policy"
+            ],
+            "type": "string"
+          },
+          "optional_diagnostics_transmission_allowed": {
+            "type": "boolean"
+          },
+          "policy_version": {
+            "type": "string"
+          },
+          "role": {
+            "const": "worker",
+            "type": "string"
+          },
+          "site_scope": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "site_scope",
+          "device_scope",
+          "incident_scope",
+          "data_recipients",
+          "external_recipients",
+          "alert_only_mode",
+          "human_data_enabled",
+          "optional_diagnostics_consent_status",
+          "optional_diagnostics_transmission_allowed",
+          "optional_diagnostics_block_reason",
+          "policy_version",
+          "consent_text_version"
+        ],
+        "type": "object"
+      },
       "WorkerProfile": {
         "additionalProperties": true,
         "type": "object"
