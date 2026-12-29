@@ -1,0 +1,12 @@
+[Unit]
+Description=Run Helmet full backup every 15 minutes
+
+[Timer]
+OnCalendar=*-*-* *:0/15:00
+Persistent=true
+AccuracySec=1s
+RandomizedDelaySec=30s
+Unit=helmet-dr-backup.service
+
+[Install]
+WantedBy=timers.target
