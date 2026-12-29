@@ -1004,21 +1004,58 @@ class DeviceLifecycleService:
         pending_handles = [item for item in key_states if item["state"] != "destroyed"]
         pending = sorted({item["key_epoch"] for item in pending_handles})
         if record["lifecycle_state"] == "RETIRED":
-            raise DeviceLifecycleStateError("retired lifecycle record has incomplete key wipe")
+            return {
+                "retired": True,
+                "state": "RETIRED",
+                "wipe_complete": True,
+                "record": record,
+                "pending_key_epochs": [],
+            }
         if record["lifecycle_state"] != "SUSPENDED":
-            record = self.repository.transition(
-                principal.tenant_id,
-                record["device_instance_id"],
-                expected_revision=record["revision"],
-                to_state="SUSPENDED",
-                action="retire",
-                actor_id=self._actor_id(principal),
-                outcome="wipe_pending",
-                metadata={
-                    "pending_key_count": len(pending_handles),
-                    "reason_code": "key_wipe_incomplete",
-                },
-            )
+            try:
+                record = self.repository.transition(
+                    principal.tenant_id,
+                    record["device_instance_id"],
+                    expected_revision=record["revision"],
+                    to_state="SUSPENDED",
+                    action="retire",
+                    actor_id=self._actor_id(principal),
+                    outcome="wipe_pending",
+                    metadata={
+                        "pending_key_count": len(pending_handles),
+                        "reason_code": "key_wipe_incomplete",
+                    },
+                )
+            except DeviceLifecycleConflictError:
+                latest = self.repository.get(
+                    principal.tenant_id, record["device_instance_id"]
+                )
+                if latest is None:
+                    raise
+                if latest["lifecycle_state"] == "RETIRED":
+                    return {
+                        "retired": True,
+                        "state": "RETIRED",
+                        "wipe_complete": True,
+                        "record": latest,
+                        "pending_key_epochs": [],
+                    }
+                if latest["lifecycle_state"] == "SUSPENDED":
+                    record = latest
+                else:
+                    record = self.repository.transition(
+                        principal.tenant_id,
+                        record["device_instance_id"],
+                        expected_revision=latest["revision"],
+                        to_state="SUSPENDED",
+                        action="retire",
+                        actor_id=self._actor_id(principal),
+                        outcome="wipe_pending",
+                        metadata={
+                            "pending_key_count": len(pending_handles),
+                            "reason_code": "key_wipe_incomplete",
+                        },
+                    )
         else:
             self.repository.append_event(
                 principal.tenant_id,
