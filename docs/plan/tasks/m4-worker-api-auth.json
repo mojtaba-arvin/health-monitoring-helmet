@@ -110,7 +110,8 @@
         "M4-S10-WORKER-APP",
         "M4-S11-OTEL",
         "M4-S7-FULL-E2E",
-        "M4-FND-FEATURE-FLAGS"
+        "M4-FND-FEATURE-FLAGS",
+        "M4-FND-CONTRACT-TESTS"
       ],
       "acceptance": [
         "test_worker_privacy_summary_is_derived_from_authenticated_assignment_scope",
