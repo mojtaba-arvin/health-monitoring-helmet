@@ -606,8 +606,8 @@ class DeviceLifecycleService:
         if binding.tenant_id != principal.tenant_id:
             raise PermissionError("access denied")
         inventory = self._inventory(binding.tenant_id, binding.device_instance_id)
-        if inventory["lifecycle_state"] == "DECOMMISSIONED":
-            raise DeviceLifecycleStateError("retired inventory cannot be re-enrolled")
+        if inventory["lifecycle_state"] in {"DECOMMISSIONED", "QUARANTINED"}:
+            raise DeviceLifecycleStateError("quarantined or retired inventory cannot be re-enrolled")
         if self.repository.get(binding.tenant_id, binding.device_instance_id):
             raise DeviceLifecycleConflictError("device lifecycle record already exists")
         challenge = self.provisioning.begin_enrollment(principal, binding)
@@ -650,6 +650,11 @@ class DeviceLifecycleService:
             self.repository.delete_challenge(challenge_id)
             raise DeviceLifecycleNotFoundError("provisioning enrollment challenge not found")
         binding = self._binding_from_challenge(source)
+        inventory = self._inventory(binding.tenant_id, binding.device_instance_id)
+        if inventory["lifecycle_state"] in {"DECOMMISSIONED", "QUARANTINED"}:
+            self.provisioning.repository.delete_challenge(challenge_id)
+            self.repository.delete_challenge(challenge_id)
+            raise DeviceLifecycleStateError("quarantined or retired inventory cannot complete enrollment")
         if not self.enrollment_verifier.verify(
             pending["method"], binding, challenge_id, nonce, proof
         ):
@@ -696,6 +701,9 @@ class DeviceLifecycleService:
         state = record["lifecycle_state"]
         if state == "RETIRED":
             raise DeviceLifecycleStateError("retired devices cannot be reactivated")
+        inventory = self._inventory(principal.tenant_id, device_instance_id)
+        if inventory["lifecycle_state"] in {"DECOMMISSIONED", "QUARANTINED"}:
+            raise DeviceLifecycleStateError("quarantined or retired inventory cannot be activated")
         if state == "ACTIVE":
             return record
         if state == "SUSPENDED":
@@ -722,9 +730,6 @@ class DeviceLifecycleService:
             identity = self.provisioning.get_identity(principal, record["device_id"])
         if identity is None or identity.get("state") != "active":
             raise DeviceLifecycleStateError("active identity and key rotation are required")
-        inventory = self._inventory(principal.tenant_id, device_instance_id)
-        if inventory["lifecycle_state"] == "DECOMMISSIONED":
-            raise DeviceLifecycleStateError("decommissioned inventory cannot be activated")
         self.device_registry.mark_seen(
             principal.tenant_id,
             device_instance_id,
@@ -919,6 +924,8 @@ class DeviceLifecycleService:
             return self._bulk_reject(principal, device_instance_id, "device_not_active")
         try:
             inventory = self._inventory(principal.tenant_id, device_instance_id)
+            if inventory["lifecycle_state"] in {"QUARANTINED", "DECOMMISSIONED"}:
+                return self._bulk_reject(principal, device_instance_id, "inventory_not_updateable")
             bound = self.device_registry.bind_profile(
                 principal.tenant_id,
                 device_instance_id,
@@ -976,11 +983,16 @@ class DeviceLifecycleService:
             lifecycle = self.repository.get(
                 principal.tenant_id, device["device_instance_id"]
             )
-            state = (
-                lifecycle["lifecycle_state"]
-                if lifecycle is not None
-                else self._map_inventory_state(device["lifecycle_state"])
-            )
+            if device["lifecycle_state"] == "QUARANTINED":
+                state = "SUSPENDED"
+            elif device["lifecycle_state"] == "DECOMMISSIONED":
+                state = "RETIRED"
+            else:
+                state = (
+                    lifecycle["lifecycle_state"]
+                    if lifecycle is not None
+                    else self._map_inventory_state(device["lifecycle_state"])
+                )
             projection.append(
                 {
                     "device_instance_id": device["device_instance_id"],
