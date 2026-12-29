@@ -941,7 +941,8 @@
           "enum": [
             "INVALID_REFERENCE_EXAMPLE",
             "TARGET_BUILD_VERIFIED",
-            "SIMULATOR_UNVERIFIED"
+            "SIMULATOR_UNVERIFIED",
+            "UNVERIFIED"
           ]
         },
         "selectable": {
