@@ -829,14 +829,14 @@ class DeviceLifecycleService:
                 principal.tenant_id, record["device_id"]
             )
             current_epoch = identity.get("current_key_epoch") if identity else None
-            current_state = next(
-                (item["state"] for item in key_states if item["key_epoch"] == current_epoch),
-                None,
-            )
+            current_states = [
+                item["state"] for item in key_states if item["key_epoch"] == current_epoch
+            ]
             if (
                 identity is None
                 or identity.get("state") != "revoked"
-                or current_state != "revoked"
+                or not current_states
+                or any(state != "revoked" for state in current_states)
                 or any(item["state"] == "revocation_pending" for item in key_states)
             ):
                 raise DeviceLifecycleStateError(
@@ -952,9 +952,8 @@ class DeviceLifecycleService:
         key_states = self.repository.list_key_states(
             principal.tenant_id, record["device_id"]
         )
-        pending = [
-            item["key_epoch"] for item in key_states if item["state"] != "destroyed"
-        ]
+        pending_handles = [item for item in key_states if item["state"] != "destroyed"]
+        pending = sorted({item["key_epoch"] for item in pending_handles})
         if record["lifecycle_state"] == "RETIRED":
             raise DeviceLifecycleStateError("retired lifecycle record has incomplete key wipe")
         if record["lifecycle_state"] != "SUSPENDED":
@@ -966,7 +965,10 @@ class DeviceLifecycleService:
                 action="retire",
                 actor_id=self._actor_id(principal),
                 outcome="wipe_pending",
-                metadata={"pending_key_count": len(pending), "reason_code": "key_wipe_incomplete"},
+                metadata={
+                    "pending_key_count": len(pending_handles),
+                    "reason_code": "key_wipe_incomplete",
+                },
             )
         else:
             self.repository.append_event(
@@ -975,7 +977,10 @@ class DeviceLifecycleService:
                 action="retire",
                 actor_id=self._actor_id(principal),
                 outcome="wipe_pending",
-                metadata={"pending_key_count": len(pending), "reason_code": "key_wipe_incomplete"},
+                metadata={
+                    "pending_key_count": len(pending_handles),
+                    "reason_code": "key_wipe_incomplete",
+                },
             )
         return {
             "retired": False,
