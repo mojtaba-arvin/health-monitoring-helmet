@@ -421,6 +421,9 @@ class DisasterRecoveryTests(unittest.TestCase):
 
         identity = self.root / "dr.agekey"
         identity.write_text("test-only-identity", encoding="ascii")
+        fake_age = self.root / "age-test"
+        fake_age.write_text("#!/bin/sh\\nexit 0\\n", encoding="ascii")
+        fake_age.chmod(0o755)
         args = argparse.Namespace(
             command="verify",
             role="gateway",
@@ -429,7 +432,7 @@ class DisasterRecoveryTests(unittest.TestCase):
             staging_root=str(self.root / "staging-root"),
             recipient="",
             identity=str(identity),
-            age_bin="age",
+            age_bin=str(fake_age),
             backup_retention_days=30,
             ledger_retention_days=90,
             rpo_candidate_seconds=1200,
