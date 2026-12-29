@@ -1,41 +1,50 @@
-# BME280 environmental fixtures
+# Raw environmental fixtures
 
-This package provides deterministic, software-only BME280 register fixtures for
-profile-driven simulation. The profile's `temperature` and `pressure` roles
-map explicitly to the BME280 driver's environmental capability. The supported
-driver identity is pinned to
+This package provides deterministic, software-only raw-register fixtures for
+profile-driven BME280 and BME680 simulation. It mirrors the environmental HAL
+shape without adding compensated values or physical-device claims.
+
+## BME280
+
+The profile's temperature and pressure roles map explicitly to
 `bosch.bme280.environment@0.1.0`, source revision
 `7aee2f756f83abc26680f6b7980fbf9e4689b3df`, and datasheet
 `BST-BME280-DS001-24 Rev 1.24 (2024-02)`.
 
-## Exact simulated subset
-
 - Raw data registers `0xF7..0xFE`: 20-bit pressure, 20-bit temperature,
   and 16-bit humidity ADC fields.
-- Synthetic calibration register images: 26-byte temperature/pressure block and
-  7-byte humidity block. The fixture identity uses the same FNV-1a byte hash
-  as the host driver; it is a synthetic fixture identity, not a physical
-  calibration record.
-- Explicit profile dispatch for `temperature` or `pressure` roles only when
-  the driver ID is the pinned BME280 driver. Existing `ppg` and `imu` roles
-  retain their separate raw simulators. Unsupported roles fail closed.
-- Deterministic seeded register images, device-specific replay seed,
-  fixture-clock step/drift, timestamp/sequence/configuration provenance, and
-  explicit stale, saturated, invalid, missing, FIFO, power, bus-timeout,
-  transport, and device-fault states.
-- Recovery is represented by a later valid frame after a fault or reconnect;
-  no persistent healthy state is inferred from absent data.
+- Synthetic calibration images: 26-byte temperature/pressure block and
+  7-byte humidity block.
+- The BME280 sample explicitly has no gas channel.
 
-The Python `SampleMetadata` and `EnvironmentalSample` types structurally mirror
-`helmet_hal::SampleMetadata` and `helmet_hal::EnvironmentalSample`. The fixture
-packs and exposes raw register bytes and raw HAL-shaped counts. It
-does not implement temperature/pressure/humidity compensation, conversion
-formulas, environmental units, altitude, weather, thermal response, or sensor
-noise models. It does not claim that a simulated register image is produced by
-the physical BME280 silicon.
+## BME680
 
-## Evidence boundary
+The BME680 fixture is pinned to
+`bosch.bme680.environment@0.1.0`, source revision
+`b9e3646ac883dc185683a9fc02da47739054d425`, and datasheet
+`BST-BME680-DS001-09 Rev 1.9 (2024-02)`.
 
-Profile simulation remains `SIMULATED`, with `physical_hil_eligible=false`.
-This fixture cannot upgrade target-build, physical-HIL, calibration, accuracy,
+- Only chip ID `0x61` and low-gas variant ID `0x00` are represented.
+  BME688/high-gas variant ID `0x01` is deliberately unsupported.
+- The 17-byte FIELD0 image preserves 20-bit pressure and temperature,
+  16-bit humidity, 10-bit gas ADC, 4-bit gas range, and the independent
+  gas-valid and heater-stable flags.
+- The 42-byte calibration image is synthetic and version-pinned. Its FNV-1a
+  identity matches the Rust driver; it is not a physical sensor calibration.
+- Gas flags remain channel-local. A sample can contain valid temperature,
+  pressure, and humidity while gas_valid or heater_stable is false.
+- The fixture does not calculate compensated values, gas resistance in ohms,
+  IAQ, VOC, or health/safety interpretations.
+
+## Shared simulator contract
+
+The Python SampleMetadata, EnvironmentalSample, and RawGasResistance types
+structurally mirror the corresponding Rust HAL types. Fixtures preserve seeded
+register bytes, sequence/timestamp/configuration provenance, and explicit
+stale, saturated, invalid, missing, FIFO, power, bus-timeout, transport, and
+device-fault states. Recovery is represented by a later valid frame; absent
+data is never replayed as a healthy sample.
+
+Profile simulation remains SIMULATED with physical_hil_eligible=false.
+Neither fixture upgrades target-build, physical-HIL, calibration, accuracy,
 electrical compatibility, environmental safety, or scientific evidence.

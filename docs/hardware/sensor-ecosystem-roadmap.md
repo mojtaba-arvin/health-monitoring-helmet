@@ -181,3 +181,33 @@ The upstream sources are rolling. A driver candidate becomes an implementation d
 - No unsupported sensor/board combination is labeled plug-and-play.
 - Physical M4 (#80, #195, #196, #81) and scientific M5 (#82–#88) remain unchanged.
 - Human data ingestion, physiological thresholds, diagnostic behavior, confirmed-fall classification and clinical claims remain disabled absent their existing approvals and evidence.
+
+
+## BME680 low-gas driver status — 2026-12-28
+
+Bosch lists software-reference ordering code `0 273 141 229` and alternate
+ordering code `0 273 141 312`; both use an 8-pin metal-lid LGA package
+(3.0 × 3.0 × 0.93 mm). These are datasheet reference codes only. No
+board-specific procurement/population is selected, and the BME680 remains
+`UNSET` / `UNVERIFIED` in both reference-design BOMs. The datasheet supply
+ranges are VDD 1.71–3.6 V and VDDIO 1.2–3.6 V; they do not establish board rail
+compatibility.
+
+The BME680 software slice is now implemented as
+`bosch.bme680.environment@0.1.0` at source revision
+`b9e3646ac883dc185683a9fc02da47739054d425`. The pinned manufacturer reference
+is Bosch Sensortec datasheet `BST-BME680-DS001-09 Rev 1.9 (2024-02)`.
+
+The project driver accepts chip ID `0x61` and low-gas variant ID `0x00` only.
+It supports bounded I2C (`0x76`/`0x77`) and four-wire SPI mode 0/3 register
+access, full calibration-image identity, forced-mode polling, and explicit
+reset/recovery faults. The HAL and simulator preserve raw T/P/H ADC fields,
+raw gas ADC/range, and the separate gas-valid/heater-stable flags. The software
+fixture uses synthetic calibration bytes and does not perform compensation,
+gas resistance conversion, BSEC, IAQ, VOC, or concentration estimation.
+
+**Evidence boundary:** the driver and deterministic fixture are software-only.
+Target compilation, a selected module/order code, board pin/power integration,
+physical calibration, accuracy, environmental safety, and physical HIL remain
+unverified. BME688/high-gas variant ID `0x01` is rejected. This entry does not
+authorize a hardware profile or a gas-safety claim.

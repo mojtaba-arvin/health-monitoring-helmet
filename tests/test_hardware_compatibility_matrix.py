@@ -33,13 +33,14 @@ class HardwareCompatibilityMatrixTests(unittest.TestCase):
             [
                 ("adi.max86141.ppg", "0.1.0"),
                 ("bosch.bme280.environment", "0.1.0"),
+                ("bosch.bme680.environment", "0.1.0"),
                 ("tdk.icm42686.imu", "0.1.0"),
                 ("ublox.max-m10s.gnss", "0.1.0"),
             ],
         )
         self.assertEqual(
             [item["conformance"] for item in entries],
-            ["HOST_TESTED", "HOST_TESTED", "HOST_TESTED", "UNVERIFIED"],
+            ["HOST_TESTED", "HOST_TESTED", "UNVERIFIED", "HOST_TESTED", "UNVERIFIED"],
         )
         self.assertTrue(all(item["image_state"] == "METADATA_ONLY" for item in entries))
         self.assertTrue(all(item["target_firmware_included"] is False for item in entries))
@@ -157,6 +158,23 @@ class HardwareCompatibilityMatrixTests(unittest.TestCase):
     def test_generated_report_matches_published_markdown(self):
         published = ROOT / "docs" / "hardware" / "supported-matrix.md"
         self.assertEqual(published.read_text(encoding="utf-8"), render_markdown(self.document))
+
+
+    def test_bme680_is_distinct_from_bme280_in_catalog_and_supported_matrix(self):
+        entries = self.document["bundled_driver_catalog"]["entries"]
+        bme280 = next(item for item in entries if item["driver_id"] == "bosch.bme280.environment")
+        bme680 = next(item for item in entries if item["driver_id"] == "bosch.bme680.environment")
+        self.assertNotEqual(bme280["driver_id"], bme680["driver_id"])
+        self.assertNotEqual(bme280["source_revision"], bme680["source_revision"])
+        self.assertEqual(bme680["conformance"], "UNVERIFIED")
+        self.assertEqual(bme680["image_state"], "METADATA_ONLY")
+        self.assertFalse(bme680["target_firmware_included"])
+        self.assertEqual(bme680["physical_status"], "UNVERIFIED")
+        source = (ROOT / "crates/helmet-hal/src/driver_catalog.rs").read_text(encoding="utf-8")
+        self.assertIn('model: "BME280"', source)
+        self.assertIn('model: "BME680"', source)
+        self.assertIn('driver_id: "bosch.bme280.environment"', source)
+        self.assertIn('driver_id: "bosch.bme680.environment"', source)
 
 
 if __name__ == "__main__":
