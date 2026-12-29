@@ -151,6 +151,9 @@ class WorkerPrivacyApiTests(unittest.TestCase):
         self.assertEqual(["assigned_device_optional_diagnostics"], consent["scope"])
         self.assertEqual(["central"], consent["recipients"])
         self.assertNotIn("subject_ref", consent)
+        listed = self._request("GET", "/api/v1/worker/privacy-consents", token=self.worker_token)
+        self.assertEqual("200 OK", listed["status"])
+        self.assertEqual([consent["consent_id"]], [item["consent_id"] for item in listed["payload"]["consents"]])
         replay = self._request(
             "POST",
             "/api/v1/worker/privacy-consents",
@@ -185,6 +188,25 @@ class WorkerPrivacyApiTests(unittest.TestCase):
         self.assertFalse(summary["payload"]["human_data_enabled"])
         self.assertFalse(summary["payload"]["optional_diagnostics_transmission_allowed"])
         self.assertEqual("ALERT_ONLY_MODE", summary["payload"]["optional_diagnostics_block_reason"])
+
+    def test_worker_consent_receipts_are_isolated_between_workers(self) -> None:
+        created = self._request(
+            "POST",
+            "/api/v1/worker/privacy-consents",
+            token=self.worker_token,
+            payload={"purpose": "optional_diagnostics"},
+        )
+        token_b = self._provision_second_worker()
+        other_list = self._request("GET", "/api/v1/worker/privacy-consents", token=token_b)
+        self.assertEqual("200 OK", other_list["status"])
+        self.assertEqual([], other_list["payload"]["consents"])
+        cross_revoke = self._request(
+            "POST",
+            f"/api/v1/worker/privacy-consents/{created['payload']['consent_id']}/revocation",
+            token=token_b,
+            payload={},
+        )
+        self.assertEqual("403 Forbidden", cross_revoke["status"])
 
     def test_worker_erasure_request_is_idempotent_and_requires_review(self) -> None:
         key = "worker-erasure-request-0001"
@@ -254,6 +276,12 @@ class WorkerPrivacyApiTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertRegex(first, re.compile(r"^subj_[a-f0-9]{64}$"))
         self.assertNotIn("worker-a", first)
+        with sqlite3.connect(self.root / "gateway.sqlite3") as db:
+            stored = db.execute(
+                "SELECT subject_ref FROM worker_privacy_subject_refs WHERE tenant_id=? AND worker_id=?",
+                ("tenant-a", "worker-a"),
+            ).fetchone()
+        self.assertEqual(first, stored[0])
         other = self._provision_second_worker()
         other_ref = self.identity.get_or_create_privacy_subject_ref(self.identity.authenticate(other))
         self.assertNotEqual(first, other_ref)
@@ -276,6 +304,10 @@ class WorkerPrivacyApiTests(unittest.TestCase):
         }
         for path, (method, operation_id) in expected.items():
             self.assertEqual(operation_id, spec["paths"][path][method]["operationId"])
+        self.assertEqual(
+            "createWorkerPrivacyConsent",
+            spec["paths"]["/api/v1/worker/privacy-consents"]["post"]["operationId"],
+        )
         vectors = json.loads((root / "tests" / "contracts" / "v1" / "golden-vectors.json").read_text(encoding="utf-8"))
         self.assertIn("worker_privacy_consent", vectors["vectors"])
         self.assertIn("worker_erasure_request", vectors["vectors"])

@@ -186,6 +186,8 @@ The canonical routes below use `/api/v1`. The legacy `/v1` prefix remains a comp
 
 Returns the authenticated worker's role, one-site/one-device scope, incident visibility, configured data recipients, and current privacy policy state. The response intentionally omits direct identifiers. The current deployment reports Gateway and Central as the only operational-data recipients, no external recipients, assigned-device alerts only, no responder incident queue or incident transitions, `alert_only_mode=true`, and `human_data_enabled=false`.
 
+The `optional_diagnostics_consent_status` is one of `not_recorded`, `active`, `revoked`, `expired`, or `inactive_policy`. A status of `active` describes the receipt only; it does not mean transmission is allowed.
+
 ### GET /api/v1/worker/privacy-consents
 
 Returns the worker's own versioned consent receipts. Responses contain consent ID, purpose, policy/text versions, scope, recipients, effective/expiry/revocation timestamps, and status. They never return the pseudonymous subject reference.
