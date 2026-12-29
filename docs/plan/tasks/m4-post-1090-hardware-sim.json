@@ -805,7 +805,8 @@
         "sim/environment/__init__.py",
         "sim/environment/README.md",
         "drivers/catalog/README.md",
-        "docs/adr/governance/review-register.json"
+        "docs/adr/governance/review-register.json",
+        "docs/plan/tasks/m4-post-1090-platform-quality.json"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -815,7 +816,11 @@
         "M4-S12-GNSS-M10",
         "M4-S6-WIZARD-SIM-ACTIVATION",
         "M4-S4-BSP-NRF-DONGLE",
-        "M4-FND-ADR-GOVERNANCE"
+        "M4-FND-ADR-GOVERNANCE",
+        "M4-PLAN-M4-PLATFORM-REGISTRATION",
+        "M4-S3-DUAL-LAYER-FALL",
+        "M4-PLAN-RECONCILE-DEC23",
+        "M4-PLAN-DEPENDENCY"
       ],
       "acceptance": [
         "test_bme680_chip_identity_and_interface_tuple_are_exact",
