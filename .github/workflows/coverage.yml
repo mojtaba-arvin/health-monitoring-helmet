@@ -17,6 +17,8 @@ on:
       - main
     paths:
       - "crates/**/*.rs"
+      - "**/*.py"
+      - "requirements-trace.txt"
       - "Cargo.toml"
       - "Cargo.lock"
       - "tools/coverage_policy.py"
@@ -89,7 +91,7 @@ jobs:
           if [[ -f "$baseline" ]]; then
             python3 tools/coverage_policy.py --lcov coverage/coverage.lcov --source-root . --source-sha "$SOURCE_SHA" --tool-version "$CARGO_LLVM_COV_VERSION" --baseline "$baseline" --json-out coverage/report.json --markdown-out coverage/report.md --python-tests
           else
-            python3 tools/coverage_policy.py --lcov coverage/coverage.lcov --source-root . --source-sha "$SOURCE_SHA" --tool-version "$CARGO_LLVM_COV_VERSION" --json-out coverage/report.json --markdown-out coverage/report.md
+            python3 tools/coverage_policy.py --lcov coverage/coverage.lcov --source-root . --source-sha "$SOURCE_SHA" --tool-version "$CARGO_LLVM_COV_VERSION" --json-out coverage/report.json --markdown-out coverage/report.md --python-tests
           fi
           cat coverage/report.md >> "$GITHUB_STEP_SUMMARY"
 
