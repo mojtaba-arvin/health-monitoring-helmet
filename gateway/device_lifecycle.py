@@ -827,6 +827,13 @@ class DeviceLifecycleService:
         try:
             self.provisioning.factory_reset(principal, record["device_id"])
         except ProvisioningError:
+            identity = self.provisioning.get_identity(principal, record["device_id"])
+            if identity is not None and identity.get("state") == "active":
+                identity = self.provisioning.revoke_device(principal, record["device_id"])
+            if identity is None or identity.get("state") not in {"revoked", "factory_reset"}:
+                raise DeviceLifecycleStateError(
+                    "retirement cannot proceed until delivery credentials are restricted"
+                )
             return self._retirement_pending(principal, record)
         key_states = self.provisioning.repository.list_key_states(
             principal.tenant_id, record["device_id"]
