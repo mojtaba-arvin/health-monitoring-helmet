@@ -152,7 +152,7 @@ Accepts exactly one boolean field:
 {"share_optional_diagnostics":true}
 ```
 
-The preference is stored against the authenticated worker ID. Another worker cannot read or change it. `POST` is temporarily accepted as a compatibility alias for existing Worker app clients; new clients should use `PUT`.
+The preference is stored against the authenticated worker ID. Another worker cannot read or change it. `POST` is temporarily accepted as a compatibility alias for existing Worker app clients; new clients should use `PUT`. This legacy preference is not a versioned consent receipt and never authorizes transmission; the alert-only policy still blocks optional diagnostics.
 
 ## Errors
 

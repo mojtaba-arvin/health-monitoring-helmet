@@ -45,7 +45,7 @@ The Worker app needs a privacy screen that reports the actual scope and policy s
 
 - Central gains versioned privacy-summary, consent-list/grant/revoke, and erasure-request/read-back routes.
 - Worker identities gain a request-only purpose; the privacy-operator deletion capability remains separate.
-- Consent receipts and data-rights requests are auditable and bounded by the existing retention configuration.
+- Data-rights requests and privacy audit rows are bounded by Central's configured retention. Consent receipts remain append-only under the ConsentRegistry lifecycle; their 30-day expiry controls whether they are current, not whether the audit receipt is deleted.
 - The Worker app can accurately explain who receives operational data and the current no-human-data policy.
 - Erasure requests remain pending until an authorized privacy operator processes them. This ADR does not create an operator dashboard or claim automatic erasure.
 - A future diagnostics transport must share the correct consent enforcement boundary; the current receipt is not a transport authorization.

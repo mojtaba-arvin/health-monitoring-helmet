@@ -861,7 +861,8 @@
               "not_recorded",
               "active",
               "revoked",
-              "expired"
+              "expired",
+              "inactive_policy"
             ],
             "type": "string"
           },

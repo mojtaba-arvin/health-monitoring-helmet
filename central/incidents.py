@@ -1489,6 +1489,7 @@ class IncidentManager:
             and record.revoked_at is None
             and record.expires_at > now
             and record.policy_version == self._consent_policy.policy_version
+            and record.consent_text_version == WORKER_CONSENT_TEXT_VERSION
         ), None)
         latest = next((
             record for record in reversed(records)
@@ -1497,7 +1498,8 @@ class IncidentManager:
         consent_status = (
             "active" if active is not None
             else "revoked" if latest is not None and latest.revoked_at is not None
-            else "expired" if latest is not None
+            else "expired" if latest is not None and latest.expires_at <= now
+            else "inactive_policy" if latest is not None
             else "not_recorded"
         )
         decision = self._consent_enforcer.authorize(
@@ -1538,7 +1540,7 @@ class IncidentManager:
         if (
             not isinstance(idempotency_key, str)
             or not 8 <= len(idempotency_key) <= 128
-            or not all(char.isalnum() or char in "._:-" for char in idempotency_key)
+            or not all(char.isascii() and (char.isalnum() or char in "._:-") for char in idempotency_key)
         ):
             raise IncidentError("Idempotency-Key header is required and must be 8-128 safe characters")
         site_id = next(iter(principal.site_ids))
