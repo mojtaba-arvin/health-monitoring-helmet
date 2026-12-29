@@ -245,6 +245,27 @@ class ProvisioningRepository:
             ).fetchone()
         return dict(row) if row else None
 
+    def list_key_states(self, tenant_id: str, device_id: str) -> list[dict[str, Any]]:
+        """Return non-secret provider key states for fail-closed wipe verification."""
+        if (
+            not isinstance(tenant_id, str)
+            or not IDENTITY_ID.fullmatch(tenant_id)
+            or not isinstance(device_id, str)
+            or not IDENTITY_ID.fullmatch(device_id)
+        ):
+            raise ProvisioningError("tenant and device identity identifiers are invalid")
+        with closing(self.store._connect()) as db:
+            rows = db.execute(
+                """
+                SELECT key_epoch, provider_id, state
+                FROM device_identity_keys
+                WHERE tenant_id=? AND device_id=?
+                ORDER BY key_epoch ASC, provider_id ASC
+                """,
+                (tenant_id, device_id),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
     def get_identity_by_device_id(self, device_id: str) -> dict[str, Any] | None:
         with closing(self.store._connect()) as db:
             row = db.execute(
