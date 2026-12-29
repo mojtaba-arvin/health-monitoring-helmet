@@ -247,6 +247,21 @@ class IncidentManager:
                 BEFORE UPDATE ON worker_data_erasure_requests BEGIN
                     SELECT RAISE(ABORT, 'worker erasure requests are immutable');
                 END;
+                CREATE TABLE IF NOT EXISTS worker_privacy_audit (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    subject_ref TEXT NOT NULL,
+                    purpose TEXT NOT NULL CHECK (purpose='request_data_erasure'),
+                    resource_id TEXT NOT NULL,
+                    outcome TEXT NOT NULL CHECK (outcome='pending_review'),
+                    occurred_at REAL NOT NULL,
+                    expires_at REAL NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS worker_privacy_audit_subject
+                    ON worker_privacy_audit(subject_ref, occurred_at);
+                CREATE TRIGGER IF NOT EXISTS worker_privacy_audit_no_update
+                BEFORE UPDATE ON worker_privacy_audit BEGIN
+                    SELECT RAISE(ABORT, 'worker privacy audit is immutable');
+                END;
                 CREATE TABLE IF NOT EXISTS worker_audit (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     tenant_id TEXT NOT NULL,
@@ -320,7 +335,7 @@ class IncidentManager:
             now = float(self._clock())
             for table in (
                 "worker_alert_acknowledgements", "worker_support_requests",
-                "worker_data_erasure_requests", "worker_audit"
+                "worker_data_erasure_requests", "worker_privacy_audit", "worker_audit"
             ):
                 db.execute(f"DELETE FROM {table} WHERE expires_at<=?", (now,))
 
@@ -1360,6 +1375,17 @@ class IncidentManager:
             db.commit()
         return {"share_optional_diagnostics": share_optional_diagnostics}
 
+    def _append_worker_privacy_audit(
+        self, db: sqlite3.Connection, *, subject_ref: str, purpose: str,
+        resource_id: str, outcome: str, occurred_at: float, expires_at: float,
+    ) -> None:
+        db.execute(
+            "INSERT INTO worker_privacy_audit "
+            "(subject_ref, purpose, resource_id, outcome, occurred_at, expires_at) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (subject_ref, purpose, resource_id, outcome, occurred_at, expires_at),
+        )
+
     def _worker_privacy_subject_ref(self, principal: Any) -> str:
         if self._worker_identity_manager is None:
             raise IncidentServiceUnavailableError("worker identity service is unavailable")
@@ -1506,6 +1532,7 @@ class IncidentManager:
         self, token: str, payload: Mapping[str, Any], idempotency_key: str | None
     ) -> dict[str, Any]:
         principal = self._worker_principal(token, purpose="request_data_erasure")
+        subject_ref = self._worker_privacy_subject_ref(principal)
         if not isinstance(payload, Mapping) or dict(payload):
             raise IncidentError("worker erasure request accepts an empty object only")
         if (
@@ -1554,10 +1581,9 @@ class IncidentManager:
                     key_hash, request_hash, now, now + self.retention_seconds,
                 ),
             )
-            self._append_worker_audit(
-                db, principal, action="worker_data_erasure_requested",
-                resource_type="data_rights_request", resource_id=request_id,
-                purpose="request_data_erasure", outcome="pending_review",
+            self._append_worker_privacy_audit(
+                db, subject_ref=subject_ref, purpose="request_data_erasure",
+                resource_id=request_id, outcome="pending_review",
                 occurred_at=now, expires_at=now + self.retention_seconds,
             )
             db.commit()

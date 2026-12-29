@@ -3,6 +3,7 @@ from __future__ import annotations
 import io
 import json
 import re
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -203,6 +204,18 @@ class WorkerPrivacyApiTests(unittest.TestCase):
         self.assertEqual("pending_review", readback["payload"]["status"])
         for field in ("worker_id", "site_id", "device_id", "tenant_id"):
             self.assertNotIn(field, readback["payload"])
+        with sqlite3.connect(self.root / "incidents.sqlite3") as db:
+            columns = [row[1] for row in db.execute("PRAGMA table_info(worker_privacy_audit)")]
+            self.assertNotIn("worker_id", columns)
+            self.assertNotIn("tenant_id", columns)
+            self.assertNotIn("site_id", columns)
+            self.assertNotIn("device_id", columns)
+            audit = db.execute(
+                "SELECT subject_ref, purpose, resource_id, outcome FROM worker_privacy_audit"
+            ).fetchone()
+            self.assertIsNotNone(audit)
+            self.assertRegex(audit[0], r"^subj_[a-f0-9]{64}$")
+            self.assertEqual(("request_data_erasure", request["request_id"], "pending_review"), audit[1:])
 
     def test_worker_erasure_request_readback_is_scoped_to_the_requesting_worker(self) -> None:
         created = self._request(
