@@ -910,6 +910,10 @@ class DeviceLifecycleService:
             identity = self.provisioning.get_identity(principal, record["device_id"])
             if self._identity_is_current(principal, record, identity):
                 return record
+            if identity is not None and identity.get("state") in {"active", "rotation_pending"}:
+                identity = self.provisioning.revoke_device(principal, record["device_id"])
+                if identity.get("state") != "revoked":
+                    raise DeviceLifecycleStateError("identity revocation did not complete")
             return self.repository.transition(
                 principal.tenant_id,
                 device_instance_id,
@@ -921,8 +925,8 @@ class DeviceLifecycleService:
                 metadata={"delivery_restricted": True, "reason_code": "identity_not_current"},
             )
         identity = self._identity_for_activation(principal, record, state)
-        if identity is None or identity.get("state") != "active":
-            raise DeviceLifecycleStateError("active identity and key rotation are required")
+        if not self._identity_is_current(principal, record, identity):
+            raise DeviceLifecycleStateError("active identity and current key are required")
         return self._commit_activation(
             principal, record, inventory, identity, expected_revision
         )
