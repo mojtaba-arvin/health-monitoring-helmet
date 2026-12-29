@@ -74,12 +74,19 @@ class HMACEnrollmentProofVerifier:
     """HMAC verifier for QR, BLE, USB, and factory-token channel adapters."""
 
     def __init__(self, secrets_by_method: Mapping[str, bytes]) -> None:
-        if not isinstance(secrets_by_method, Mapping) or set(secrets_by_method) != ENROLLMENT_METHODS:
-            raise DeviceLifecycleValidationError("one secret is required for every enrollment method")
+        if (
+            not isinstance(secrets_by_method, Mapping)
+            or set(secrets_by_method) != ENROLLMENT_METHODS
+        ):
+            raise DeviceLifecycleValidationError(
+                "one secret is required for every enrollment method"
+            )
         normalized: dict[str, bytes] = {}
         for method, secret in secrets_by_method.items():
             if not isinstance(secret, bytes) or len(secret) < 32:
-                raise DeviceLifecycleValidationError("enrollment channel secrets must be at least 32 bytes")
+                raise DeviceLifecycleValidationError(
+                    "enrollment channel secrets must be at least 32 bytes"
+                )
             normalized[method] = bytes(secret)
         self._secrets = normalized
 
@@ -229,7 +236,9 @@ class DeviceLifecycleRepository:
     def _metadata(value: Mapping[str, Any] | None) -> str:
         metadata = {} if value is None else dict(value)
         if set(metadata) - _SAFE_METADATA_KEYS:
-            raise DeviceLifecycleValidationError("lifecycle audit metadata contains unsupported fields")
+            raise DeviceLifecycleValidationError(
+                "lifecycle audit metadata contains unsupported fields"
+            )
         if any(
             not isinstance(item, (str, int, float, bool)) and item is not None
             for item in metadata.values()
@@ -271,7 +280,9 @@ class DeviceLifecycleRepository:
                     (challenge_id, tenant_id, device_instance_id, method, actor_id, expires_at),
                 )
             except Exception as exc:
-                raise DeviceLifecycleConflictError("lifecycle enrollment challenge already exists") from exc
+                raise DeviceLifecycleConflictError(
+                    "lifecycle enrollment challenge already exists"
+                ) from exc
 
     def get_challenge(self, challenge_id: str) -> dict[str, Any] | None:
         with closing(self.store._connect()) as db:
@@ -403,7 +414,9 @@ class DeviceLifecycleRepository:
         if to_state == "RETIRED" and (
             not isinstance(metadata, Mapping) or metadata.get("wipe_complete") is not True
         ):
-            raise DeviceLifecycleStateError("retirement requires verified completion of every key wipe")
+            raise DeviceLifecycleStateError(
+                "retirement requires verified completion of every key wipe"
+            )
         with closing(self.store._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
             try:
@@ -417,7 +430,9 @@ class DeviceLifecycleRepository:
                 if row is None:
                     raise DeviceLifecycleNotFoundError("device lifecycle record not found")
                 if row["revision"] != expected_revision:
-                    raise DeviceLifecycleConflictError("lifecycle record changed since the caller's read")
+                    raise DeviceLifecycleConflictError(
+                        "lifecycle record changed since the caller's read"
+                    )
                 current = row["lifecycle_state"]
                 if to_state not in allowed[current]:
                     raise DeviceLifecycleStateError(
@@ -635,7 +650,9 @@ class DeviceLifecycleService:
             raise PermissionError("access denied")
         inventory = self._inventory(binding.tenant_id, binding.device_instance_id)
         if inventory["lifecycle_state"] in {"DECOMMISSIONED", "QUARANTINED"}:
-            raise DeviceLifecycleStateError("quarantined or retired inventory cannot be re-enrolled")
+            raise DeviceLifecycleStateError(
+                "quarantined or retired inventory cannot be re-enrolled"
+            )
         if self.repository.get(binding.tenant_id, binding.device_instance_id):
             raise DeviceLifecycleConflictError("device lifecycle record already exists")
         challenge = self.provisioning.begin_enrollment(principal, binding)
@@ -682,7 +699,9 @@ class DeviceLifecycleService:
         if inventory["lifecycle_state"] in {"DECOMMISSIONED", "QUARANTINED"}:
             self.provisioning.repository.delete_challenge(challenge_id)
             self.repository.delete_challenge(challenge_id)
-            raise DeviceLifecycleStateError("quarantined or retired inventory cannot complete enrollment")
+            raise DeviceLifecycleStateError(
+                "quarantined or retired inventory cannot complete enrollment"
+            )
         if not self.enrollment_verifier.verify(
             pending["method"], binding, challenge_id, nonce, proof
         ):
@@ -927,7 +946,9 @@ class DeviceLifecycleService:
             )
             or len(device_instance_ids) != len(set(device_instance_ids))
         ):
-            raise DeviceLifecycleValidationError("bulk update requires 1 to 100 unique device instances")
+            raise DeviceLifecycleValidationError(
+                "bulk update requires 1 to 100 unique device instances"
+            )
         if (
             not isinstance(profile_id, str)
             or _PROFILE_ID.fullmatch(profile_id) is None
