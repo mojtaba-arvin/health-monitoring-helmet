@@ -73,7 +73,7 @@ class SignalIntegrityGuideTests(unittest.TestCase):
         self.assertIn("SPI pull-up values", GUIDE)
         self.assertIn("INT/GPIO signals", GUIDE)
         self.assertIn("I2C pull-ups", GUIDE)
-        self.assertIn("Value UNSET", GUIDE)
+        self.assertIn("pull-up resistance", GUIDE)
 
     def test_unrouted_geometry_and_actual_load_remain_unset(self):
         for item in (
