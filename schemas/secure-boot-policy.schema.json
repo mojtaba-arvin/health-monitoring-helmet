@@ -1,0 +1,258 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/main/schemas/secure-boot-policy.schema.json",
+  "title": "Helmet secure-boot policy and protected-release evidence",
+  "description": "Fail-closed software contract for board-specific secure boot. Host/emulator evidence never proves physical root-of-trust enforcement.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "policy",
+    "release_evidence"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "policy": {
+      "$ref": "#/$defs/policy"
+    },
+    "release_evidence": {
+      "$ref": "#/$defs/protectedReleaseEvidence"
+    }
+  },
+  "$defs": {
+    "secureBootDescriptor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "evidence_level",
+        "bootloader",
+        "trust_anchor_ref",
+        "rollback_protection"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "SUPPORTED",
+            "UNSUPPORTED",
+            "UNVERIFIED"
+          ]
+        },
+        "evidence_level": {
+          "enum": [
+            "NONE",
+            "HOST_POLICY",
+            "TARGET_RUNTIME",
+            "PHYSICAL_HIL"
+          ]
+        },
+        "bootloader": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "trust_anchor_ref": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^(pkcs11:|hsm://|kms://|secure-element://)"
+        },
+        "rollback_protection": {
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "SUPPORTED"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence_level": {
+                "enum": [
+                  "TARGET_RUNTIME",
+                  "PHYSICAL_HIL"
+                ]
+              },
+              "bootloader": {
+                "type": "string",
+                "minLength": 1
+              },
+              "trust_anchor_ref": {
+                "type": "string",
+                "pattern": "^(pkcs11:|hsm://|kms://|secure-element://)"
+              },
+              "rollback_protection": {
+                "const": true
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "UNSUPPORTED"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence_level": {
+                "const": "NONE"
+              },
+              "bootloader": {
+                "type": "null"
+              },
+              "trust_anchor_ref": {
+                "type": "null"
+              },
+              "rollback_protection": {
+                "const": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "UNVERIFIED"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence_level": {
+                "enum": [
+                  "NONE",
+                  "HOST_POLICY"
+                ]
+              },
+              "trust_anchor_ref": {
+                "type": "null"
+              },
+              "rollback_protection": {
+                "const": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "capability",
+        "board_id",
+        "profile_id",
+        "mcu_id",
+        "bootloader_version",
+        "driver_set_sha256",
+        "release_workflow_ref",
+        "trust_anchor_ref",
+        "signature_algorithm",
+        "minimum_firmware_version",
+        "rollback_protection"
+      ],
+      "properties": {
+        "capability": {
+          "$ref": "#/$defs/secureBootDescriptor"
+        },
+        "board_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "profile_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mcu_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bootloader_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "driver_set_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "release_workflow_ref": {
+          "const": "https://github.com/mojtaba-arvin/health-monitoring-helmet/.github/workflows/firmware-matrix.yml@refs/heads/main"
+        },
+        "trust_anchor_ref": {
+          "type": "string",
+          "pattern": "^(pkcs11:|hsm://|kms://|secure-element://)"
+        },
+        "signature_algorithm": {
+          "const": "Ed25519"
+        },
+        "minimum_firmware_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "rollback_protection": {
+          "const": true
+        }
+      }
+    },
+    "protectedReleaseEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workflow_ref",
+        "workflow_run_id",
+        "source_sha",
+        "artifact_sha256",
+        "provenance_sha256",
+        "signature_bundle_sha256"
+      ],
+      "properties": {
+        "workflow_ref": {
+          "const": "https://github.com/mojtaba-arvin/health-monitoring-helmet/.github/workflows/firmware-matrix.yml@refs/heads/main"
+        },
+        "workflow_run_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "source_sha": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "artifact_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "provenance_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "signature_bundle_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    }
+  }
+}
