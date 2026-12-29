@@ -161,7 +161,22 @@ class ConsentFrameworkTests(unittest.TestCase):
             self.assertNotIn("value", serialized)
         self.assertEqual(self.registry.count_records(), 1)
 
-    def test_alert_only_mode_is_enforced_at_gateway_boundary(self) -> None:
+    def test_list_for_subject_returns_only_that_subjects_receipts_and_revocation_state(self) -> None:
+        first = make_record()
+        second = make_record()
+        self.registry.record_consent(first)
+        self.registry.record_consent(second)
+        self.clock[0] = 1100.0
+        self.registry.revoke(first.consent_id, subject_ref=first.subject_ref)
+        own = self.registry.list_for_subject(first.subject_ref)
+        other = self.registry.list_for_subject(second.subject_ref)
+        self.assertEqual([first.consent_id], [record.consent_id for record in own])
+        self.assertEqual(1100.0, own[0].revoked_at)
+        self.assertEqual([second.consent_id], [record.consent_id for record in other])
+        with self.assertRaises(ConsentValidationError):
+            self.registry.list_for_subject("worker-a")
+
+    def test_alert_only_mode_is_enforced_at_gateway_boundary(self) -> None
         enforcer = ConsentEnforcer()
         alert = enforcer.authorize(
             data_class="operational_alert",
