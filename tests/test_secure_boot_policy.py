@@ -66,6 +66,15 @@ class SecureBootPolicyTests(unittest.TestCase):
             ],
             "UNSUPPORTED",
         )
+        for profile_path in (
+            ROOT / "firmware" / "platforms" / "nrf52840_dongle" / "profile.json",
+            ROOT / "firmware" / "platforms" / "second_vendor" / "profile.json",
+        ):
+            profile = read_json(profile_path)
+            inventory_entry = next(
+                board for board in boards if board["profile_id"] == profile["profile_id"]
+            )
+            self.assertEqual(profile["secure_boot"], inventory_entry["secure_boot"])
 
     def test_supported_boot_chain_rejects_unsigned_tampered_wrong_target_and_downgrade_images(self):
         policy = POLICY_PATH.read_text(encoding="utf-8")
@@ -150,7 +159,7 @@ class SecureBootPolicyTests(unittest.TestCase):
             EXPECTED_WORKFLOW,
         )
         workflow = WORKFLOW_PATH.read_text(encoding="utf-8")
-        self.assertIn("firmware-sign", workflow)
+        self.assertIn("sign:", workflow)
         self.assertIn("github.ref == 'refs/heads/main'", workflow)
         policy = POLICY_PATH.read_text(encoding="utf-8")
         self.assertIn("verify_release_provenance", policy)
