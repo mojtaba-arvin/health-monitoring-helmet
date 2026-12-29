@@ -84,7 +84,7 @@ jobs:
             gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name coverage-report --dir "$RUNNER_TEMP/coverage-baseline" || true
           fi
 
-      - name: Build core, workspace, per-crate, and regression report
+      - name: Build core, workspace, per-module, and regression report
         run: |
           set -euo pipefail
           baseline="$RUNNER_TEMP/coverage-baseline/report.json"
