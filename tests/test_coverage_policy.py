@@ -117,6 +117,7 @@ class CoveragePolicyTests(unittest.TestCase):
         baseline.write_text(
             json.dumps({
                 "source_sha": "previous",
+                "report_schema_version": coverage_policy.REPORT_SCHEMA_VERSION,
                 "policy_version": coverage_policy.POLICY_VERSION,
                 "exclusions_version": coverage_policy.EXCLUSIONS_VERSION,
                 "tool_versions": {"cargo_llvm_cov": "cargo-llvm-cov 0.9.4", "python": None},
