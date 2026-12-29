@@ -63,6 +63,16 @@ cargo +esp build -Zbuild-std=core,alloc --manifest-path crates/helmet-bsp-esp32s
 
 espup installs the rust-src component as part of the Xtensa toolchain; do not run rustup component add against the custom toolchain. The ESP32-S3 toolchain alias is esp; the recorded toolchain identity remains esp-1.100.0.0. The build manifest fingerprints the actual rustc --version --verbose report together with the pinned installer, target, and toolchain metadata. The workflow sources the espup export file before both metadata inspection and compilation.
 
+### nRF52840 Renode firmware target
+
+The optional Renode boot/sensor-test harness is separate from the ordinary compile-only matrix build. It executes a software simulator model only; it does not establish physical-board runtime, sensor wiring, or HIL evidence.
+
+```sh
+bash firmware/renode/run.sh
+```
+
+The harness requires Docker plus `arm-none-eabi-nm`, `arm-none-eabi-readelf`, and `arm-none-eabi-objdump`. It builds with the `renode-sensor-test` feature by default. A Renode result is software simulation evidence only.
+
 ## 5. Run the exact firmware-matrix workflow locally
 
 The matrix planner validates the source-proposal section, supported-board inventory, profile blob SHA, Cargo manifest, non-empty lockfile package graph, and all pinned toolchain inputs before a build. Use a full source SHA:
