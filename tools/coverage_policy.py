@@ -46,12 +46,26 @@ def python_file_metrics(executable_lines: Any, hit_lines: set[int]) -> dict[str,
     return metrics(line_hits, {})
 
 
+def load_stdlib_trace() -> Any:
+    """Load stdlib trace.py by absolute path so tools/trace.py cannot shadow it."""
+    import importlib.util
+    import sysconfig
+
+    stdlib_trace = Path(sysconfig.get_path("stdlib")) / "trace.py"
+    spec = importlib.util.spec_from_file_location("_coverage_stdlib_trace", stdlib_trace)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load Python stdlib trace module from {stdlib_trace}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def collect_python_coverage(source_root: Path) -> tuple[dict[str, dict[str, Any]], dict[str, list[dict[str, Any]]], list[str]]:
     """Run the repository unittest suite under stdlib trace; no new dependency."""
     import subprocess
     import sys
-    import trace
     import unittest
+    trace = load_stdlib_trace()
 
     root = source_root.resolve()
     if str(root) not in sys.path:
