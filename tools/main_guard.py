@@ -50,6 +50,20 @@ def associated_pull_requests(repository: str, commit_sha: str) -> list[dict[str,
     return [item for item in parsed if isinstance(item, dict)]
 
 
+def is_dependabot_dependency_pr(pr: dict[str, object]) -> bool:
+    """Allow only authenticated Dependabot dependency PRs to omit an Issue link."""
+    user = pr.get("user")
+    if not isinstance(user, dict) or user.get("login") != "dependabot[bot]":
+        return False
+    labels = pr.get("labels")
+    if not isinstance(labels, list):
+        return False
+    return any(
+        isinstance(label, dict) and label.get("name") == "dependencies"
+        for label in labels
+    )
+
+
 def validate_main_range(
     root: Path,
     *,
@@ -128,7 +142,7 @@ def validate_main_range(
             number = pr.get("number", "?")
             if not CONVENTIONAL_COMMIT.fullmatch(title):
                 fail(errors, f"{commit_sha}: associated PR #{number} title is not Conventional Commit")
-            if not ISSUE_REFERENCE.search(body):
+            if not ISSUE_REFERENCE.search(body) and not is_dependabot_dependency_pr(pr):
                 fail(errors, f"{commit_sha}: associated PR #{number} body has no Issue reference")
 
         except (RuntimeError, json.JSONDecodeError) as exc:
@@ -138,7 +152,11 @@ def validate_main_range(
         print(f"main-guard: {len(errors)} violation(s) detected in audited main range", file=sys.stderr)
         return 1
 
-    print(f"main-guard: verified {len(commits)} linear Conventional Commit(s) in audited main range, each linked to a merged PR and Issue")
+    print(
+        f"main-guard: verified {len(commits)} linear Conventional Commit(s) in audited main range; "
+        "each is linked to a merged PR, with Issue references required except for validated "
+        "Dependabot dependency updates"
+    )
     print("::warning::This workflow detects violations after a main-branch change; it cannot prevent them.")
     return 0
 
