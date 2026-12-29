@@ -139,7 +139,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Run focused tests, exact-head T1, and all path-applicable CI; fix any failures, then merge and verify main.",
+      "next_action": "Implementation is in PR #1553. Run focused worker privacy/API/contract tests and exact-head T1, Docs, commit-identity, and security checks; resolve failures, then merge through the authorized gate and verify Main Guard.",
       "external_prerequisites": [],
       "parent_issue": 894
     }
