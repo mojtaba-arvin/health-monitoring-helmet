@@ -769,15 +769,17 @@ class DeviceLifecycleService:
         if not self.enrollment_verifier.verify(
             pending["method"], binding, challenge_id, nonce, proof
         ):
-            self.repository.record_enrollment_attempt(
-                tenant_id=pending["tenant_id"],
-                device_instance_id=pending["device_instance_id"],
-                method=pending["method"],
-                actor_id=pending["actor_id"],
-                reason_code="invalid_channel_proof",
-            )
-            self.provisioning.repository.delete_challenge(challenge_id)
-            self.repository.delete_challenge(challenge_id)
+            try:
+                self.repository.record_enrollment_attempt(
+                    tenant_id=pending["tenant_id"],
+                    device_instance_id=pending["device_instance_id"],
+                    method=pending["method"],
+                    actor_id=pending["actor_id"],
+                    reason_code="invalid_channel_proof",
+                )
+            finally:
+                self.provisioning.repository.delete_challenge(challenge_id)
+                self.repository.delete_challenge(challenge_id)
             raise PermissionError("enrollment channel proof is invalid")
         try:
             identity = self.provisioning.complete_enrollment(principal, challenge_id, nonce)
