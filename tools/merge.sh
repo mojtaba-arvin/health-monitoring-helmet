@@ -162,10 +162,10 @@ RUNS="$(gh api --paginate --slurp "repos/$REPO/actions/runs?head_sha=$HEAD&per_p
       any(.pull_requests[]?; .number == ($pr | tonumber) and .base.sha == $base)) |
     {id, name, path, status, conclusion, head_sha, event, pull_requests, created_at}]')"
 require_workflow() {
-  local LABEL="$1"
-  local WORKFLOW_PATH="$2"
-  local EVENT="$3"
-  local JOB="$4"
+  local LABEL="${1:?require_workflow needs a label}"
+  local WORKFLOW_PATH="${2:?require_workflow needs a workflow path}"
+  local EVENT="${3:?require_workflow needs an event name}"
+  local JOB="${4:?require_workflow needs a job name}"
   local RUN_ID
   RUN_ID="$(jq -r --arg path "$WORKFLOW_PATH" --arg event "$EVENT" --arg head "$HEAD" --arg pr "$PR" --arg base "$BASE_SHA" \
     '([.[] | select(.path == $path and .head_sha == $head and .event == $event and
@@ -291,11 +291,19 @@ MERGEABLE="$(gh api "repos/$REPO/pulls/$PR" --jq '.mergeable')"
 # Re-read the exact-head workflow evidence after branch-update and head checks.
 RUNS="$(gh api --paginate --slurp "repos/$REPO/actions/runs?head_sha=$HEAD&per_page=100" |
   jq -c --arg head "$HEAD" --arg pr "$PR" --arg base "$BASE_SHA" '[.[] | .workflow_runs[]? |
-    select(.head_sha == $head and .event == "pull_request" and
+    select(.head_sha == $head and (.event == "pull_request" or .event == "pull_request_target") and
       any(.pull_requests[]?; .number == ($pr | tonumber) and .base.sha == $base)) |
     {id, name, status, conclusion, head_sha, event, pull_requests, created_at}]')"
-require_workflow "ci-pr" "t1"
-if [[ "$REQUIRES_DOCS" -eq 1 ]]; then require_workflow "ci-docs" "docs"; fi
+require_workflow "ci-pr" ".github/workflows/ci-pr.yml" "pull_request" "t1"
+require_workflow "Commit identity" ".github/workflows/commit-identity.yml" "pull_request_target" "Commit identity"
+require_workflow "Branch name enforcement" ".github/workflows/branch-name-enforcement.yml" "pull_request" "enforce"
+[[ "$REQUIRES_DOCS" -eq 0 ]] || require_workflow "ci-docs" ".github/workflows/ci-docs.yml" "pull_request" "docs"
+[[ "$NEED_SUPPLY_CHAIN" -eq 0 ]] || require_workflow "supply-chain" ".github/workflows/supply-chain.yml" "pull_request" "source-dependencies"
+[[ "$NEED_CONTAINER_IMAGE" -eq 0 ]] || require_workflow "container-image" ".github/workflows/container-image.yml" "pull_request" "image"
+[[ "$NEED_CENTRAL_CONTAINER" -eq 0 ]] || require_workflow "ci-central-container" ".github/workflows/ci-central-container.yml" "pull_request" "image-smoke"
+[[ "$NEED_FIRMWARE_MATRIX" -eq 0 ]] || require_workflow "firmware-matrix" ".github/workflows/firmware-matrix.yml" "pull_request" "all-builds"
+[[ "$NEED_RESPONDER_E2E" -eq 0 ]] || require_workflow "ci-responder-e2e" ".github/workflows/ci-responder-e2e.yml" "pull_request" "browser-e2e"
+[[ "$NEED_KICAD" -eq 0 ]] || require_workflow "KiCad reference design validation" ".github/workflows/kicad-reference-designs.yml" "pull_request" "validate"
 # Request native Auto-merge only after every repository-owned admission check above
 # has passed. GitHub completes the merge when its required checks/queue conditions
 # are satisfied; this gate never bypasses them.
