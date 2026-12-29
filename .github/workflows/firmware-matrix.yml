@@ -295,7 +295,8 @@ jobs:
       - name: Record compile attempt outcome
         env:
           BUILD_OUTCOME: ${{ steps.bsp_build.outcome }}
-        run: echo "Non-locked compile attempt: ${BUILD_OUTCOME}. The required firmware-matrix build remains the authoritative compile gate." >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "Non-locked compile attempt: ${BUILD_OUTCOME}. The required firmware-matrix build remains the authoritative compile gate." >> "$GITHUB_STEP_SUMMARY"
       - name: Upload generated lockfile for review
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
