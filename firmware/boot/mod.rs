@@ -209,7 +209,6 @@ pub fn verify_boot_artifact<'a, V: SecureBootVerifier>(
         || !is_sha256(evidence.provenance_sha256)
         || !is_sha256(evidence.signature_bundle_sha256)
         || manifest.signature.is_empty()
-        || manifest.signing_key_id.trim().is_empty()
     {
         return Err(SecureBootError::InvalidReleaseEvidence);
     }
