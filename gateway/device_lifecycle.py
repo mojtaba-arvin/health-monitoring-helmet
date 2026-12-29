@@ -867,7 +867,7 @@ class DeviceLifecycleService:
                 outcome="success",
                 metadata={"key_epoch": identity["current_key_epoch"]},
             )
-        except Exception as exc:
+        except Exception:
             latest = self.repository.get(principal.tenant_id, device_instance_id)
             if latest and latest["lifecycle_state"] in {"PROVISIONED", "SUSPENDED"}:
                 try:
@@ -876,7 +876,7 @@ class DeviceLifecycleService:
                     raise DeviceLifecycleError(
                         "activation failed and delivery credentials could not be re-revoked"
                     ) from revoke_error
-            raise exc
+            raise
 
     def suspend(
         self,
