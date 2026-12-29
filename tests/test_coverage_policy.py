@@ -74,7 +74,7 @@ class CoveragePolicyTests(unittest.TestCase):
 
         self.assertEqual(report["repository"]["files"], 1)
         self.assertEqual(report["repository"]["lines_found"], 1)
-        self.assertEqual(set(report["modules"]), {"helmet-core"})
+        self.assertEqual(set(report["modules"]), {"rust:helmet-core"})
 
     def test_core_and_workspace_measures_are_separate(self) -> None:
         self.write_source("crates/helmet-core/src/lib.rs", "pub fn core() {}\n")
