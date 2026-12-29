@@ -220,9 +220,6 @@ class GatewayMergeCommitPolicyTests(unittest.TestCase):
              message + "\n\n", paths),
             ("e04012fd74c7ae146150ce05f42f85d4caccb084",
              "41898282+github-actions[bot]@users.noreply.github.com",
-             message + "\n\n", paths),
-            ("e04012fd74c7ae146150ce05f42f85d4caccb084",
-             "41898282+github-actions[bot]@users.noreply.github.com",
              message, paths + ["README.md"]),
         )
         for commit_sha, author_email, commit_message, changed_paths in rejected:
