@@ -803,76 +803,58 @@ class DeviceLifecycleService:
         self.repository.delete_challenge(challenge_id)
         return record
 
-    def activate(
+    def _identity_is_current(
+        self, principal: Any, record: dict[str, Any], identity: dict[str, Any] | None
+    ) -> bool:
+        return bool(
+            identity
+            and identity.get("state") in {"active", "rotation_pending"}
+            and self.provisioning.is_current_key(
+                principal.tenant_id,
+                record["device_id"],
+                identity["current_key_epoch"],
+                identity["key_provider_id"],
+                identity["key_handle_id"],
+            )
+        )
+
+    def _identity_for_activation(
+        self, principal: Any, record: dict[str, Any], state: str
+    ) -> dict[str, Any] | None:
+        identity = self.provisioning.get_identity(principal, record["device_id"])
+        if state != "SUSPENDED":
+            return identity
+        key_states = self.repository.list_key_states(
+            principal.tenant_id, record["device_id"]
+        )
+        current_states = [
+            item["state"]
+            for item in key_states
+            if item["key_epoch"] == identity.get("current_key_epoch")
+        ] if identity else []
+        if (
+            identity is None
+            or identity.get("state") != "revoked"
+            or not current_states
+            or any(key_state != "revoked" for key_state in current_states)
+            or any(
+                item["state"] not in {"revoked", "destroyed"} for item in key_states
+            )
+        ):
+            raise DeviceLifecycleStateError(
+                "pending key revocation or wipe must be resolved before reactivation"
+            )
+        return self.provisioning.recover_device(principal, record["device_id"])
+
+    def _commit_activation(
         self,
         principal: Any,
-        device_instance_id: str,
-        *,
+        record: dict[str, Any],
+        inventory: dict[str, Any],
+        identity: dict[str, Any],
         expected_revision: int,
     ) -> dict[str, Any]:
-        self._authorize_identity_admin(principal)
-        record = self.repository.get(principal.tenant_id, device_instance_id)
-        if record is None:
-            raise DeviceLifecycleNotFoundError("device lifecycle record not found")
-        if record["revision"] != expected_revision:
-            raise DeviceLifecycleConflictError("lifecycle record changed since the caller's read")
-        state = record["lifecycle_state"]
-        if state == "RETIRED":
-            raise DeviceLifecycleStateError("retired devices cannot be reactivated")
-        inventory = self._inventory(principal.tenant_id, device_instance_id)
-        if inventory["lifecycle_state"] in {"DECOMMISSIONED", "QUARANTINED"}:
-            raise DeviceLifecycleStateError("quarantined or retired inventory cannot be activated")
-        if state == "ACTIVE":
-            identity = self.provisioning.get_identity(principal, record["device_id"])
-            key_is_current = bool(
-                identity
-                and identity.get("state") in {"active", "rotation_pending"}
-                and self.provisioning.is_current_key(
-                    principal.tenant_id,
-                    record["device_id"],
-                    identity["current_key_epoch"],
-                    identity["key_provider_id"],
-                    identity["key_handle_id"],
-                )
-            )
-            if key_is_current:
-                return record
-            return self.repository.transition(
-                principal.tenant_id,
-                device_instance_id,
-                expected_revision=expected_revision,
-                to_state="SUSPENDED",
-                action="suspend",
-                actor_id=self._actor_id(principal),
-                outcome="restricted",
-                metadata={"delivery_restricted": True, "reason_code": "identity_not_current"},
-            )
-        if state == "SUSPENDED":
-            identity = self.provisioning.get_identity(principal, record["device_id"])
-            key_states = self.repository.list_key_states(
-                principal.tenant_id, record["device_id"]
-            )
-            current_epoch = identity.get("current_key_epoch") if identity else None
-            current_states = [
-                item["state"] for item in key_states if item["key_epoch"] == current_epoch
-            ]
-            if (
-                identity is None
-                or identity.get("state") != "revoked"
-                or not current_states
-                or any(state != "revoked" for state in current_states)
-                or any(
-                    item["state"] not in {"revoked", "destroyed"} for item in key_states
-                )
-            ):
-                raise DeviceLifecycleStateError(
-                    "pending key revocation or wipe must be resolved before reactivation"
-                )
-            identity = self.provisioning.recover_device(principal, record["device_id"])
-        else:
-            identity = self.provisioning.get_identity(principal, record["device_id"])
-        if identity is None or identity.get("state") != "active":
-            raise DeviceLifecycleStateError("active identity and key rotation are required")
+        device_instance_id = record["device_instance_id"]
         try:
             self.device_registry.mark_seen(
                 principal.tenant_id,
@@ -900,6 +882,50 @@ class DeviceLifecycleService:
                         "activation failed and delivery credentials could not be re-revoked"
                     ) from revoke_error
             raise
+
+    def activate(
+        self,
+        principal: Any,
+        device_instance_id: str,
+        *,
+        expected_revision: int,
+    ) -> dict[str, Any]:
+        self._authorize_identity_admin(principal)
+        record = self.repository.get(principal.tenant_id, device_instance_id)
+        if record is None:
+            raise DeviceLifecycleNotFoundError("device lifecycle record not found")
+        if record["revision"] != expected_revision:
+            raise DeviceLifecycleConflictError(
+                "lifecycle record changed since the caller's read"
+            )
+        state = record["lifecycle_state"]
+        if state == "RETIRED":
+            raise DeviceLifecycleStateError("retired devices cannot be reactivated")
+        inventory = self._inventory(principal.tenant_id, device_instance_id)
+        if inventory["lifecycle_state"] in {"DECOMMISSIONED", "QUARANTINED"}:
+            raise DeviceLifecycleStateError(
+                "quarantined or retired inventory cannot be activated"
+            )
+        if state == "ACTIVE":
+            identity = self.provisioning.get_identity(principal, record["device_id"])
+            if self._identity_is_current(principal, record, identity):
+                return record
+            return self.repository.transition(
+                principal.tenant_id,
+                device_instance_id,
+                expected_revision=expected_revision,
+                to_state="SUSPENDED",
+                action="suspend",
+                actor_id=self._actor_id(principal),
+                outcome="restricted",
+                metadata={"delivery_restricted": True, "reason_code": "identity_not_current"},
+            )
+        identity = self._identity_for_activation(principal, record, state)
+        if identity is None or identity.get("state") != "active":
+            raise DeviceLifecycleStateError("active identity and key rotation are required")
+        return self._commit_activation(
+            principal, record, inventory, identity, expected_revision
+        )
 
     def suspend(
         self,
