@@ -77,3 +77,10 @@ hazards:
     mitigation: Preregistration, immutable run evidence, reproducible independent rerun, and owner approval
     verification: Re-run and claims check
     requirements: [NFR-08]
+  - id: HAZ-12
+    failure: Off-host backup is stale, corrupt, incomplete, or restored without newer deletion/replay watermarks
+    effect: Lost recovery state, resurrected deleted records, or stale telemetry replay after disaster recovery
+    detection: Encrypted artifact checksum, manifest and schema verification, SQLite integrity/foreign-key checks, backup freshness monitor, and scheduled scratch restore drill
+    mitigation: Age-encrypted off-host snapshots, independently retained recovery ledgers, monotonic tombstone/watermark reconciliation before service exposure, bounded retention, and fail-closed restore
+    verification: Backup inventory tests, corrupt-artifact tests, deletion/watermark rollback tests, and non-destructive restore read-back drill
+    requirements: [FR-08, NFR-06]

@@ -1,0 +1,20 @@
+[Unit]
+Description=Check Helmet backup and restore-drill freshness
+RequiresMountsFor=/mnt/helmet-backups
+ConditionPathIsMountPoint=/mnt/helmet-backups
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/etc/helmet/dr.env
+ExecStart=/usr/bin/python3 /opt/health-monitoring-helmet/tools/dr/cli.py health
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true
+RestrictSUIDSGID=true
+ReadOnlyPaths=/mnt/helmet-backups
