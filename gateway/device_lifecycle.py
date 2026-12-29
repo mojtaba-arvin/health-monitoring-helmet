@@ -267,7 +267,9 @@ class DeviceLifecycleRepository:
             or not isinstance(device_id, str)
             or _IDENTIFIER.fullmatch(device_id) is None
         ):
-            raise DeviceLifecycleValidationError("tenant and device identity identifiers are invalid")
+            raise DeviceLifecycleValidationError(
+                "tenant and device identity identifiers are invalid"
+            )
         with closing(self.store._connect()) as db:
             rows = db.execute(
                 """
