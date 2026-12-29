@@ -846,7 +846,7 @@
         "schemas/device-lifecycle.schema.json",
         "tests/test_device_lifecycle.py",
         "gateway/provisioning.py",
-        "tests/test_provisioning.py"
+        "tests/test_device_provisioning.py"
       ],
       "depends_on": [
         "M4-ENTRY",
