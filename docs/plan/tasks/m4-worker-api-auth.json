@@ -90,7 +90,7 @@
         "gateway/consent/registry.py",
         "api/contracts.py",
         "docs/worker-api-v1.md",
-        "docs/adr/0036-worker-privacy-api.md",
+        "docs/adr/0037-worker-privacy-api.md",
         "docs/adr/governance/review-register.json",
         "docs/plan/tasks/m4-worker-api-auth.json",
         "schemas/api/central-openapi-3.1.json",
