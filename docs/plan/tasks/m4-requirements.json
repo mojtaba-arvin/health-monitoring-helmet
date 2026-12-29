@@ -305,7 +305,8 @@
         "M4-SIGNED-RELEASE-CI",
         "M4-IRDA-TRANSPORT",
         "M4-RENODE-SENSOR-CHANNEL",
-        "M4-S12-BME680"
+        "M4-S12-BME680",
+        "M4-S11-DR"
       ],
       "acceptance": [
         "test_each_board_profile_declares_secure_boot_capability_and_evidence_level",
