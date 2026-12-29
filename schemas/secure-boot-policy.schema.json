@@ -60,7 +60,7 @@
             "string",
             "null"
           ],
-          "pattern": "^(pkcs11:|hsm://|kms://|secure-element://)"
+          "pattern": "^(pkcs11:[^\\s]+|hsm://[^\\s]+|kms://[^\\s]+|secure-element://[^\\s]+)$"
         },
         "rollback_protection": {
           "type": "boolean"
@@ -92,7 +92,7 @@
               },
               "trust_anchor_ref": {
                 "type": "string",
-                "pattern": "^(pkcs11:|hsm://|kms://|secure-element://)"
+                "pattern": "^(pkcs11:[^\\s]+|hsm://[^\\s]+|kms://[^\\s]+|secure-element://[^\\s]+)$"
               },
               "rollback_protection": {
                 "const": true
@@ -203,7 +203,7 @@
         },
         "trust_anchor_ref": {
           "type": "string",
-          "pattern": "^(pkcs11:|hsm://|kms://|secure-element://)"
+          "pattern": "^(pkcs11:[^\\s]+|hsm://[^\\s]+|kms://[^\\s]+|secure-element://[^\\s]+)$"
         },
         "signature_algorithm": {
           "const": "Ed25519"
