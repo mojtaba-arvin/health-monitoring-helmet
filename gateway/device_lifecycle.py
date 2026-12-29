@@ -103,9 +103,11 @@ class HMACEnrollmentProofVerifier:
             binding.tenant_id,
             binding.device_instance_id,
             binding.device_id,
+            binding.profile_device_id,
             binding.profile_id,
             str(binding.profile_revision),
             binding.profile_revision_sha256,
+            binding.assembly_id,
             challenge_id,
             nonce,
         )
