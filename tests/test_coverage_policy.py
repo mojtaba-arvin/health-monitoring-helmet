@@ -188,5 +188,11 @@ class CoveragePolicyTests(unittest.TestCase):
         self.assertEqual(item["branches_found"], 0)
 
 
+    def test_stdlib_trace_loader_avoids_tools_trace_shadowing(self) -> None:
+        stdlib_trace = coverage_policy.load_stdlib_trace()
+        self.assertTrue(hasattr(stdlib_trace, "Trace"))
+        self.assertTrue(str(stdlib_trace.__file__).endswith("trace.py"))
+
+
 if __name__ == "__main__":
     unittest.main()
