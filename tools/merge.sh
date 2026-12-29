@@ -293,7 +293,7 @@ RUNS="$(gh api --paginate --slurp "repos/$REPO/actions/runs?head_sha=$HEAD&per_p
   jq -c --arg head "$HEAD" --arg pr "$PR" --arg base "$BASE_SHA" '[.[] | .workflow_runs[]? |
     select(.head_sha == $head and (.event == "pull_request" or .event == "pull_request_target") and
       any(.pull_requests[]?; .number == ($pr | tonumber) and .base.sha == $base)) |
-    {id, name, status, conclusion, head_sha, event, pull_requests, created_at}]')"
+    {id, name, path, status, conclusion, head_sha, event, pull_requests, created_at}]')"
 require_workflow "ci-pr" ".github/workflows/ci-pr.yml" "pull_request" "t1"
 require_workflow "Commit identity" ".github/workflows/commit-identity.yml" "pull_request_target" "Commit identity"
 require_workflow "Branch name enforcement" ".github/workflows/branch-name-enforcement.yml" "pull_request" "enforce"

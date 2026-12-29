@@ -248,6 +248,7 @@ class CiWorkflowTests(unittest.TestCase):
             '(.event == "pull_request" or .event == "pull_request_target")',
             final_recheck,
         )
+        self.assertIn("{id, name, path, status, conclusion, head_sha, event, pull_requests, created_at}", final_recheck)
         for required_call in (
             'require_workflow "ci-pr" ".github/workflows/ci-pr.yml" "pull_request" "t1"',
             'require_workflow "Commit identity" ".github/workflows/commit-identity.yml" "pull_request_target" "Commit identity"',
