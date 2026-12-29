@@ -13,7 +13,7 @@ Before adding code, identify what the proposed target actually represents:
 - Target triple, pinned Rust toolchain, vendor HAL version/features, and license.
 - Declared platform capabilities, board routing, clocks, rails, and device roles, with unknowns explicitly marked `UNVERIFIED` or `UNSET`.
 
-A chip compile target is not a carrier board. If no carrier board has been selected, keep `board.selected=false`, `board.identity=null`, `devices=[]`, and `physical_status=UNVERIFIED`. Do not invent pins, rails, clocks, installed sensors, calibration, or RF capabilities.
+A chip compile target is not a carrier board. If no carrier board has been selected, keep `board.selected=false`, `board.identity=null`, `devices=[]`, and `physical_status=UNVERIFIED`. Do not invent pins, rails, clocks, installed sensors, calibration, or RF capabilities. A successful compile-only matrix job does not establish runtime execution on the target or in an emulator.
 
 ## 2. Add a vendor-isolated BSP crate
 
@@ -28,53 +28,54 @@ The shared contract is declarative and fail-closed. It does not probe a bus, ins
 
 ## 3. Register an exact build profile
 
-The current build matrix is the `PROFILE_BUILDS` tuple in `tools/firmware_matrix.py`. Add one entry only when its source profile, manifest, lockfile, toolchain, target, features, and artifact glob are present and deterministic.
+The build target set is declared in firmware/build-matrix.yaml. The planner requires an exact match with every buildable:true entry in docs/hardware/supported-matrix.yaml, and verifies that the source-proposal coverage map still assigns issue #935 to section 4 (MCU firmware).
 
-Each entry pins:
+Each profile pins:
 
-- `profile_id`, `profile_source`, and `manifest_path`;
-- `target_triple`, `toolchain`, and explicit Cargo `features`;
-- `artifact_glob` and `build_kind`;
-- `driver_ids=[]`, `installed_devices=[]`, and `physical_status="UNVERIFIED"` until separate evidence justifies a more specific state.
+- profile_id, profile_source, and manifest_path;
+- target_triple, human-readable toolchain, actual cargo_toolchain, toolchain kind/version, and any installer version;
+- explicit Cargo features, target kind/name (bin, example, or lib), artifact glob, and build kind;
+- a committed Cargo.lock beside each standalone BSP manifest;
+- an explicit emulator disposition (SUPPORTED or UNSUPPORTED) with a reason;
+- driver_ids=[], installed_devices=[], and physical_status="UNVERIFIED" until separate evidence justifies a more specific state.
 
-Keep a `Cargo.lock` beside the BSP manifest. Update the firmware support matrix only with evidence tied to the exact source SHA and target. A successful target compile may establish `TARGET_BUILD_VERIFIED`; it does not establish runtime, physical assembly, HIL, or sensor support.
+The YAML-suffixed build and support catalogs are JSON-compatible YAML documents. The Python planner intentionally parses their JSON subset so the CI job does not depend on an unpinned YAML parser. Keep the profile source SHA in the support catalog equal to the Git blob SHA of the referenced profile source.
 
-## 4. Reproduce the current reference builds
+## 4. Reproduce the current target builds
 
-Use Rust 1.88.0, the exact target triple, and locked dependencies.
+Stable Cortex-M targets use Rust 1.88.0 and locked dependencies. Example BSP builds use their explicit no_sensor example; library targets use --lib.
+
+```sh
+SOURCE_SHA="$(git rev-parse HEAD)"
+python3 tools/firmware_matrix.py plan --repo-root . --source-sha "$SOURCE_SHA"
+python3 tools/firmware_matrix.py build --repo-root . --profile-id rp2040-pico-compile-only --source-sha "$SOURCE_SHA" --output-dir dist/rp2040-pico-compile-only
+python3 tools/firmware_matrix.py verify --manifest dist/rp2040-pico-compile-only/build-manifest.json
+```
+
+The ESP32-S3 target uses the pinned Espressif Rust toolchain installed by espup 0.19.0:
+
+```sh
+cargo install espup --version 0.19.0 --locked
+espup install --targets esp32s3 --toolchain-version 1.100.0.0 --name esp --export-file "$HOME/export-esp.sh"
+source "$HOME/export-esp.sh"
+cargo +esp build -Zbuild-std=core,alloc --manifest-path crates/helmet-bsp-esp32s3/Cargo.toml --locked --target xtensa-esp32s3-none-elf --features esp32s3 --example no_sensor --release
+```
+
+espup installs the rust-src component as part of the Xtensa toolchain; do not run rustup component add against the custom toolchain. The ESP32-S3 toolchain alias is esp; the recorded toolchain identity remains esp-1.100.0.0. The build manifest fingerprints the actual rustc --version --verbose report together with the pinned installer, target, and toolchain metadata. The workflow sources the espup export file before both metadata inspection and compilation.
 
 ### nRF52840 Renode firmware target
 
-This is a software-only Renode nRF52840 DK model. The current firmware profile exposes the simulator LED capability only; it has no installed sensor descriptors and is not a physical board selection.
-
-```sh
-rustup toolchain install 1.88.0 --profile minimal --component rustfmt --component clippy
-rustup target add --toolchain 1.88.0 thumbv7em-none-eabihf
-cargo build --manifest-path firmware/Cargo.toml --locked --target thumbv7em-none-eabihf --features nrf52840 --release
-```
-
-The optional Renode boot/sensor-test harness is separate from the ordinary build:
+The optional Renode boot/sensor-test harness is separate from the ordinary compile-only matrix build. It executes a software simulator model only; it does not establish physical-board runtime, sensor wiring, or HIL evidence.
 
 ```sh
 bash firmware/renode/run.sh
 ```
 
-It requires Docker plus `arm-none-eabi-nm`, `arm-none-eabi-readelf`, and `arm-none-eabi-objdump`. The harness builds with the `renode-sensor-test` feature by default. A Renode result is software simulation evidence only.
-
-### STM32U585CI compile-only BSP target
-
-This is an MCU compile target, not a selected carrier board. The profile has no installed devices and explicitly does not claim BLE, power control, calibration, or physical acceptance.
-
-```sh
-rustup target add --toolchain 1.88.0 thumbv8m.main-none-eabihf
-cargo +1.88.0 check --manifest-path crates/helmet-bsp-second-vendor/Cargo.toml --target thumbv8m.main-none-eabihf --features stm32u585ci --locked
-```
-
-The locked firmware-matrix build uses the same pinned toolchain and target, and emits an SBOM plus a provenance manifest.
+The harness requires Docker plus `arm-none-eabi-nm`, `arm-none-eabi-readelf`, and `arm-none-eabi-objdump`. It builds with the `renode-sensor-test` feature by default. A Renode result is software simulation evidence only.
 
 ## 5. Run the exact firmware-matrix workflow locally
 
-The matrix planner validates the profile and all pinned source/lockfile inputs before a build. Use a full source SHA:
+The matrix planner validates the source-proposal section, supported-board inventory, profile blob SHA, Cargo manifest, non-empty lockfile package graph, and all pinned toolchain inputs before a build. Use a full source SHA:
 
 ```sh
 SOURCE_SHA="$(git rev-parse HEAD)"
@@ -84,6 +85,25 @@ python3 tools/firmware_matrix.py verify --manifest dist/stm32u585ci-compile-only
 ```
 
 The GitHub Actions workflow is [firmware-matrix.yml](../../.github/workflows/firmware-matrix.yml). It runs on relevant PR/push paths and can be dispatched manually only when the supplied `source_sha` equals the selected workflow ref's exact SHA. It builds each declared profile, verifies the manifest, checks the firmware SBOM/license policy, and records supply-chain evidence. A queued workflow or generated plan is not a successful build.
+
+### Build each declared profile
+
+The matrix is the source of truth for buildable targets. Use the same exact source SHA for planning, building, and manifest verification; do not replace these commands with ad-hoc Cargo invocations that omit the profile's pinned toolchain or feature set.
+
+```sh
+for profile in \
+  esp32s3-devkitc1-v1_1-n8r8-compile-only \
+  nrf52840-dongle-compile-only \
+  nucleo-h753zi-mb1364-compile-only \
+  renode-nrf52840-dk-simulator \
+  rp2040-pico-compile-only \
+  stm32u585ci-compile-only \
+  stm32wl55jc-compile-only
+do
+  python3 tools/firmware_matrix.py build --repo-root . --profile-id "$profile" --source-sha "$SOURCE_SHA" --output-dir "dist/$profile"
+  python3 tools/firmware_matrix.py verify --manifest "dist/$profile/build-manifest.json"
+done
+```
 
 ## 6. Keep evidence levels separate
 
