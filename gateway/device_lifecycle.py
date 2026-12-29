@@ -410,6 +410,101 @@ class DeviceLifecycleRepository:
                 raise
         return self._record(row)
 
+    @staticmethod
+    def _validate_transition_request(
+        to_state: str,
+        action: str,
+        metadata: Mapping[str, Any] | None,
+    ) -> None:
+        if to_state not in LIFECYCLE_STATES:
+            raise DeviceLifecycleValidationError("target lifecycle state is not supported")
+        if action not in {"activate", "suspend", "retire"}:
+            raise DeviceLifecycleValidationError("lifecycle transition action is not supported")
+        if to_state == "RETIRED" and (
+            not isinstance(metadata, Mapping) or metadata.get("wipe_complete") is not True
+        ):
+            raise DeviceLifecycleStateError(
+                "retirement requires verified completion of every key wipe"
+            )
+
+    def _transition_in_transaction(
+        self,
+        db: Any,
+        tenant_id: str,
+        device_instance_id: str,
+        *,
+        expected_revision: int,
+        to_state: str,
+        action: str,
+        actor_id: str,
+        outcome: str,
+        metadata: Mapping[str, Any] | None,
+    ) -> Any:
+        allowed = {
+            "PROVISIONED": {"ACTIVE", "SUSPENDED", "RETIRED"},
+            "ACTIVE": {"SUSPENDED", "RETIRED"},
+            "SUSPENDED": {"ACTIVE", "RETIRED"},
+            "RETIRED": set(),
+        }
+        row = db.execute(
+            """
+            SELECT * FROM device_lifecycle
+            WHERE tenant_id=? AND device_instance_id=?
+            """,
+            (tenant_id, device_instance_id),
+        ).fetchone()
+        if row is None:
+            raise DeviceLifecycleNotFoundError("device lifecycle record not found")
+        if row["revision"] != expected_revision:
+            raise DeviceLifecycleConflictError(
+                "lifecycle record changed since the caller's read"
+            )
+        current = row["lifecycle_state"]
+        if to_state not in allowed[current]:
+            raise DeviceLifecycleStateError(
+                f"lifecycle transition {current} -> {to_state} is not permitted"
+            )
+        now = float(self.clock())
+        revision = int(row["revision"]) + 1
+        retired_at = now if to_state == "RETIRED" else None
+        db.execute(
+            """
+            UPDATE device_lifecycle
+            SET revision=?, lifecycle_state=?, updated_at=?, retired_at=?, last_outcome=?
+            WHERE tenant_id=? AND device_instance_id=? AND revision=?
+            """,
+            (
+                revision,
+                to_state,
+                now,
+                retired_at,
+                outcome,
+                tenant_id,
+                device_instance_id,
+                expected_revision,
+            ),
+        )
+        self._insert_event(
+            db,
+            tenant_id=tenant_id,
+            device_instance_id=device_instance_id,
+            revision=revision,
+            action=action,
+            from_state=current,
+            to_state=to_state,
+            actor_id=actor_id,
+            outcome=outcome,
+            occurred_at=now,
+            metadata=metadata,
+        )
+        return db.execute(
+            """
+            SELECT * FROM device_lifecycle
+            WHERE tenant_id=? AND device_instance_id=?
+            """,
+            (tenant_id, device_instance_id),
+        ).fetchone()
+
     def transition(
         self,
         tenant_id: str,
@@ -422,83 +517,21 @@ class DeviceLifecycleRepository:
         outcome: str,
         metadata: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
-        allowed = {
-            "PROVISIONED": {"ACTIVE", "SUSPENDED", "RETIRED"},
-            "ACTIVE": {"SUSPENDED", "RETIRED"},
-            "SUSPENDED": {"ACTIVE", "RETIRED"},
-            "RETIRED": set(),
-        }
-        if to_state not in LIFECYCLE_STATES:
-            raise DeviceLifecycleValidationError("target lifecycle state is not supported")
-        if action not in {"activate", "suspend", "retire"}:
-            raise DeviceLifecycleValidationError("lifecycle transition action is not supported")
-        if to_state == "RETIRED" and (
-            not isinstance(metadata, Mapping) or metadata.get("wipe_complete") is not True
-        ):
-            raise DeviceLifecycleStateError(
-                "retirement requires verified completion of every key wipe"
-            )
+        self._validate_transition_request(to_state, action, metadata)
         with closing(self.store._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
             try:
-                row = db.execute(
-                    """
-                    SELECT * FROM device_lifecycle
-                    WHERE tenant_id=? AND device_instance_id=?
-                    """,
-                    (tenant_id, device_instance_id),
-                ).fetchone()
-                if row is None:
-                    raise DeviceLifecycleNotFoundError("device lifecycle record not found")
-                if row["revision"] != expected_revision:
-                    raise DeviceLifecycleConflictError(
-                        "lifecycle record changed since the caller's read"
-                    )
-                current = row["lifecycle_state"]
-                if to_state not in allowed[current]:
-                    raise DeviceLifecycleStateError(
-                        f"lifecycle transition {current} -> {to_state} is not permitted"
-                    )
-                now = float(self.clock())
-                revision = int(row["revision"]) + 1
-                retired_at = now if to_state == "RETIRED" else None
-                db.execute(
-                    """
-                    UPDATE device_lifecycle
-                    SET revision=?, lifecycle_state=?, updated_at=?, retired_at=?, last_outcome=?
-                    WHERE tenant_id=? AND device_instance_id=? AND revision=?
-                    """,
-                    (
-                        revision,
-                        to_state,
-                        now,
-                        retired_at,
-                        outcome,
-                        tenant_id,
-                        device_instance_id,
-                        expected_revision,
-                    ),
-                )
-                self._insert_event(
+                updated = self._transition_in_transaction(
                     db,
-                    tenant_id=tenant_id,
-                    device_instance_id=device_instance_id,
-                    revision=revision,
-                    action=action,
-                    from_state=current,
+                    tenant_id,
+                    device_instance_id,
+                    expected_revision=expected_revision,
                     to_state=to_state,
+                    action=action,
                     actor_id=actor_id,
                     outcome=outcome,
-                    occurred_at=now,
                     metadata=metadata,
                 )
-                updated = db.execute(
-                    """
-                    SELECT * FROM device_lifecycle
-                    WHERE tenant_id=? AND device_instance_id=?
-                    """,
-                    (tenant_id, device_instance_id),
-                ).fetchone()
                 db.execute("COMMIT")
             except Exception:
                 db.execute("ROLLBACK")
