@@ -226,7 +226,11 @@ def run_ci_profile(
         },
         "memory": {"process_max_rss": rss_value, "unit": rss_unit},
         "queue": {
-            "status": "measured" if queue_depths or queue_waits else "not_exposed_by_ingest_response",
+            "status": (
+                "measured"
+                if queue_depths or queue_waits
+                else "not_exposed_by_ingest_response"
+            ),
             "max_depth": max(queue_depths) if queue_depths else None,
             "p95_wait_ms": percentile(queue_waits, 0.95) if queue_waits else None,
         },
@@ -253,7 +257,10 @@ def run_dashboard_profile(device_count: int) -> dict[str, Any]:
         timeout=30,
     )
     result = json.loads(output)
-    if result.get("total_devices") != device_count or result.get("measured_browser_paint") is not False:
+    if (
+        result.get("total_devices") != device_count
+        or result.get("measured_browser_paint") is not False
+    ):
         raise RuntimeError("dashboard render rehearsal returned an invalid evidence boundary")
     return {"status": "measured_mock_dom", **result}
 
@@ -285,7 +292,11 @@ def run_k6_profile(
     actual_version = k6_version(binary, pinned_version)
     selected_vus = vus if vus is not None else int(workload["profiles"][profile]["vus"])
     selected_duration = duration or workload["profiles"][profile].get("duration")
-    if not isinstance(selected_vus, int) or selected_vus < 1 or selected_vus > workload["device_count"]:
+    if (
+        not isinstance(selected_vus, int)
+        or selected_vus < 1
+        or selected_vus > workload["device_count"]
+    ):
         raise ValueError("VUS must be between 1 and the canonical device count")
     if not selected_duration:
         raise ValueError("a duration is required for k6 load and soak profiles")
@@ -341,14 +352,24 @@ def run_k6_profile(
             "p99": duration_values.get("p(99)"),
         },
         "queue": {
-            "status": "measured" if queue_depth_values or queue_wait_values else "not_exposed_by_ingest_response",
+            "status": (
+                "measured"
+                if queue_depth_values or queue_wait_values
+                else "not_exposed_by_ingest_response"
+            ),
             "max_depth": queue_depth_values.get("max"),
             "p95_wait_ms": queue_wait_values.get("p(95)"),
         },
         "metrics": {
             name: value.get("values", {})
             for name, value in metrics.items()
-            if name in {"http_reqs", "http_req_failed", "http_req_duration", "queue_depth", "queue_wait_ms"}
+            if name in {
+                "http_reqs",
+                "http_req_failed",
+                "http_req_duration",
+                "queue_depth",
+                "queue_wait_ms",
+            }
         },
         "claims": {
             "capacity_claim": False,
