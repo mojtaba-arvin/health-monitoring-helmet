@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/main/schemas/device-lifecycle.schema.json",
+  "title": "Device lifecycle record",
+  "description": "Versioned, privacy-minimized lifecycle state for an enrolled device instance.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "tenant_id",
+    "device_instance_id",
+    "device_id",
+    "revision",
+    "lifecycle_state",
+    "enrollment_method",
+    "profile_ref",
+    "created_at",
+    "updated_at",
+    "retired_at",
+    "last_outcome"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "tenant_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "device_instance_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+    },
+    "device_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295
+    },
+    "lifecycle_state": {
+      "type": "string",
+      "enum": ["PROVISIONED", "ACTIVE", "SUSPENDED", "RETIRED"]
+    },
+    "enrollment_method": {
+      "type": "string",
+      "enum": ["qr", "ble", "usb", "factory_token"]
+    },
+    "profile_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["profile_id", "revision", "sha256"],
+      "properties": {
+        "profile_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "created_at": {
+      "type": "number",
+      "minimum": 0
+    },
+    "updated_at": {
+      "type": "number",
+      "minimum": 0
+    },
+    "retired_at": {
+      "type": ["number", "null"],
+      "minimum": 0
+    },
+    "last_outcome": {
+      "type": "string",
+      "enum": ["accepted", "success", "restricted", "wipe_pending"]
+    }
+  },
+  "$defs": {
+    "transition_event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event_id",
+        "tenant_id",
+        "device_instance_id",
+        "revision",
+        "action",
+        "from_state",
+        "to_state",
+        "actor_id",
+        "outcome",
+        "occurred_at",
+        "metadata"
+      ],
+      "properties": {
+        "event_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "tenant_id": {
+          "$ref": "#/properties/tenant_id"
+        },
+        "device_instance_id": {
+          "$ref": "#/properties/device_instance_id"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "action": {
+          "type": "string",
+          "enum": ["enroll", "activate", "suspend", "retire", "bulk_profile_update"]
+        },
+        "from_state": {
+          "type": ["string", "null"],
+          "enum": ["PROVISIONED", "ACTIVE", "SUSPENDED", "RETIRED", null]
+        },
+        "to_state": {
+          "type": "string",
+          "enum": ["PROVISIONED", "ACTIVE", "SUSPENDED", "RETIRED"]
+        },
+        "actor_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": ["accepted", "success", "restricted", "wipe_pending", "denied"]
+        },
+        "occurred_at": {
+          "type": "number",
+          "minimum": 0
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": {
+            "type": ["string", "integer", "number", "boolean", "null"]
+          }
+        }
+      }
+    }
+  }
+}
