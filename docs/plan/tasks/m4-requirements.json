@@ -1782,7 +1782,9 @@
         "tests/test_disaster_recovery.py",
         "central/Dockerfile",
         "docs/plan/maintainer-supplied-product-proposal-coverage-map.json",
-        "tests/test_container_volume.py"
+        "tests/test_container_volume.py",
+        "profiles/catalog.yaml",
+        "tests/test_task_graph.py"
       ],
       "depends_on": [
         "M4-CENTRAL-SERVICE",
