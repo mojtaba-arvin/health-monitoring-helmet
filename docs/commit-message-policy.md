@@ -54,6 +54,16 @@ subject to the ordinary strict commit-message and identity gates.
 
 The Gateway commit-message exception is a two-parent merge commit authored by
 mojtaba-repository-automation[bot], with the exact subject "Merge branch 'main' into <PR head ref>".
+For ordinary updates, the referenced ref must be the current PR head. Two narrowly
+scoped replacement-PR migrations retain historical Gateway merge commits from
+superseded source refs: `ci/issue-935` is accepted only while validating current
+head `ci/issue-1526`, and `feat/issue-1013` is accepted only while validating
+current head `feat/issue-1528`. These mappings are explicit in
+`scripts/check_commit_message.py`; they are not branch-creation permissions and
+do not authorize any other ref, PR, or commit message. Each historical commit
+still must have the exact Gateway App author, exactly two parents, a captured
+base that is an ancestor of live main, and a second parent on live main. No
+history is rewritten or bot/identity/ancestry check weakened.
 The PR event's captured base SHA must be an ancestor of the live current main SHA,
 and the merge commit's second parent must also be a commit on that live main history.
 Before validating commits, T1 checks whether the checkout is shallow; if so, it
