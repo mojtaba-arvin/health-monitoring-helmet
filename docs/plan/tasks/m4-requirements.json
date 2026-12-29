@@ -301,7 +301,8 @@
         "M4-FIRMWARE-MATRIX",
         "M4-DEVICE-PROVISIONING",
         "M4-FND-SIGNED-RELEASES",
-        "M4-SIGNED-RELEASE-CI"
+        "M4-SIGNED-RELEASE-CI",
+        "M4-IRDA-TRANSPORT"
       ],
       "acceptance": [
         "test_each_board_profile_declares_secure_boot_capability_and_evidence_level",
