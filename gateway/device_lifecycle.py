@@ -400,6 +400,10 @@ class DeviceLifecycleRepository:
             raise DeviceLifecycleValidationError("target lifecycle state is not supported")
         if action not in {"activate", "suspend", "retire"}:
             raise DeviceLifecycleValidationError("lifecycle transition action is not supported")
+        if to_state == "RETIRED" and (
+            not isinstance(metadata, Mapping) or metadata.get("wipe_complete") is not True
+        ):
+            raise DeviceLifecycleStateError("retirement requires verified completion of every key wipe")
         with closing(self.store._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
             try:
