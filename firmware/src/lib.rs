@@ -1,7 +1,8 @@
 #![no_std]
 
-extern crate alloc;
 //! Software-only firmware contracts. No sensor thresholds or medical claims.
+
+extern crate alloc;
 
 /// Validated, vendor-neutral profile for the current simulator target.
 pub mod platform;
