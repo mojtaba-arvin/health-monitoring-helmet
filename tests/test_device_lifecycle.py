@@ -347,7 +347,7 @@ class DeviceLifecycleTests(unittest.TestCase):
         self.assertTrue(retired["wipe_complete"])
         self.assertEqual(retired["record"]["lifecycle_state"], "RETIRED")
         self.assertEqual(self.provider.keys, {})
-        key_states = self.provisioning.repository.list_key_states("tenant-a", record["device_id"])
+        key_states = self.lifecycle.repository.list_key_states("tenant-a", record["device_id"])
         self.assertTrue(key_states)
         self.assertTrue(all(item["state"] == "destroyed" for item in key_states))
         inventory = self.registry.list_devices(

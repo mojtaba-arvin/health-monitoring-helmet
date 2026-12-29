@@ -844,7 +844,8 @@
       "paths": [
         "gateway/device_lifecycle.py",
         "schemas/device-lifecycle.schema.json",
-        "tests/test_device_lifecycle.py"
+        "tests/test_device_lifecycle.py",
+        "gateway/provisioning.py"
       ],
       "depends_on": [
         "M4-ENTRY",
