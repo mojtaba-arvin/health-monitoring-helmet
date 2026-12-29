@@ -49,6 +49,7 @@ def python_file_metrics(executable_lines: Any, hit_lines: set[int]) -> dict[str,
 def load_stdlib_trace() -> Any:
     """Load stdlib trace.py by absolute path so tools/trace.py cannot shadow it."""
     import importlib.util
+    import sys
     import sysconfig
 
     stdlib_trace = Path(sysconfig.get_path("stdlib")) / "trace.py"
