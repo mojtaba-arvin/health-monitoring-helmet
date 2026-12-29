@@ -17,6 +17,8 @@ from typing import Any, Mapping
 from api.cursors import decode_cursor, encode_cursor
 from .dead_letter import CentralDeadLetterQueue
 from gateway.authorization import AuthorizationPolicy
+from gateway.consent.models import ConsentPolicy, ConsentRecord, ConsentValidationError, new_consent_identifier
+from gateway.consent.registry import ConsentEnforcer, ConsentRegistry
 from .outbox import (
     NotificationOutboxDispatcher, OutboxAuthorizationError, OutboxConflictError,
     OutboxError, OutboxPolicy, OutboxPrincipal, OutboxRepository,
@@ -50,6 +52,10 @@ class IncidentPrincipal:
     roles: frozenset[str]
     purposes: frozenset[str]
     subject_id: str | None = None
+
+
+WORKER_CONSENT_TEXT_VERSION = "worker-privacy-v1"
+WORKER_CONSENT_TTL_SECONDS = 30 * 24 * 60 * 60
 
 
 _CATEGORIES = {
@@ -116,6 +122,15 @@ class IncidentManager:
             raise IncidentError("every configured incident token must be unique and at least 32 characters")
         Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         self._initialize()
+        self._consent_registry = ConsentRegistry(
+            Path(self.path).with_suffix(".worker-consent.sqlite3"),
+            clock=self._clock,
+        )
+        self._consent_policy = ConsentPolicy()
+        self._consent_enforcer = ConsentEnforcer(
+            policy=self._consent_policy,
+            registry=self._consent_registry,
+        )
 
     def _connect(self):
         db = sqlite3.connect(self.path, timeout=5.0, isolation_level=None)
@@ -212,6 +227,26 @@ class IncidentManager:
                         CHECK (share_optional_diagnostics IN (0, 1)),
                     updated_at REAL NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS worker_data_erasure_requests (
+                    id TEXT PRIMARY KEY,
+                    tenant_id TEXT NOT NULL,
+                    site_id TEXT NOT NULL,
+                    device_id TEXT NOT NULL,
+                    worker_id TEXT NOT NULL,
+                    idempotency_key_hash TEXT NOT NULL,
+                    request_hash TEXT NOT NULL,
+                    request_type TEXT NOT NULL CHECK (request_type='assigned_operational_data_erasure'),
+                    status TEXT NOT NULL CHECK (status='pending_review'),
+                    created_at REAL NOT NULL,
+                    expires_at REAL NOT NULL,
+                    UNIQUE (tenant_id, worker_id, idempotency_key_hash)
+                );
+                CREATE INDEX IF NOT EXISTS worker_data_erasure_scope
+                    ON worker_data_erasure_requests(tenant_id, worker_id, created_at);
+                CREATE TRIGGER IF NOT EXISTS worker_data_erasure_no_update
+                BEFORE UPDATE ON worker_data_erasure_requests BEGIN
+                    SELECT RAISE(ABORT, 'worker erasure requests are immutable');
+                END;
                 CREATE TABLE IF NOT EXISTS worker_audit (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     tenant_id TEXT NOT NULL,
@@ -284,7 +319,8 @@ class IncidentManager:
             self._migrate_legacy_notifications(db)
             now = float(self._clock())
             for table in (
-                "worker_alert_acknowledgements", "worker_support_requests", "worker_audit"
+                "worker_alert_acknowledgements", "worker_support_requests",
+                "worker_data_erasure_requests", "worker_audit"
             ):
                 db.execute(f"DELETE FROM {table} WHERE expires_at<=?", (now,))
 
@@ -1323,3 +1359,236 @@ class IncidentManager:
             )
             db.commit()
         return {"share_optional_diagnostics": share_optional_diagnostics}
+
+    def _worker_privacy_subject_ref(self, principal: Any) -> str:
+        if self._worker_identity_manager is None:
+            raise IncidentServiceUnavailableError("worker identity service is unavailable")
+        try:
+            return self._worker_identity_manager.get_or_create_privacy_subject_ref(principal)
+        except Exception as exc:
+            raise IncidentServiceUnavailableError("worker privacy identity mapping is unavailable") from exc
+
+    @staticmethod
+    def _worker_consent_response(
+        record: ConsentRecord, *, now: float, idempotent_replay: bool = False
+    ) -> dict[str, Any]:
+        status = (
+            "revoked" if record.revoked_at is not None
+            else "expired" if record.expires_at <= now
+            else "active"
+        )
+        return {
+            "consent_id": record.consent_id,
+            "purpose": record.purpose,
+            "policy_version": record.policy_version,
+            "consent_text_version": record.consent_text_version,
+            "scope": list(record.scope),
+            "recipients": list(record.recipients),
+            "effective_at": record.effective_at,
+            "expires_at": record.expires_at,
+            "revoked_at": record.revoked_at,
+            "status": status,
+            "idempotent_replay": bool(idempotent_replay),
+        }
+
+    def get_worker_privacy_consents(self, token: str) -> dict[str, Any]:
+        principal = self._worker_principal(token, purpose="manage_own_privacy_preferences")
+        subject_ref = self._worker_privacy_subject_ref(principal)
+        now = float(self._clock())
+        records = self._consent_registry.list_for_subject(subject_ref)
+        return {
+            "policy_version": self._consent_policy.policy_version,
+            "consents": [self._worker_consent_response(record, now=now) for record in records],
+        }
+
+    def create_worker_privacy_consent(
+        self, token: str, payload: Mapping[str, Any]
+    ) -> dict[str, Any]:
+        if not isinstance(payload, Mapping) or dict(payload) != {"purpose": "optional_diagnostics"}:
+            raise IncidentError("worker privacy consent must contain only purpose=optional_diagnostics")
+        principal = self._worker_principal(token, purpose="manage_own_privacy_preferences")
+        subject_ref = self._worker_privacy_subject_ref(principal)
+        now = float(self._clock())
+        records = self._consent_registry.list_for_subject(subject_ref)
+        for existing in reversed(records):
+            if (
+                existing.purpose == "optional_diagnostics"
+                and existing.policy_version == self._consent_policy.policy_version
+                and existing.consent_text_version == WORKER_CONSENT_TEXT_VERSION
+                and existing.scope == ("assigned_device_optional_diagnostics",)
+                and existing.recipients == ("central",)
+                and existing.revoked_at is None
+                and existing.expires_at > now
+            ):
+                return self._worker_consent_response(existing, now=now, idempotent_replay=True)
+        record = ConsentRecord(
+            schema_version=1,
+            consent_id=new_consent_identifier(),
+            policy_version=self._consent_policy.policy_version,
+            consent_text_version=WORKER_CONSENT_TEXT_VERSION,
+            subject_ref=subject_ref,
+            purpose="optional_diagnostics",
+            scope=("assigned_device_optional_diagnostics",),
+            recipients=("central",),
+            effective_at=now,
+            expires_at=now + WORKER_CONSENT_TTL_SECONDS,
+            revoked_at=None,
+        )
+        try:
+            saved = self._consent_registry.record_consent(record)
+        except ConsentValidationError as exc:
+            raise IncidentError("worker privacy consent could not be recorded") from exc
+        return self._worker_consent_response(saved, now=now)
+
+    def revoke_worker_privacy_consent(self, token: str, consent_id: str) -> dict[str, Any]:
+        if not isinstance(consent_id, str) or not consent_id.startswith("consent_") or len(consent_id) > 128:
+            raise IncidentError("worker consent ID is invalid")
+        principal = self._worker_principal(token, purpose="manage_own_privacy_preferences")
+        subject_ref = self._worker_privacy_subject_ref(principal)
+        now = float(self._clock())
+        try:
+            record = self._consent_registry.revoke(consent_id, subject_ref=subject_ref, revoked_at=now)
+        except ConsentValidationError as exc:
+            raise IncidentAuthorizationError("worker consent scope denied") from exc
+        return self._worker_consent_response(record, now=now)
+
+    def get_worker_privacy_summary(self, token: str) -> dict[str, Any]:
+        principal = self._worker_principal(token, purpose="manage_own_privacy_preferences")
+        subject_ref = self._worker_privacy_subject_ref(principal)
+        now = float(self._clock())
+        records = self._consent_registry.list_for_subject(subject_ref)
+        active = next((
+            record for record in reversed(records)
+            if record.purpose == "optional_diagnostics"
+            and record.revoked_at is None
+            and record.expires_at > now
+            and record.policy_version == self._consent_policy.policy_version
+        ), None)
+        latest = next((
+            record for record in reversed(records)
+            if record.purpose == "optional_diagnostics"
+        ), None)
+        consent_status = (
+            "active" if active is not None
+            else "revoked" if latest is not None and latest.revoked_at is not None
+            else "expired" if latest is not None
+            else "not_recorded"
+        )
+        decision = self._consent_enforcer.authorize(
+            data_class="optional_diagnostics",
+            subject_ref=subject_ref,
+            purpose="optional_diagnostics",
+            scope="assigned_device_optional_diagnostics",
+            recipient="central",
+            consent_id=active.consent_id if active is not None else None,
+            now=now,
+        )
+        return {
+            "role": "worker",
+            "site_scope": "One assigned site only",
+            "device_scope": "One assigned helmet only",
+            "incident_scope": "Assigned-device alerts only; no responder incident queue or incident transitions",
+            "data_recipients": [
+                {"service": "gateway", "scope": "Minimized operational alerts and metadata only"},
+                {"service": "central", "scope": "Assigned-device status, alerts, acknowledgements, and worker requests"},
+            ],
+            "external_recipients": [],
+            "alert_only_mode": self._consent_policy.alert_only_mode,
+            "human_data_enabled": self._consent_policy.human_data_enabled,
+            "optional_diagnostics_consent_status": consent_status,
+            "optional_diagnostics_transmission_allowed": decision.allowed,
+            "optional_diagnostics_block_reason": decision.reason_code,
+            "policy_version": self._consent_policy.policy_version,
+            "consent_text_version": WORKER_CONSENT_TEXT_VERSION,
+        }
+
+    def create_worker_data_erasure_request(
+        self, token: str, payload: Mapping[str, Any], idempotency_key: str | None
+    ) -> dict[str, Any]:
+        principal = self._worker_principal(token, purpose="request_data_erasure")
+        if not isinstance(payload, Mapping) or dict(payload):
+            raise IncidentError("worker erasure request accepts an empty object only")
+        if (
+            not isinstance(idempotency_key, str)
+            or not 8 <= len(idempotency_key) <= 128
+            or not all(char.isalnum() or char in "._:-" for char in idempotency_key)
+        ):
+            raise IncidentError("Idempotency-Key header is required and must be 8-128 safe characters")
+        site_id = next(iter(principal.site_ids))
+        device_id = next(iter(principal.device_ids))
+        key_hash = hashlib.sha256(idempotency_key.encode("utf-8")).hexdigest()
+        request_hash = hashlib.sha256(
+            b'{"request_type":"assigned_operational_data_erasure","scope":"assigned_device"}'
+        ).hexdigest()
+        now = float(self._clock())
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            prior = db.execute(
+                "SELECT id, request_hash, status, created_at, expires_at "
+                "FROM worker_data_erasure_requests "
+                "WHERE tenant_id=? AND worker_id=? AND idempotency_key_hash=?",
+                (principal.tenant_id, principal.user_id, key_hash),
+            ).fetchone()
+            if prior is not None and prior["expires_at"] > now:
+                if not hmac.compare_digest(prior["request_hash"], request_hash):
+                    db.rollback()
+                    raise IncidentConflictError("Idempotency-Key was already used for a different request")
+                db.commit()
+                return {
+                    "request_id": prior["id"],
+                    "status": prior["status"],
+                    "created_at": prior["created_at"],
+                    "message": "Request received for privacy-operator review; no data has been deleted.",
+                    "idempotent_replay": True,
+                }
+            if prior is not None:
+                db.execute("DELETE FROM worker_data_erasure_requests WHERE id=?", (prior["id"],))
+            request_id = "wdreq_" + uuid.uuid4().hex
+            db.execute(
+                "INSERT INTO worker_data_erasure_requests "
+                "(id, tenant_id, site_id, device_id, worker_id, idempotency_key_hash, "
+                "request_hash, request_type, status, created_at, expires_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, 'assigned_operational_data_erasure', 'pending_review', ?, ?)",
+                (
+                    request_id, principal.tenant_id, site_id, device_id, principal.user_id,
+                    key_hash, request_hash, now, now + self.retention_seconds,
+                ),
+            )
+            self._append_worker_audit(
+                db, principal, action="worker_data_erasure_requested",
+                resource_type="data_rights_request", resource_id=request_id,
+                purpose="request_data_erasure", outcome="pending_review",
+                occurred_at=now, expires_at=now + self.retention_seconds,
+            )
+            db.commit()
+        return {
+            "request_id": request_id,
+            "status": "pending_review",
+            "created_at": now,
+            "message": "Request received for privacy-operator review; no data has been deleted.",
+            "idempotent_replay": False,
+        }
+
+    def get_worker_data_erasure_request(self, token: str, request_id: str) -> dict[str, Any]:
+        principal = self._worker_principal(token, purpose="request_data_erasure")
+        if not isinstance(request_id, str) or not re.fullmatch(r"wdreq_[a-f0-9]{32}", request_id):
+            raise IncidentError("worker erasure request ID is invalid")
+        now = float(self._clock())
+        with closing(self._connect()) as db:
+            row = db.execute(
+                "SELECT id, status, created_at FROM worker_data_erasure_requests "
+                "WHERE id=? AND tenant_id=? AND worker_id=? AND site_id=? AND device_id=? AND expires_at>?",
+                (
+                    request_id, principal.tenant_id, principal.user_id,
+                    next(iter(principal.site_ids)), next(iter(principal.device_ids)), now,
+                ),
+            ).fetchone()
+        if row is None:
+            raise IncidentAuthorizationError("worker erasure request scope denied")
+        return {
+            "request_id": row["id"],
+            "status": row["status"],
+            "created_at": row["created_at"],
+            "message": "Request received for privacy-operator review; no data has been deleted.",
+            "idempotent_replay": False,
+        }
