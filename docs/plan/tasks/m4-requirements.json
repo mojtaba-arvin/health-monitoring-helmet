@@ -1793,8 +1793,7 @@
         "M4-PULL-AND-RUN",
         "M4-S11-OTEL",
         "M4-S11-RESILIENCE",
-        "M4-S4-CI-MATRIX",
-        "M4-FND-SECURE-BOOT"
+        "M4-S4-CI-MATRIX"
       ],
       "acceptance": [
         "test_backup_inventory_covers_each_persistent_component",
