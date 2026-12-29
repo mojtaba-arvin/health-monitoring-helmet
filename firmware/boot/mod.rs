@@ -307,20 +307,19 @@ mod tests {
         }
     }
 
-    fn manifest() -> FirmwareUpdateManifest {
+    fn manifest() -> FirmwareUpdateManifest<'static> {
         FirmwareUpdateManifest {
-            board_id: String::from("nrf52840-dongle"),
-            profile_id: String::from("nrf52840-dongle-compile-only"),
-            mcu_id: String::from("nrf52840"),
-            bootloader_version: String::from("mcuboot-2.1.0"),
-            driver_set_sha256: String::from(
+            schema_version: 1,
+            board_id: "nrf52840-dongle",
+            profile_id: "nrf52840-dongle-compile-only",
+            mcu_id: "nrf52840",
+            bootloader_version: "mcuboot-2.1.0",
+            driver_set_sha256:
                 "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-            ),
             firmware_version: 12,
-            artifact_sha256: String::from(
+            artifact_sha256:
                 "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-            ),
-            signature: vec![1, 2, 3],
+            signature: b"signature",
         }
     }
 
