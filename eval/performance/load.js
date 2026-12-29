@@ -1,5 +1,6 @@
 import http from "k6/http";
 import { check, sleep } from "k6";
+import { Trend } from "k6/metrics";
 
 const seed = Number(__ENV.SEED || "955");
 const profile = __ENV.PROFILE || "load";
@@ -9,6 +10,8 @@ const duration = __ENV.DURATION || (profile === "soak" ? "10m" : "60s");
 const thinkTimeSeconds = Number(__ENV.THINK_TIME_SECONDS || "5");
 const baseUrl = __ENV.BASE_URL;
 const deviceToken = __ENV.DEVICE_TOKEN;
+const queueDepth = new Trend("queue_depth");
+const queueWait = new Trend("queue_wait_ms");
 
 if (!baseUrl || !deviceToken) {
   throw new Error("BASE_URL and DEVICE_TOKEN are required; use the local benchmark runner.");
@@ -63,6 +66,13 @@ export default function () {
       }
     }
   );
+
+  const depthHeader = response.headers["X-Queue-Depth"];
+  const waitHeader = response.headers["X-Queue-Wait-Ms"];
+  const depth = Number(depthHeader);
+  const waitMs = Number(waitHeader);
+  if (depthHeader !== undefined && Number.isFinite(depth) && depth >= 0) queueDepth.add(depth);
+  if (waitHeader !== undefined && Number.isFinite(waitMs) && waitMs >= 0) queueWait.add(waitMs);
 
   check(response, {
     "event receives durable acknowledgement": (r) => {
