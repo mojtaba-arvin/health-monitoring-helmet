@@ -8,7 +8,7 @@
 use helmet_bsp_contract::{
     BspBuildMetadata, BspBuildProfile, BspContract, BspContractError,
     BspDescriptor, BspEvidenceLevel, BspInitializationReport,
-    BspInitializationState, BspPhysicalStatus, BspSupportMaturity,
+    BspInitializationState, BspPhysicalStatus, BspSupportMaturity, SecureBootDescriptor,
 };
 use helmet_hal::platform::{
     validate_profile, CapabilitySet, ComponentIdentity, HardwareProfile,
@@ -88,6 +88,7 @@ pub const DESCRIPTOR: BspDescriptor<'static> = BspDescriptor {
     build_metadata: BUILD_METADATA,
     support_maturity: SUPPORT_MATURITY,
     physical_status: PHYSICAL_STATUS,
+    secure_boot: SecureBootDescriptor::unverified(),
 };
 
 /// Stateless host-testable BSP contract implementation.
