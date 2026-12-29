@@ -28,6 +28,7 @@ class MemoryTestKeyProvider:
         self._keys: dict[str, bytes] = {}
         self._counter = 0
         self.fail_revoke = False
+        self.fail_destroy = False
 
     def _issue(self, key_epoch: int, challenge_nonce: bytes) -> ProviderKeyRecord:
         self._counter += 1
@@ -66,6 +67,8 @@ class MemoryTestKeyProvider:
         self._keys.pop(handle_id, None)
 
     def destroy_key(self, handle_id):
+        if self.fail_destroy:
+            raise RuntimeError("simulated provider destruction failure")
         self._keys.pop(handle_id, None)
 
 
@@ -388,6 +391,28 @@ class DeviceProvisioningTests(unittest.TestCase):
                 "device_factory_reset",
             } <= actions
         )
+
+
+    def test_key_state_readback_is_non_secret_and_fail_closed(self):
+        _, identity = self.enroll()
+        device_id = identity["device_id"]
+
+        active = self.service.repository.list_key_states("tenant-a", device_id)
+        self.assertEqual(len(active), 1)
+        self.assertEqual(active[0]["state"], "active")
+        self.assertEqual(set(active[0]), {"key_epoch", "provider_id", "state"})
+
+        self.provider.fail_destroy = True
+        reset = self.service.factory_reset(self.admin, device_id)
+        self.assertEqual(reset["state"], "factory_reset")
+        pending = self.service.repository.list_key_states("tenant-a", device_id)
+        self.assertEqual(pending[0]["state"], "revocation_pending")
+        self.assertNotIn("handle_id", pending[0])
+
+        self.provider.fail_destroy = False
+        self.service.factory_reset(self.admin, device_id)
+        destroyed = self.service.repository.list_key_states("tenant-a", device_id)
+        self.assertEqual(destroyed[0]["state"], "destroyed")
 
 
 def closing_connection(store):
