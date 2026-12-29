@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 import sqlite3
 import threading
 import time
@@ -137,6 +138,22 @@ class ConsentRegistry:
             ).fetchone()
         record = ConsentRecord.from_mapping(json.loads(row["record_json"]))
         return replace(record, revoked_at=float(revoked["occurred_at"])) if revoked else record
+
+    def list_for_subject(self, subject_ref: str) -> list[ConsentRecord]:
+        """List only the append-only consent receipts owned by one pseudonymous subject."""
+        if not isinstance(subject_ref, str) or not re.fullmatch(r"subj_[a-f0-9]{64}", subject_ref):
+            raise ConsentValidationError("subject_ref is invalid")
+        with self._lock, closing(self._connect()) as db:
+            rows = db.execute(
+                "SELECT consent_id FROM consent_records WHERE subject_ref=? ORDER BY created_at, consent_id",
+                (subject_ref,),
+            ).fetchall()
+        records: list[ConsentRecord] = []
+        for row in rows:
+            record = self.get(row["consent_id"])
+            if record is not None:
+                records.append(record)
+        return records
 
     def revoke(
         self,
