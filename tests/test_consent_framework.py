@@ -176,7 +176,7 @@ class ConsentFrameworkTests(unittest.TestCase):
         with self.assertRaises(ConsentValidationError):
             self.registry.list_for_subject("worker-a")
 
-    def test_alert_only_mode_is_enforced_at_gateway_boundary(self) -> None
+    def test_alert_only_mode_is_enforced_at_gateway_boundary(self) -> None:
         enforcer = ConsentEnforcer()
         alert = enforcer.authorize(
             data_class="operational_alert",
