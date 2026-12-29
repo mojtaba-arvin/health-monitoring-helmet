@@ -844,9 +844,7 @@
       "paths": [
         "gateway/device_lifecycle.py",
         "schemas/device-lifecycle.schema.json",
-        "tests/test_device_lifecycle.py",
-        "gateway/provisioning.py",
-        "tests/test_device_provisioning.py"
+        "tests/test_device_lifecycle.py"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -879,7 +877,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the lifecycle adapter and provisioning key-state readback contract; add schema and tests; run exact-head CI.",
+      "next_action": "Implement the lifecycle adapter and read non-secret provisioning key-state evidence; add schema and tests; run exact-head CI.",
       "external_prerequisites": [],
       "parent_issue": 894
     },
