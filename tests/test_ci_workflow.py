@@ -215,6 +215,7 @@ class CiWorkflowTests(unittest.TestCase):
     def test_authorized_merge_gate_rechecks_exact_head_base_and_idempotency(self):
         workflow = (WORKFLOWS / "authorized-merge-v2.yml").read_text(encoding="utf-8")
         self.assertIn('OPEN_PRS="$(gh api --paginate "repos/$GH_REPO/pulls?state=open&per_page=100"', workflow)
+        self.assertNotIn('commits/$HEAD_SHA/pulls', workflow)
         self.assertIn('tools/eligible_pr.py --repo "$GH_REPO" --head "$HEAD_SHA"', workflow)
         self.assertIn("unique)", workflow)
         self.assertIn("no_match)", workflow)
