@@ -10,6 +10,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from gateway.device_lifecycle import (
+    DeviceLifecycleConflictError,
     DeviceLifecycleService,
     DeviceLifecycleStateError,
     HMACEnrollmentProofVerifier,
@@ -230,7 +231,7 @@ class DeviceLifecycleTests(unittest.TestCase):
         self.assertEqual(recovered["lifecycle_state"], "ACTIVE")
         self.assertEqual(recovered["revision"], 4)
 
-        with self.assertRaises(Exception):
+        with self.assertRaises(DeviceLifecycleConflictError):
             self.lifecycle.suspend(
                 self.admin, "helmet-unit-001", expected_revision=active["revision"]
             )
