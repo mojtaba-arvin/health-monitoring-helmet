@@ -898,16 +898,33 @@ class DeviceLifecycleService:
         identity = self.provisioning.revoke_device(principal, record["device_id"])
         if identity.get("state") != "revoked":
             raise DeviceLifecycleStateError("identity revocation did not complete")
-        return self.repository.transition(
-            principal.tenant_id,
-            device_instance_id,
-            expected_revision=expected_revision,
-            to_state="SUSPENDED",
-            action="suspend",
-            actor_id=self._actor_id(principal),
-            outcome="restricted",
-            metadata={"delivery_restricted": True, "reason_code": "identity_revoked"},
-        )
+        try:
+            return self.repository.transition(
+                principal.tenant_id,
+                device_instance_id,
+                expected_revision=expected_revision,
+                to_state="SUSPENDED",
+                action="suspend",
+                actor_id=self._actor_id(principal),
+                outcome="restricted",
+                metadata={"delivery_restricted": True, "reason_code": "identity_revoked"},
+            )
+        except DeviceLifecycleConflictError:
+            latest = self.repository.get(principal.tenant_id, device_instance_id)
+            if latest is None:
+                raise
+            if latest["lifecycle_state"] in {"SUSPENDED", "RETIRED"}:
+                return latest
+            return self.repository.transition(
+                principal.tenant_id,
+                device_instance_id,
+                expected_revision=latest["revision"],
+                to_state="SUSPENDED",
+                action="suspend",
+                actor_id=self._actor_id(principal),
+                outcome="restricted",
+                metadata={"delivery_restricted": True, "reason_code": "identity_revoked"},
+            )
 
     def retire(
         self,
