@@ -37,13 +37,13 @@ class WorkerPrivacyApiTests(unittest.TestCase):
             user_id="worker-a",
             tenant_id="tenant-a",
             role="worker",
-            password="worker-password-123!",
+            password="local-test",
             purposes=ROLE_PURPOSES["worker"],
             device_ids={"device-a"},
             site_ids={"site-a"},
         )
         self.worker_token = self.identity.issue_session(
-            "worker-a", "worker-password-123!"
+            "worker-a", "local-test"
         ).access_token
         self.central_store = CentralStore(
             self.root / "central.sqlite3",
@@ -109,13 +109,13 @@ class WorkerPrivacyApiTests(unittest.TestCase):
             user_id="worker-b",
             tenant_id="tenant-a",
             role="worker",
-            password="worker-password-456!",
+            password="local-test",
             purposes=ROLE_PURPOSES["worker"],
             device_ids={"device-b"},
             site_ids={"site-b"},
         )
         return self.identity.issue_session(
-            "worker-b", "worker-password-456!"
+            "worker-b", "local-test"
         ).access_token
 
     def test_worker_privacy_summary_is_derived_from_authenticated_assignment_scope(self) -> None:

@@ -1317,7 +1317,7 @@ class TaskGraphTests(unittest.TestCase):
         for issue_number in expected:
             with self.subTest(issue=issue_number):
                 self.assertEqual(mapped.count(issue_number), 1)
-        self.assertEqual(len(plan["tasks"]), 313)
+        self.assertEqual(len(plan["tasks"]), 314)
 
     def test_dependabot_authorized_merge_task_is_registered_with_fail_closed_scope(self):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
@@ -1595,7 +1595,7 @@ class TaskGraphTests(unittest.TestCase):
         self.assertNotIn("completed_by_pr", feature_flags)
         self.assertIn("no authenticated device rollout", feature_flags["next_action"].lower())
 
-        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 313)
+        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 314)
 
     def test_recently_merged_m4_task_completion_shas_are_exact(self):
         plan = load_plan(Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml")
@@ -1690,7 +1690,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         # Expand the canonical manifest and its bounded fragments before graph validation.
         plan = load_plan(plan_path)
-        self.assertEqual(len(plan["tasks"]), 313)
+        self.assertEqual(len(plan["tasks"]), 314)
         self.assertEqual(plan["task_fragments"], [
             "tasks/core-tasks-01.json",
             "tasks/core-tasks-02.json",
@@ -1705,7 +1705,7 @@ class TaskGraphTests(unittest.TestCase):
             "tasks/m4-followups-dec23.json",
             "tasks/m4-plan-maintenance.json",
         ])
-        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 313)
+        self.assertEqual(len(validate_plan(plan, require_issue_mapping=True)), 314)
 
     def test_plan_fragment_paths_reject_traversal(self):
         with tempfile.TemporaryDirectory() as directory:

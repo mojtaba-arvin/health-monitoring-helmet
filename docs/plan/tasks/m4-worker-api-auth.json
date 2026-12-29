@@ -99,7 +99,10 @@
         "tests/test_api_contract.py",
         "tests/test_consent_framework.py",
         "tests/test_adr_governance.py",
-        "tests/contracts/v1/golden-vectors.json"
+        "tests/contracts/v1/golden-vectors.json",
+        "schemas/api/gateway-openapi-3.1.json",
+        "tests/test_seed_plan.py",
+        "tests/test_task_graph.py"
       ],
       "depends_on": [
         "M4-ENTRY",
