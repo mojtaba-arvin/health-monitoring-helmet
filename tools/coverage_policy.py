@@ -1,0 +1,357 @@
+#!/usr/bin/env python3
+"""Versioned Rust-workspace coverage reporting and non-gating regression analysis."""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+REPORT_SCHEMA_VERSION = 1
+POLICY_VERSION = 1
+EXCLUSIONS_VERSION = 1
+CORE_PREFIXES = ("crates/helmet-core/src/", "crates/helmet-proto/src/")
+EXCLUDED_PARTS = {"tests", "examples", "benches", "target", "generated", "fixtures", "vendor"}
+EXCLUDED_CRATES = (
+    "crates/helmet-bsp-esp32s3/",
+    "crates/helmet-bsp-nrf52840-dongle/",
+    "crates/helmet-bsp-rp2040-pico/",
+    "crates/helmet-bsp-second-vendor/",
+    "crates/helmet-bsp-stm32h753zi/",
+    "crates/helmet-bsp-stm32wl55jc/",
+    "crates/helmet-mock-adapters/",
+    "crates/helmet-transport/",
+    "crates/helmet-transport-ble/",
+    "crates/helmet-transport-irda-sir/",
+)
+CANDIDATE_THRESHOLDS = {"core_line_percent": 80.0, "workspace_line_percent": 60.0}
+
+
+def normalize_source_path(raw_path: str, source_root: Path) -> str | None:
+    root = source_root.resolve()
+    candidate = Path(raw_path)
+    if candidate.is_absolute():
+        try:
+            return candidate.resolve().relative_to(root).as_posix()
+        except ValueError:
+            return None
+    parts = tuple(part for part in PurePosixPath(raw_path.replace("\\", "/")).parts if part not in ("", "."))
+    if not parts or ".." in parts:
+        return None
+    return PurePosixPath(*parts).as_posix()
+
+
+def is_excluded_path(relative_path: str) -> bool:
+    path = PurePosixPath(relative_path)
+    if path.suffix != ".rs" or not relative_path.startswith("crates/"):
+        return True
+    if any(part in EXCLUDED_PARTS for part in path.parts):
+        return True
+    name = path.name
+    if name == "tests.rs" or name.endswith("_tests.rs") or name.endswith("-tests.rs"):
+        return True
+    return any(relative_path.startswith(prefix) for prefix in EXCLUDED_CRATES)
+
+
+def inline_test_start(source: str) -> int | None:
+    """Exclude a final inline cfg(test) module through EOF; repo test modules are final."""
+    lines = source.splitlines()
+    for index, line in enumerate(lines):
+        if not re.match(r"^\s*#\s*\[\s*cfg\s*\(\s*test\s*\)\s*\]\s*$", line):
+            continue
+        next_index = index + 1
+        while next_index < len(lines) and (
+            not lines[next_index].strip() or lines[next_index].lstrip().startswith("#[")
+        ):
+            next_index += 1
+        if next_index < len(lines) and re.match(
+            r"^\s*mod\s+[A-Za-z_][A-Za-z0-9_]*\s*(?:\{|;)", lines[next_index]
+        ):
+            return index + 1
+    return None
+
+
+def parse_lcov(path: Path) -> dict[str, dict[str, Any]]:
+    records: dict[str, dict[str, Any]] = {}
+    current: str | None = None
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        if raw_line.startswith("SF:"):
+            current = raw_line[3:].strip()
+            records.setdefault(current, {"lines": {}, "branches": {}})
+        elif current is not None and raw_line.startswith("DA:"):
+            fields = raw_line[3:].split(",")
+            if len(fields) >= 2:
+                try:
+                    line_number, hits = int(fields[0]), int(fields[1])
+                except ValueError:
+                    continue
+                records[current]["lines"][line_number] = max(
+                    records[current]["lines"].get(line_number, 0), hits
+                )
+        elif current is not None and raw_line.startswith("BRDA:"):
+            fields = raw_line[5:].split(",")
+            if len(fields) >= 4:
+                try:
+                    line_number = int(fields[0])
+                except ValueError:
+                    continue
+                try:
+                    hits = 0 if fields[3] in ("-", "*") else int(fields[3])
+                except ValueError:
+                    hits = 0
+                key = (line_number, fields[1], fields[2])
+                records[current]["branches"][key] = max(
+                    records[current]["branches"].get(key, 0), hits
+                )
+    return records
+
+
+def percent(covered: int, found: int) -> float | None:
+    return round(covered * 100.0 / found, 2) if found else None
+
+
+def metrics(lines: dict[int, int], branches: dict[tuple[int, str, str], int]) -> dict[str, Any]:
+    line_found = len(lines)
+    line_covered = sum(hits > 0 for hits in lines.values())
+    branch_found = len(branches)
+    branch_covered = sum(hits > 0 for hits in branches.values())
+    return {
+        "lines_found": line_found,
+        "lines_covered": line_covered,
+        "line_percent": percent(line_covered, line_found),
+        "branches_found": branch_found,
+        "branches_covered": branch_covered,
+        "branch_percent": percent(branch_covered, branch_found),
+    }
+
+
+def aggregate(items: list[dict[str, Any]]) -> dict[str, Any]:
+    result = {
+        "files": len(items),
+        "lines_found": sum(item["lines_found"] for item in items),
+        "lines_covered": sum(item["lines_covered"] for item in items),
+        "branches_found": sum(item["branches_found"] for item in items),
+        "branches_covered": sum(item["branches_covered"] for item in items),
+    }
+    result["line_percent"] = percent(result["lines_covered"], result["lines_found"])
+    result["branch_percent"] = percent(result["branches_covered"], result["branches_found"])
+    return result
+
+
+def build_report(
+    lcov_path: Path,
+    source_root: Path,
+    source_sha: str,
+    tool_version: str,
+    baseline_path: Path | None = None,
+) -> dict[str, Any]:
+    file_reports: dict[str, dict[str, Any]] = {}
+    workspace_items: list[dict[str, Any]] = []
+    core_items: list[dict[str, Any]] = []
+    module_items: dict[str, list[dict[str, Any]]] = {}
+    inline_excluded: dict[str, int] = {}
+    warnings: list[str] = []
+
+    for raw_path, record in parse_lcov(lcov_path).items():
+        relative_path = normalize_source_path(raw_path, source_root)
+        if relative_path is None or is_excluded_path(relative_path):
+            continue
+        try:
+            source = (source_root / relative_path).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            warnings.append(f"source unavailable for {relative_path}; excluded from report")
+            continue
+
+        test_start = inline_test_start(source)
+        if test_start is not None:
+            inline_excluded[relative_path] = max(0, len(source.splitlines()) - test_start + 1)
+        line_hits = {
+            number: hits for number, hits in record["lines"].items()
+            if test_start is None or number < test_start
+        }
+        branch_hits = {
+            key: hits for key, hits in record["branches"].items()
+            if test_start is None or key[0] < test_start
+        }
+        item = metrics(line_hits, branch_hits)
+        item["path"] = relative_path
+        file_reports[relative_path] = item
+        workspace_items.append(item)
+        module = PurePosixPath(relative_path).parts[1]
+        module_items.setdefault(module, []).append(item)
+        if relative_path.startswith(CORE_PREFIXES):
+            core_items.append(item)
+
+    modules = {name: aggregate(items) for name, items in sorted(module_items.items())}
+    baseline = None
+    baseline_status = "unavailable"
+    if baseline_path is not None and baseline_path.is_file():
+        try:
+            baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
+            baseline_status = "available"
+        except (OSError, json.JSONDecodeError):
+            warnings.append("baseline report could not be parsed; regression comparison skipped")
+
+    regressions: list[dict[str, Any]] = []
+    trends: dict[str, Any] = {}
+    if baseline is not None:
+        previous_modules = baseline.get("modules", {})
+        for name in sorted(set(previous_modules) | set(modules)):
+            old, new = previous_modules.get(name), modules.get(name)
+            if old is None and new is not None:
+                trends[name] = {"status": "new_module", "current": new}
+                continue
+            if new is None and old is not None:
+                regressions.append({"module": name, "metric": "module_presence", "status": "missing"})
+                trends[name] = {"status": "missing", "baseline": old}
+                continue
+            if old is None or new is None:
+                continue
+            line_delta = None
+            if old.get("line_percent") is not None and new.get("line_percent") is not None:
+                line_delta = round(new["line_percent"] - old["line_percent"], 2)
+                if line_delta < 0:
+                    regressions.append({
+                        "module": name, "metric": "line_percent",
+                        "baseline": old["line_percent"], "current": new["line_percent"],
+                        "delta_percentage_points": line_delta,
+                    })
+            branch_delta = None
+            if old.get("branch_percent") is not None and new.get("branch_percent") is not None:
+                branch_delta = round(new["branch_percent"] - old["branch_percent"], 2)
+                if name in {"helmet-core", "helmet-proto"} and branch_delta < 0:
+                    regressions.append({
+                        "module": name, "metric": "branch_percent",
+                        "baseline": old["branch_percent"], "current": new["branch_percent"],
+                        "delta_percentage_points": branch_delta,
+                    })
+            trends[name] = {
+                "status": "compared",
+                "line_delta_percentage_points": line_delta,
+                "branch_delta_percentage_points": branch_delta,
+            }
+
+    return {
+        "report_schema_version": REPORT_SCHEMA_VERSION,
+        "policy_version": POLICY_VERSION,
+        "exclusions_version": EXCLUSIONS_VERSION,
+        "source_sha": source_sha,
+        "tool_versions": {"cargo_llvm_cov": tool_version},
+        "scope": {
+            "repository_wide": "Rust workspace members only",
+            "core": list(CORE_PREFIXES),
+            "note": (
+                "This is not whole-repository multi-language coverage. Python, Dart, "
+                "TypeScript, shell, YAML, hardware design, and non-workspace firmware "
+                "crates are explicitly excluded rather than counted as zero."
+            ),
+        },
+        "candidate_thresholds": {
+            "binding": False,
+            "core_line_percent": CANDIDATE_THRESHOLDS["core_line_percent"],
+            "workspace_line_percent": CANDIDATE_THRESHOLDS["workspace_line_percent"],
+        },
+        "exclusions": {
+            "version": EXCLUSIONS_VERSION,
+            "directories": sorted(EXCLUDED_PARTS),
+            "file_patterns": ["tests.rs", "*_tests.rs", "*-tests.rs"],
+            "inline_test_rule": "exclude from a final #[cfg(test)] module declaration through end-of-file",
+            "inline_test_files": inline_excluded,
+            "non_workspace_crates": list(EXCLUDED_CRATES),
+            "other_languages": ["Python", "Dart", "TypeScript", "shell", "YAML", "hardware design"],
+        },
+        "core": aggregate(core_items),
+        "repository": aggregate(workspace_items),
+        "modules": modules,
+        "files": file_reports,
+        "baseline": {
+            "status": baseline_status,
+            "source_sha": baseline.get("source_sha") if baseline else None,
+        },
+        "trends": trends,
+        "regressions": regressions,
+        "warnings": warnings,
+    }
+
+
+def render_markdown(report: dict[str, Any]) -> str:
+    core, repository = report["core"], report["repository"]
+    lines = [
+        "# Rust coverage report",
+        "",
+        f"Source SHA: {report['source_sha']}",
+        f"cargo-llvm-cov: {report['tool_versions']['cargo_llvm_cov']}",
+        f"Policy version: {report['policy_version']} / exclusions version: {report['exclusions_version']}",
+        "",
+        report["scope"]["note"],
+        "",
+        "| Scope | Lines covered | Branches covered | Files |",
+        "|---|---:|---:|---:|",
+        f"| Core (helmet-core + helmet-proto) | {core['lines_covered']}/{core['lines_found']} ({core['line_percent']}%) | {core['branches_covered']}/{core['branches_found']} ({core['branch_percent']}%) | {core['files']} |",
+        f"| Rust workspace | {repository['lines_covered']}/{repository['lines_found']} ({repository['line_percent']}%) | {repository['branches_covered']}/{repository['branches_found']} ({repository['branch_percent']}%) | {repository['files']} |",
+        "",
+        "## Per-crate coverage",
+        "",
+        "| Crate | Lines | Branches | Trend |",
+        "|---|---:|---:|---|",
+    ]
+    for name, item in report["modules"].items():
+        trend = report["trends"].get(name, {}).get("line_delta_percentage_points")
+        trend_text = "baseline unavailable" if trend is None else f"{trend:+.2f} pp"
+        lines.append(
+            f"| {name} | {item['lines_covered']}/{item['lines_found']} ({item['line_percent']}%) "
+            f"| {item['branches_covered']}/{item['branches_found']} ({item['branch_percent']}%) "
+            f"| {trend_text} |"
+        )
+    lines.extend(["", "## Regression observations", ""])
+    if report["baseline"]["status"] != "available":
+        lines.append("No successful main-branch baseline artifact was available; this run establishes or refreshes the baseline.")
+    elif not report["regressions"]:
+        lines.append("No per-crate line-coverage or core/proto branch-coverage regressions were detected.")
+    else:
+        lines.extend(f"- {json.dumps(item, sort_keys=True)}" for item in report["regressions"])
+    lines.extend([
+        "",
+        "## Candidate thresholds (non-binding)",
+        "",
+        f"- Core line coverage: {report['candidate_thresholds']['core_line_percent']}% candidate.",
+        f"- Rust workspace line coverage: {report['candidate_thresholds']['workspace_line_percent']}% candidate.",
+        "- Absolute thresholds are informational only; no threshold is enforced until accepted by policy.",
+        "",
+        "## Exclusions",
+        "",
+        "- Test directories/files and inline #[cfg(test)] modules are excluded before aggregation.",
+        "- Non-workspace firmware/BSP, mock-adapter, and transport crates are listed in the JSON exclusions.",
+        "- Non-Rust languages and hardware design sources are not measured; they are not counted as zero coverage.",
+        "",
+    ])
+    if report["warnings"]:
+        lines.extend(["## Warnings", ""] + [f"- {warning}" for warning in report["warnings"]] + [""])
+    return "\n".join(lines)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--lcov", type=Path, required=True)
+    parser.add_argument("--source-root", type=Path, default=Path("."))
+    parser.add_argument("--source-sha", default=os.environ.get("GITHUB_SHA", "unknown"))
+    parser.add_argument("--tool-version", default="unknown")
+    parser.add_argument("--baseline", type=Path)
+    parser.add_argument("--json-out", type=Path, required=True)
+    parser.add_argument("--markdown-out", type=Path, required=True)
+    args = parser.parse_args(argv)
+    if not args.lcov.is_file():
+        parser.error(f"LCOV input does not exist: {args.lcov}")
+    args.json_out.parent.mkdir(parents=True, exist_ok=True)
+    args.markdown_out.parent.mkdir(parents=True, exist_ok=True)
+    report = build_report(args.lcov, args.source_root, args.source_sha, args.tool_version, args.baseline)
+    args.json_out.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    args.markdown_out.write_text(render_markdown(report), encoding="utf-8")
+    print(render_markdown(report))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
