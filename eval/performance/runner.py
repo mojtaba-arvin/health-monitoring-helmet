@@ -12,7 +12,6 @@ import os
 import platform
 import re
 import shutil
-import statistics
 import subprocess
 import sys
 import tempfile
@@ -99,7 +98,6 @@ def percentile(values: list[float], quantile: float) -> float:
 
 
 def make_event(seed: int, device_number: int, sequence: int) -> dict[str, Any]:
-    trace_id = f"{device_number:016x}{sequence:016x}"
     return {
         "event_id": f"bench-955-{seed}-{device_number}-{sequence}",
         "device_id": f"bench-device-{device_number:04d}",
@@ -406,6 +404,10 @@ def build_report(
             "python_version": platform.python_version(),
         },
         "tool_versions": tool_versions,
+        "run_identity": {
+            "github_actions_run_id": os.environ.get("GITHUB_RUN_ID"),
+            "github_actions_run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+        },
         "render": run_dashboard_profile(int(workload["device_count"])),
     }
     if report.get("workload_sha256") != workload_sha or report.get("source_sha") != source_commit:
@@ -417,7 +419,6 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", choices=("ci", "load", "soak"), default="ci")
     parser.add_argument("--base-url", default=os.environ.get("BASE_URL"))
-    parser.add_argument("--device-token", default=os.environ.get("DEVICE_TOKEN"))
     parser.add_argument("--vus", type=int)
     parser.add_argument("--duration")
     parser.add_argument("--output")
@@ -427,18 +428,19 @@ def main() -> None:
     workload, lock, workload_sha, lock_sha = load_inputs()
     source_commit = source_sha()
     if args.profile == "ci":
-        if not args.base_url or not args.device_token:
-            parser.error("ci profile requires BASE_URL and DEVICE_TOKEN")
+        device_token = os.environ.get("DEVICE_TOKEN")
+    if not args.base_url or not device_token:
+            parser.error("ci profile requires BASE_URL and DEVICE_TOKEN in the environment")
         profile_result = run_ci_profile(
             args.base_url,
-            args.device_token,
+            device_token,
             workload,
             source_commit,
             workload_sha,
         )
     else:
-        if not args.base_url or not args.device_token:
-            parser.error("load and soak profiles require BASE_URL and DEVICE_TOKEN")
+        if not args.base_url or not device_token:
+            parser.error("load and soak profiles require BASE_URL and DEVICE_TOKEN in the environment")
         profile_result = run_k6_profile(
             args.profile,
             workload,
@@ -447,7 +449,7 @@ def main() -> None:
             lock_sha,
             source_commit,
             base_url=args.base_url,
-            device_token=args.device_token,
+            device_token=device_token,
             vus=args.vus,
             duration=args.duration,
         )
