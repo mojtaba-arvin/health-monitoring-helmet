@@ -1,0 +1,12 @@
+[Unit]
+Description=Check Helmet DR freshness every five minutes
+
+[Timer]
+OnCalendar=*-*-* *:0/5:00
+Persistent=true
+AccuracySec=1s
+RandomizedDelaySec=10s
+Unit=helmet-dr-health.service
+
+[Install]
+WantedBy=timers.target
