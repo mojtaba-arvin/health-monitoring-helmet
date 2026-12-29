@@ -107,7 +107,7 @@
       },
       "source": {
         "path": "firmware/platforms/nrf52840_dongle/profile.json",
-        "sha": "7755e2d30bafed73052f7eef6bd659500360f2d3"
+        "sha": "eb84606ddd2fb5cfda83978527cf5279aff21afa"
       },
       "maturity": {
         "candidate": true,
@@ -122,7 +122,7 @@
       "evidence": {
         "candidate": {
           "source_path": "firmware/platforms/nrf52840_dongle/profile.json",
-          "source_sha": "7755e2d30bafed73052f7eef6bd659500360f2d3"
+          "source_sha": "eb84606ddd2fb5cfda83978527cf5279aff21afa"
         },
         "target_build_verified": {
           "workflow_url": "https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/runs/52172424044",
@@ -297,7 +297,7 @@
       },
       "source": {
         "path": "firmware/platforms/second_vendor/profile.json",
-        "sha": "cc11814b88245b262464e312c6e8ddb151e2f736"
+        "sha": "6131d8f8904a8fc4acbc3d2b711cd1b33e31674f"
       },
       "maturity": {
         "candidate": true,
@@ -312,7 +312,7 @@
       "evidence": {
         "candidate": {
           "source_path": "firmware/platforms/second_vendor/profile.json",
-          "source_sha": "cc11814b88245b262464e312c6e8ddb151e2f736"
+          "source_sha": "6131d8f8904a8fc4acbc3d2b711cd1b33e31674f"
         },
         "target_build_verified": {
           "workflow_url": "https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/runs/52172424044",
