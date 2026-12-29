@@ -140,6 +140,48 @@ def post_event(base_url: str, device_token: str, payload: dict[str, Any]) -> dic
         }
 
 
+def _send_benchmark_event(
+    base_url: str,
+    device_token: str,
+    seed: int,
+    item: tuple[int, int],
+    post: Callable[[str, str, dict[str, Any]], dict[str, Any]],
+) -> tuple[float, float | None, float | None]:
+    device_number, sequence = item
+    payload = make_event(seed, device_number, sequence)
+    event_started = time.perf_counter()
+    response = post(base_url, device_token, payload)
+    elapsed_ms = (time.perf_counter() - event_started) * 1000
+    if response["status"] not in (200, 201):
+        raise RuntimeError(f"synthetic event rejected with HTTP {response['status']}")
+    try:
+        acknowledgement = json.loads(response["body"])["ack"]
+    except (ValueError, KeyError, TypeError) as error:
+        raise RuntimeError("ingest response did not contain a valid acknowledgement") from error
+    if acknowledgement != "durable-commit":
+        raise RuntimeError("ingest response did not confirm a durable commit")
+    headers = {str(key).casefold(): value for key, value in response["headers"].items()}
+    depth = headers.get("x-queue-depth")
+    wait_ms = headers.get("x-queue-wait-ms")
+    return (
+        elapsed_ms,
+        float(depth) if depth is not None else None,
+        float(wait_ms) if wait_ms is not None else None,
+    )
+
+
+def _process_memory() -> dict[str, Any]:
+    try:
+        import resource
+
+        value = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+        unit = "KiB" if sys.platform.startswith("linux") else "bytes"
+    except (ImportError, AttributeError, OSError):
+        value = None
+        unit = None
+    return {"process_max_rss": value, "unit": unit}
+
+
 def run_ci_profile(
     base_url: str,
     device_token: str,
@@ -162,32 +204,14 @@ def run_ci_profile(
     queue_depths: list[float] = []
     queue_waits: list[float] = []
     started = time.perf_counter()
-
-    def send(item: tuple[int, int]) -> tuple[float, float | None, float | None]:
-        device_number, sequence = item
-        payload = make_event(seed, device_number, sequence)
-        event_started = time.perf_counter()
-        response = post(base_url, device_token, payload)
-        elapsed_ms = (time.perf_counter() - event_started) * 1000
-        if response["status"] not in (200, 201):
-            raise RuntimeError(f"synthetic event rejected with HTTP {response['status']}")
-        try:
-            acknowledgement = json.loads(response["body"])["ack"]
-        except (ValueError, KeyError, TypeError) as error:
-            raise RuntimeError("ingest response did not contain a valid acknowledgement") from error
-        if acknowledgement != "durable-commit":
-            raise RuntimeError("ingest response did not confirm a durable commit")
-        headers = {str(key).casefold(): value for key, value in response["headers"].items()}
-        depth = headers.get("x-queue-depth")
-        wait_ms = headers.get("x-queue-wait-ms")
-        return (
-            elapsed_ms,
-            float(depth) if depth is not None else None,
-            float(wait_ms) if wait_ms is not None else None,
-        )
-
     with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as executor:
-        for latency, depth, wait_ms in executor.map(send, jobs):
+        results = executor.map(
+            lambda item: _send_benchmark_event(
+                base_url, device_token, seed, item, post
+            ),
+            jobs,
+        )
+        for latency, depth, wait_ms in results:
             latencies.append(latency)
             if depth is not None:
                 queue_depths.append(depth)
@@ -196,15 +220,6 @@ def run_ci_profile(
 
     elapsed_seconds = time.perf_counter() - started
     event_count = device_count * events_per_device
-    try:
-        import resource
-
-        rss_value = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
-        rss_unit = "KiB" if sys.platform.startswith("linux") else "bytes"
-    except (ImportError, AttributeError, OSError):
-        rss_value = None
-        rss_unit = None
-
     return {
         "schema_version": 1,
         "profile": "ci",
@@ -224,7 +239,7 @@ def run_ci_profile(
             "p95": percentile(latencies, 0.95),
             "p99": percentile(latencies, 0.99),
         },
-        "memory": {"process_max_rss": rss_value, "unit": rss_unit},
+        "memory": _process_memory(),
         "queue": {
             "status": (
                 "measured"
@@ -272,6 +287,79 @@ def k6_version(binary: str, expected: str) -> str:
     return version
 
 
+def _execute_k6_profile(
+    binary: str,
+    profile: str,
+    base_url: str,
+    device_token: str,
+    workload: dict[str, Any],
+    selected_vus: int,
+    selected_duration: str,
+) -> dict[str, Any]:
+    with tempfile.TemporaryDirectory(prefix="helmet-benchmark-") as temporary:
+        summary_path = str(Path(temporary) / "k6-summary.json")
+        environment = os.environ.copy()
+        environment.update(
+            {
+                "BASE_URL": base_url,
+                "DEVICE_TOKEN": device_token,
+                "SEED": str(workload["seed"]),
+                "PROFILE": profile,
+                "DEVICE_COUNT": str(workload["device_count"]),
+                "VUS": str(selected_vus),
+                "DURATION": selected_duration,
+                "THINK_TIME_SECONDS": str(workload["think_time_seconds"]),
+                "SUMMARY_PATH": summary_path,
+            }
+        )
+        result = subprocess.run(
+            [binary, "run", str(K6_SCRIPT_PATH)],
+            cwd=ROOT,
+            env=environment,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=900 if profile == "soak" else 180,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(f"k6 {profile} profile failed with exit code {result.returncode}")
+        return json.loads(Path(summary_path).read_text(encoding="utf-8"))
+
+
+def _summarize_k6_metrics(summary: dict[str, Any]) -> dict[str, Any]:
+    metrics = summary.get("metrics", {})
+    duration_values = metrics.get("http_req_duration", {}).get("values", {})
+    queue_wait_values = metrics.get("queue_wait_ms", {}).get("values", {})
+    queue_depth_values = metrics.get("queue_depth", {}).get("values", {})
+    return {
+        "latency_ms": {
+            "p50": duration_values.get("med"),
+            "p95": duration_values.get("p(95)"),
+            "p99": duration_values.get("p(99)"),
+        },
+        "queue": {
+            "status": (
+                "measured"
+                if queue_depth_values or queue_wait_values
+                else "not_exposed_by_ingest_response"
+            ),
+            "max_depth": queue_depth_values.get("max"),
+            "p95_wait_ms": queue_wait_values.get("p(95)"),
+        },
+        "metrics": {
+            name: value.get("values", {})
+            for name, value in metrics.items()
+            if name in {
+                "http_reqs",
+                "http_req_failed",
+                "http_req_duration",
+                "queue_depth",
+                "queue_wait_ms",
+            }
+        },
+    }
+
+
 def run_k6_profile(
     profile: str,
     workload: dict[str, Any],
@@ -301,39 +389,15 @@ def run_k6_profile(
     if not selected_duration:
         raise ValueError("a duration is required for k6 load and soak profiles")
 
-    with tempfile.TemporaryDirectory(prefix="helmet-benchmark-") as temporary:
-        summary_path = str(Path(temporary) / "k6-summary.json")
-        environment = os.environ.copy()
-        environment.update(
-            {
-                "BASE_URL": base_url,
-                "DEVICE_TOKEN": device_token,
-                "SEED": str(workload["seed"]),
-                "PROFILE": profile,
-                "DEVICE_COUNT": str(workload["device_count"]),
-                "VUS": str(selected_vus),
-                "DURATION": selected_duration,
-                "THINK_TIME_SECONDS": str(workload["think_time_seconds"]),
-                "SUMMARY_PATH": summary_path,
-            }
-        )
-        result = subprocess.run(
-            [binary, "run", str(K6_SCRIPT_PATH)],
-            cwd=ROOT,
-            env=environment,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=900 if profile == "soak" else 180,
-        )
-        if result.returncode != 0:
-            raise RuntimeError(f"k6 {profile} profile failed with exit code {result.returncode}")
-        summary = json.loads(Path(summary_path).read_text(encoding="utf-8"))
-
-    metrics = summary.get("metrics", {})
-    duration_values = metrics.get("http_req_duration", {}).get("values", {})
-    queue_wait_values = metrics.get("queue_wait_ms", {}).get("values", {})
-    queue_depth_values = metrics.get("queue_depth", {}).get("values", {})
+    summary = _execute_k6_profile(
+        binary,
+        profile,
+        base_url,
+        device_token,
+        workload,
+        selected_vus,
+        selected_duration,
+    )
     return {
         "schema_version": 1,
         "profile": profile,
@@ -346,31 +410,7 @@ def run_k6_profile(
         "duration": selected_duration,
         "k6_version": pinned_version,
         "k6_version_output": actual_version,
-        "latency_ms": {
-            "p50": duration_values.get("med"),
-            "p95": duration_values.get("p(95)"),
-            "p99": duration_values.get("p(99)"),
-        },
-        "queue": {
-            "status": (
-                "measured"
-                if queue_depth_values or queue_wait_values
-                else "not_exposed_by_ingest_response"
-            ),
-            "max_depth": queue_depth_values.get("max"),
-            "p95_wait_ms": queue_wait_values.get("p(95)"),
-        },
-        "metrics": {
-            name: value.get("values", {})
-            for name, value in metrics.items()
-            if name in {
-                "http_reqs",
-                "http_req_failed",
-                "http_req_duration",
-                "queue_depth",
-                "queue_wait_ms",
-            }
-        },
+        **_summarize_k6_metrics(summary),
         "claims": {
             "capacity_claim": False,
             "production_slo_claim": False,
