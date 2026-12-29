@@ -837,7 +837,9 @@ class DeviceLifecycleService:
                 or identity.get("state") != "revoked"
                 or not current_states
                 or any(state != "revoked" for state in current_states)
-                or any(item["state"] == "revocation_pending" for item in key_states)
+                or any(
+                    item["state"] not in {"revoked", "destroyed"} for item in key_states
+                )
             ):
                 raise DeviceLifecycleStateError(
                     "pending key revocation or wipe must be resolved before reactivation"
