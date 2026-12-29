@@ -205,7 +205,9 @@ impl SecureBootDescriptor {
     pub fn is_enabled(&self) -> bool {
         self.status == SecureBootStatus::Supported
             && self.evidence_level >= SecureBootEvidenceLevel::TargetRuntime
-            && self.bootloader.is_some_and(|value| !value.trim().is_empty())
+            && self
+                .bootloader
+                .is_some_and(|value| !value.trim().is_empty())
             && self.trust_anchor_ref.is_some_and(is_external_trust_anchor)
             && self.rollback_protection
     }
