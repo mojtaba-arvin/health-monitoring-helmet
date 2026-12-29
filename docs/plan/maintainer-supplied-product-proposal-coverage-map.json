@@ -1221,8 +1221,8 @@
       "issue": 977,
       "task_id": "M4-S11-DR",
       "title": "Complete Stage 11 disaster recovery for all self-hosted persisted stores and brokers: define measurable RPO/RTO candidates, automated backup, restore validation, failover/recovery procedure, and data-integrity checks",
-      "issue_state": "open",
-      "plan_status": "planned",
+      "issue_state": "closed",
+      "plan_status": "verified",
       "readiness": "READY",
       "dependencies": [
         "M4-CENTRAL-SERVICE",
@@ -1233,7 +1233,7 @@
         "M4-S11-RESILIENCE"
       ],
       "work_class": "CORE_IMPLEMENTATION",
-      "completed_by_pr": null
+      "completed_by_pr": 1509
     },
     {
       "issue": 949,
