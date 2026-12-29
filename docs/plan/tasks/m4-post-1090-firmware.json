@@ -106,7 +106,7 @@
       "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Task complete. PR #1548 merged at main SHA e8e7aa3b46403698b3fdc2e55bc9f501ee4bf95d. Gateway GH-001 request #19437 / workflow run #52631739251 completed successfully on that exact source SHA: all seven target builds and all seven signing jobs passed, including protected-main signature verification, Cosign signing, attestations, content-addressed artifact upload/read-back, checksums, and provenance verification. Main Guard #52630302658 passed. Physical-board/HIL acceptance remains separate and UNVERIFIED.",
+      "next_action": "Task complete. PR #1548 merged at main SHA e8e7aa3b46403698b3fdc2e55bc9f501ee4bf95d. Gateway GH-001 request #19437 / workflow run #52631739251 completed successfully on that exact source SHA: all seven target builds and all seven signing jobs passed, including protected-main signature verification, Cosign signing, attestations, content-addressed artifact upload/read-back, checksums, and provenance verification. Main Guard #52631415724 passed. Physical-board/HIL acceptance remains separate and UNVERIFIED.",
       "external_prerequisites": [],
       "parent_issue": 899,
       "completed_by_pr": 1548
