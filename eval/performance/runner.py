@@ -427,10 +427,10 @@ def main() -> None:
 
     workload, lock, workload_sha, lock_sha = load_inputs()
     source_commit = source_sha()
-    if args.profile == "ci":
-        device_token = os.environ.get("DEVICE_TOKEN")
+    device_token = os.environ.get("DEVICE_TOKEN")
     if not args.base_url or not device_token:
-            parser.error("ci profile requires BASE_URL and DEVICE_TOKEN in the environment")
+        parser.error("all profiles require BASE_URL and DEVICE_TOKEN in the environment")
+    if args.profile == "ci":
         profile_result = run_ci_profile(
             args.base_url,
             device_token,
@@ -439,8 +439,6 @@ def main() -> None:
             workload_sha,
         )
     else:
-        if not args.base_url or not device_token:
-            parser.error("load and soak profiles require BASE_URL and DEVICE_TOKEN in the environment")
         profile_result = run_k6_profile(
             args.profile,
             workload,
