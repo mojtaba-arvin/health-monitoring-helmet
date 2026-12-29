@@ -17,6 +17,7 @@ import sys
 import tempfile
 import time
 import urllib.error
+import uuid
 import urllib.request
 from pathlib import Path
 from typing import Any, Callable
@@ -97,9 +98,11 @@ def percentile(values: list[float], quantile: float) -> float:
     return round(ordered[index], 6)
 
 
-def make_event(seed: int, device_number: int, sequence: int) -> dict[str, Any]:
+def make_event(
+    seed: int, run_id: str, device_number: int, sequence: int
+) -> dict[str, Any]:
     return {
-        "event_id": f"bench-955-{seed}-{device_number}-{sequence}",
+        "event_id": f"bench-955-{seed}-{run_id}-{device_number}-{sequence}",
         "device_id": f"bench-device-{device_number:04d}",
         "sequence": sequence,
         "device_timestamp_ms": sequence * 1000,
@@ -112,16 +115,16 @@ def make_event(seed: int, device_number: int, sequence: int) -> dict[str, Any]:
 
 def post_event(base_url: str, device_token: str, payload: dict[str, Any]) -> dict[str, Any]:
     body = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    device_number = int(str(payload["device_id"]).rsplit("-", 1)[1])
-    sequence = int(payload["sequence"])
-    trace_id = f"{device_number:016x}{sequence:016x}"
+    event_id = str(payload["event_id"])
+    trace_id = hashlib.sha256(event_id.encode("utf-8")).hexdigest()[:32]
+    span_id = hashlib.sha256((event_id + ":span").encode("utf-8")).hexdigest()[:16]
     request = urllib.request.Request(
         base_url.rstrip("/") + "/v1/events",
         data=body,
         headers={
             "Authorization": "Bearer " + device_token,
             "Content-Type": "application/json",
-            "traceparent": f"00-{trace_id}-{sequence:016x}-01",
+            "traceparent": f"00-{trace_id}-{span_id}-01",
         },
         method="POST",
     )
@@ -144,11 +147,12 @@ def _send_benchmark_event(
     base_url: str,
     device_token: str,
     seed: int,
+    run_id: str,
     item: tuple[int, int],
     post: Callable[[str, str, dict[str, Any]], dict[str, Any]],
 ) -> tuple[float, float | None, float | None]:
     device_number, sequence = item
-    payload = make_event(seed, device_number, sequence)
+    payload = make_event(seed, run_id, device_number, sequence)
     event_started = time.perf_counter()
     response = post(base_url, device_token, payload)
     elapsed_ms = (time.perf_counter() - event_started) * 1000
@@ -195,6 +199,7 @@ def run_ci_profile(
     events_per_device = int(workload["ci_events_per_device"])
     concurrency = int(workload["ci_concurrency"])
     seed = int(workload["seed"])
+    run_id = uuid.uuid4().hex
     jobs = (
         (device_number, sequence)
         for device_number in range(1, device_count + 1)
@@ -207,7 +212,7 @@ def run_ci_profile(
     with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as executor:
         results = executor.map(
             lambda item: _send_benchmark_event(
-                base_url, device_token, seed, item, post
+                base_url, device_token, seed, run_id, item, post
             ),
             jobs,
         )
@@ -228,6 +233,7 @@ def run_ci_profile(
         "lock_sha256": hashlib.sha256(K6_LOCK_PATH.read_bytes()).hexdigest(),
         "source_sha": source_commit,
         "seed": seed,
+        "run_id": run_id,
         "device_count": device_count,
         "events_per_device": events_per_device,
         "event_count": event_count,
@@ -294,6 +300,7 @@ def _execute_k6_profile(
     device_token: str,
     workload: dict[str, Any],
     selected_vus: int,
+    run_id: str,
     selected_duration: str,
 ) -> dict[str, Any]:
     with tempfile.TemporaryDirectory(prefix="helmet-benchmark-") as temporary:
@@ -304,6 +311,7 @@ def _execute_k6_profile(
                 "BASE_URL": base_url,
                 "DEVICE_TOKEN": device_token,
                 "SEED": str(workload["seed"]),
+                "RUN_ID": run_id,
                 "PROFILE": profile,
                 "DEVICE_COUNT": str(workload["device_count"]),
                 "VUS": str(selected_vus),
@@ -389,6 +397,7 @@ def run_k6_profile(
     if not selected_duration:
         raise ValueError("a duration is required for k6 load and soak profiles")
 
+    run_id = uuid.uuid4().hex
     summary = _execute_k6_profile(
         binary,
         profile,
@@ -396,6 +405,7 @@ def run_k6_profile(
         device_token,
         workload,
         selected_vus,
+        run_id,
         selected_duration,
     )
     return {
@@ -405,6 +415,7 @@ def run_k6_profile(
         "workload_sha256": workload_sha,
         "lock_sha256": lock_sha,
         "source_sha": source_commit,
+        "run_id": run_id,
         "device_count": int(workload["device_count"]),
         "vus": selected_vus,
         "duration": selected_duration,
@@ -466,6 +477,7 @@ def build_report(
         },
         "tool_versions": tool_versions,
         "run_identity": {
+            "run_uuid": profile_result.get("run_id"),
             "github_actions_run_id": os.environ.get("GITHUB_RUN_ID"),
             "github_actions_run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
         },
