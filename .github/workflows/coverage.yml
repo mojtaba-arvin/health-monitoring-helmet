@@ -75,6 +75,29 @@ jobs:
           echo "CARGO_LLVM_COV_VERSION=$tool_version" >> "$GITHUB_ENV"
           echo "Coverage toolchain: $tool_version" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Read pinned Go toolchain version for SOPS and age tests
+        id: secrets-go-version
+        run: |
+          source deploy/secrets/tool-versions.env
+          echo "version=$GO_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Install Go for pinned SOPS and age test tools
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ steps.secrets-go-version.outputs.version }}
+          cache: false
+
+      - name: Install pinned age CLI for disaster-recovery encryption tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          source deploy/secrets/tool-versions.env
+          go install filippo.io/age/cmd/age@"${AGE_VERSION}"
+          go install filippo.io/age/cmd/age-keygen@"${AGE_VERSION}"
+          printf '%s\\n' "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          test -x "$(go env GOPATH)/bin/age"
+          test -x "$(go env GOPATH)/bin/age-keygen"
+
       - name: Collect Rust workspace line and branch coverage
         run: |
           set -euo pipefail
