@@ -806,7 +806,8 @@
         "sim/environment/README.md",
         "drivers/catalog/README.md",
         "docs/adr/governance/review-register.json",
-        "docs/plan/tasks/m4-post-1090-platform-quality.json"
+        "docs/plan/tasks/m4-post-1090-platform-quality.json",
+        "profiles/catalog.yaml"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -820,7 +821,11 @@
         "M4-PLAN-M4-PLATFORM-REGISTRATION",
         "M4-S3-DUAL-LAYER-FALL",
         "M4-PLAN-RECONCILE-DEC23",
-        "M4-PLAN-DEPENDENCY"
+        "M4-PLAN-DEPENDENCY",
+        "M4-S6-PROFILE-CATALOG",
+        "M4-S5-LOCATION-CONST-CLEANUP",
+        "M4-S13-KICAD-CI",
+        "M4-PLAN-RESP-READY"
       ],
       "acceptance": [
         "test_bme680_chip_identity_and_interface_tuple_are_exact",
