@@ -57,6 +57,11 @@ class BenchmarkMockHandler(BaseHTTPRequestHandler):
         return
 
 
+class BenchmarkHTTPServer(ThreadingHTTPServer):
+    request_queue_size = 128
+    daemon_threads = True
+
+
 class PerformanceBenchmarkTests(unittest.TestCase):
     def setUp(self):
         self.workload, self.lock, self.workload_sha, self.lock_sha = runner.load_inputs()
@@ -92,7 +97,7 @@ class PerformanceBenchmarkTests(unittest.TestCase):
         BenchmarkMockHandler.event_ids = set()
         BenchmarkMockHandler.sample_payload = None
         BenchmarkMockHandler.invalid_requests = 0
-        server = ThreadingHTTPServer(("127.0.0.1", 0), BenchmarkMockHandler)
+        server = BenchmarkHTTPServer(("127.0.0.1", 0), BenchmarkMockHandler)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
