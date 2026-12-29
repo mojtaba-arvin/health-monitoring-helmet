@@ -5,19 +5,14 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import math
 import re
 import time
 from contextlib import closing
 from dataclasses import dataclass
 from typing import Any, Mapping, Protocol
 
-from gateway.device_registry import (
-    DeviceRegistry,
-    DeviceRegistryConflictError,
-    DeviceRegistryError,
-    DeviceRegistryNotFoundError,
-    DeviceRegistryStateError,
-)
+from gateway.device_registry import DeviceRegistry, DeviceRegistryError
 from gateway.profile_registry import ProfileRegistry, ProfileRegistryError
 from gateway.provisioning import DeviceBinding, ProvisioningError, ProvisioningService
 
@@ -240,11 +235,7 @@ class DeviceLifecycleRepository:
             for item in metadata.values()
         ):
             raise DeviceLifecycleValidationError("lifecycle audit metadata must be scalar")
-        if any(
-            not isinstance(item, (int, float)) or not isinstance(item, bool)
-            for item in metadata.values()
-            if isinstance(item, float)
-        ):
+        if any(isinstance(item, float) and not math.isfinite(item) for item in metadata.values()):
             raise DeviceLifecycleValidationError("lifecycle audit numbers must be finite")
         return json.dumps(metadata, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
@@ -604,6 +595,8 @@ class DeviceLifecycleService:
     ) -> LifecycleEnrollmentChallenge:
         if method not in ENROLLMENT_METHODS:
             raise DeviceLifecycleValidationError("enrollment method is not supported")
+        if not isinstance(binding, DeviceBinding):
+            raise DeviceLifecycleValidationError("device binding is required")
         if binding.tenant_id != principal.tenant_id:
             raise PermissionError("access denied")
         inventory = self._inventory(binding.tenant_id, binding.device_instance_id)
@@ -636,6 +629,8 @@ class DeviceLifecycleService:
         nonce: str,
         proof: str,
     ) -> dict[str, Any]:
+        if not all(isinstance(value, str) and value for value in (challenge_id, nonce, proof)):
+            raise DeviceLifecycleValidationError("challenge, nonce, and proof are required")
         pending = self.repository.get_challenge(challenge_id)
         if pending is None or pending["tenant_id"] != principal.tenant_id:
             raise DeviceLifecycleNotFoundError("lifecycle enrollment challenge not found")
@@ -758,7 +753,7 @@ class DeviceLifecycleService:
             return {"retired": True, "state": "RETIRED", "record": record, "pending_key_epochs": []}
         try:
             self.provisioning.factory_reset(principal, record["device_id"])
-        except Exception:
+        except ProvisioningError:
             return self._retirement_pending(principal, record)
         key_states = self.provisioning.repository.list_key_states(
             principal.tenant_id, record["device_id"]
@@ -838,6 +833,10 @@ class DeviceLifecycleService:
         if (
             not isinstance(device_instance_ids, list)
             or not 1 <= len(device_instance_ids) <= 100
+            or any(
+                not isinstance(item, str) or _DEVICE_INSTANCE.fullmatch(item) is None
+                for item in device_instance_ids
+            )
             or len(device_instance_ids) != len(set(device_instance_ids))
         ):
             raise DeviceLifecycleValidationError("bulk update requires 1 to 100 unique device instances")
@@ -892,7 +891,7 @@ class DeviceLifecycleService:
                 expected_revision=inventory["revision"],
                 actor_id=self._actor_id(principal),
             )
-        except (DeviceRegistryError, ProfileRegistryError):
+        except (DeviceLifecycleNotFoundError, DeviceRegistryError, ProfileRegistryError):
             return self._bulk_reject(principal, device_instance_id, "profile_incompatible_or_stale")
         self.repository.append_event(
             principal.tenant_id,
@@ -979,7 +978,7 @@ class DeviceLifecycleService:
         return {
             "ENROLLED": "PROVISIONED",
             "ACTIVE": "ACTIVE",
-            "STALE": "SUSPENDED",
+            "STALE": "ACTIVE",
             "QUARANTINED": "SUSPENDED",
             "DECOMMISSIONED": "RETIRED",
         }.get(state, "SUSPENDED")
