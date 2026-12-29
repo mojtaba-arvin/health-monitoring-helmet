@@ -107,7 +107,8 @@
         "M4-DATA-LIFECYCLE",
         "M4-WORKER-API-AUTH",
         "M4-FND-PRIVACY-CONSENT",
-        "M4-S10-WORKER-APP"
+        "M4-S10-WORKER-APP",
+        "M4-S11-OTEL"
       ],
       "acceptance": [
         "test_worker_privacy_summary_is_derived_from_authenticated_assignment_scope",
