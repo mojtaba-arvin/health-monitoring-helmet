@@ -3,6 +3,10 @@ import { check, sleep } from "k6";
 import { Trend } from "k6/metrics";
 
 const seed = Number(__ENV.SEED || "955");
+const runId = __ENV.RUN_ID;
+if (!/^[0-9a-f]{32}$/.test(runId || "")) {
+  throw new Error("RUN_ID must be a 32-character hexadecimal UUID");
+}
 const profile = __ENV.PROFILE || "load";
 const deviceCount = Number(__ENV.DEVICE_COUNT || "1000");
 const vus = Number(__ENV.VUS || String(deviceCount));
@@ -39,10 +43,13 @@ export default function () {
   const deviceNumber = ((__VU - 1) % deviceCount) + 1;
   const deviceId = "bench-device-" + String(deviceNumber).padStart(4, "0");
   const sequence = __ITER + 1;
-  const eventId = "bench-955-" + seed + "-" + deviceNumber + "-" + sequence;
-  const traceId = Number(__VU).toString(16).padStart(16, "0")
-    + Number(sequence).toString(16).padStart(16, "0");
-  const spanId = Number(sequence).toString(16).padStart(16, "0");
+  const eventId = "bench-955-" + seed + "-" + runId + "-"
+    + deviceNumber + "-" + sequence;
+  const traceId = runId.slice(0, 16)
+    + Number(__VU).toString(16).padStart(8, "0")
+    + Number(sequence).toString(16).padStart(8, "0");
+  const spanId = Number(__VU).toString(16).padStart(8, "0")
+    + Number(sequence).toString(16).padStart(8, "0");
 
   const payload = {
     event_id: eventId,
