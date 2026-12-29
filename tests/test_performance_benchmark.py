@@ -129,7 +129,7 @@ class PerformanceBenchmarkTests(unittest.TestCase):
         self.assertFalse(report["claims"]["capacity_claim"])
         self.assertFalse(report["claims"]["production_slo_claim"])
 
-    def test_latency_and_resource_percentiles_are_exported_without_claiming_unmeasured_targets(self):
+    def test_latency_and_resource_percentiles_are_exported_without_claiming_targets(self):
         def fake_post(_base_url, _device_token, _payload):
             return {
                 "status": 201,
