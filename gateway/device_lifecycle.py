@@ -850,22 +850,33 @@ class DeviceLifecycleService:
             identity = self.provisioning.get_identity(principal, record["device_id"])
         if identity is None or identity.get("state") != "active":
             raise DeviceLifecycleStateError("active identity and key rotation are required")
-        self.device_registry.mark_seen(
-            principal.tenant_id,
-            device_instance_id,
-            expected_revision=inventory["revision"],
-            actor_id=self._actor_id(principal),
-        )
-        return self.repository.transition(
-            principal.tenant_id,
-            device_instance_id,
-            expected_revision=expected_revision,
-            to_state="ACTIVE",
-            action="activate",
-            actor_id=self._actor_id(principal),
-            outcome="success",
-            metadata={"key_epoch": identity["current_key_epoch"]},
-        )
+        try:
+            self.device_registry.mark_seen(
+                principal.tenant_id,
+                device_instance_id,
+                expected_revision=inventory["revision"],
+                actor_id=self._actor_id(principal),
+            )
+            return self.repository.transition(
+                principal.tenant_id,
+                device_instance_id,
+                expected_revision=expected_revision,
+                to_state="ACTIVE",
+                action="activate",
+                actor_id=self._actor_id(principal),
+                outcome="success",
+                metadata={"key_epoch": identity["current_key_epoch"]},
+            )
+        except Exception as exc:
+            latest = self.repository.get(principal.tenant_id, device_instance_id)
+            if latest and latest["lifecycle_state"] in {"PROVISIONED", "SUSPENDED"}:
+                try:
+                    self.provisioning.revoke_device(principal, record["device_id"])
+                except Exception as revoke_error:
+                    raise DeviceLifecycleError(
+                        "activation failed and delivery credentials could not be re-revoked"
+                    ) from revoke_error
+            raise exc
 
     def suspend(
         self,
