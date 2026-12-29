@@ -7,7 +7,7 @@ requires-python = ">=3.11"
 dependencies = ["cryptography==51.0.1"]
 
 [project.optional-dependencies]
-trace = ["pyarrow==26.0.1"]
+trace = ["pyarrow==27.0.0"]
 observability = ["opentelemetry-api==1.46.2", "opentelemetry-sdk==1.46.2"]
 
 [tool.ruff]
