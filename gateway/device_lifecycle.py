@@ -940,7 +940,13 @@ class DeviceLifecycleService:
         if record["revision"] != expected_revision:
             raise DeviceLifecycleConflictError("lifecycle record changed since the caller's read")
         if record["lifecycle_state"] == "RETIRED":
-            return {"retired": True, "state": "RETIRED", "record": record, "pending_key_epochs": []}
+            return {
+                "retired": True,
+                "state": "RETIRED",
+                "wipe_complete": True,
+                "record": record,
+                "pending_key_epochs": [],
+            }
         try:
             self.provisioning.factory_reset(principal, record["device_id"])
         except ProvisioningError:
@@ -993,7 +999,13 @@ class DeviceLifecycleService:
                     outcome="success",
                     metadata={"wipe_complete": True},
                 )
-        return {"retired": True, "state": "RETIRED", "record": retired, "pending_key_epochs": []}
+        return {
+            "retired": True,
+            "state": "RETIRED",
+            "wipe_complete": True,
+            "record": retired,
+            "pending_key_epochs": [],
+        }
 
     def _retirement_pending(
         self, principal: Any, record: dict[str, Any]
