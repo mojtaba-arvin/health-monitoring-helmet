@@ -172,7 +172,21 @@ class WorkerPrivacyApiTests(unittest.TestCase):
         self.assertEqual("revoked", summary["payload"]["optional_diagnostics_consent_status"])
         self.assertFalse(summary["payload"]["optional_diagnostics_transmission_allowed"])
 
-    def test_worker_erasure_request_is_idempotent_and_requires_privacy_operator_review(self) -> None:
+    def test_worker_cannot_enable_optional_diagnostics_while_alert_only_mode_is_active(self) -> None:
+        created = self._request(
+            "POST",
+            "/api/v1/worker/privacy-consents",
+            token=self.worker_token,
+            payload={"purpose": "optional_diagnostics"},
+        )
+        self.assertEqual("201 Created", created["status"])
+        summary = self._request("GET", "/api/v1/worker/privacy-summary", token=self.worker_token)
+        self.assertTrue(summary["payload"]["alert_only_mode"])
+        self.assertFalse(summary["payload"]["human_data_enabled"])
+        self.assertFalse(summary["payload"]["optional_diagnostics_transmission_allowed"])
+        self.assertEqual("ALERT_ONLY_MODE", summary["payload"]["optional_diagnostics_block_reason"])
+
+    def test_worker_erasure_request_is_idempotent_and_requires_review(self) -> None:
         key = "worker-erasure-request-0001"
         created = self._request(
             "POST",
@@ -217,7 +231,7 @@ class WorkerPrivacyApiTests(unittest.TestCase):
             self.assertRegex(audit[0], r"^subj_[a-f0-9]{64}$")
             self.assertEqual(("request_data_erasure", request["request_id"], "pending_review"), audit[1:])
 
-    def test_worker_erasure_request_readback_is_scoped_to_the_requesting_worker(self) -> None:
+    def test_worker_erasure_request_readback_is_worker_and_device_scoped(self) -> None:
         created = self._request(
             "POST",
             "/api/v1/worker/data-rights/erasure-requests",
@@ -233,7 +247,7 @@ class WorkerPrivacyApiTests(unittest.TestCase):
         )
         self.assertEqual("403 Forbidden", readback["status"])
 
-    def test_worker_privacy_subject_reference_is_random_stable_and_identity_store_scoped(self) -> None:
+    def test_worker_privacy_subject_reference_is_random_and_stored_in_identity_store(self) -> None:
         principal = self.identity.authenticate(self.worker_token)
         first = self.identity.get_or_create_privacy_subject_ref(principal)
         second = self.identity.get_or_create_privacy_subject_ref(principal)
@@ -250,7 +264,25 @@ class WorkerPrivacyApiTests(unittest.TestCase):
         self.assertNotIn("delete_operational_metadata", principal.purposes)
         self.assertNotIn("delete_operational_metadata", ROLE_PURPOSES["worker"])
 
-    def test_worker_privacy_routes_are_versioned_and_have_documentation(self) -> None:
+    def test_worker_privacy_api_contract_is_in_openapi_and_golden_vectors(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        spec = json.loads((root / "schemas" / "api" / "central-openapi-3.1.json").read_text(encoding="utf-8"))
+        expected = {
+            "/api/v1/worker/privacy-summary": ("get", "readWorkerPrivacySummary"),
+            "/api/v1/worker/privacy-consents": ("get", "listWorkerPrivacyConsents"),
+            "/api/v1/worker/privacy-consents/{consent_id}/revocation": ("post", "revokeWorkerPrivacyConsent"),
+            "/api/v1/worker/data-rights/erasure-requests": ("post", "createWorkerErasureRequest"),
+            "/api/v1/worker/data-rights/erasure-requests/{request_id}": ("get", "readWorkerErasureRequest"),
+        }
+        for path, (method, operation_id) in expected.items():
+            self.assertEqual(operation_id, spec["paths"][path][method]["operationId"])
+        vectors = json.loads((root / "tests" / "contracts" / "v1" / "golden-vectors.json").read_text(encoding="utf-8"))
+        self.assertIn("worker_privacy_consent", vectors["vectors"])
+        self.assertIn("worker_erasure_request", vectors["vectors"])
+        vector_operations = {route["operation_id"] for route in vectors["client_routes"]["worker"]}
+        self.assertTrue({operation for _, operation in expected.values()} <= vector_operations)
+
+    def test_worker_privacy_api_routes_are_versioned_and_documented(self) -> None:
         expected = {
             "readWorkerPrivacySummary",
             "listWorkerPrivacyConsents",

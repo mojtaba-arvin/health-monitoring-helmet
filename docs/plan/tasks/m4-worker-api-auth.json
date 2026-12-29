@@ -99,8 +99,7 @@
         "tests/test_api_contract.py",
         "tests/test_consent_framework.py",
         "tests/test_adr_governance.py",
-        "tests/contracts/v1/golden-vectors.json",
-        "tests/contracts/api-v1-baseline.json"
+        "tests/contracts/v1/golden-vectors.json"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -125,7 +124,7 @@
       "research": false,
       "parallel_group": "PRODUCT-CENTRAL",
       "issue": 1543,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Expose worker-scoped privacy summary, versioned consent receipts using the existing append-only ConsentRegistry, and idempotent operational-data erasure-request intake/read-back. Keep actual deletion behind privacy_operator authorization; preserve alert-only mode and all M5 human-data gates.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -133,7 +132,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the worker privacy summary, consent receipt lifecycle, and privacy-operator-reviewed erasure request API with deterministic authorization and persistence tests.",
+      "next_action": "Run focused tests, exact-head T1, and all path-applicable CI; fix any failures, then merge and verify main.",
       "external_prerequisites": [],
       "parent_issue": 894
     }
