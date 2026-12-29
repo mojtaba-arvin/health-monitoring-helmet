@@ -332,6 +332,7 @@ class DeviceLifecycleTests(unittest.TestCase):
             self.admin, record["device_instance_id"], expected_revision=active["revision"]
         )
         self.assertTrue(retired["retired"])
+        self.assertTrue(retired["wipe_complete"])
         self.assertEqual(retired["record"]["lifecycle_state"], "RETIRED")
         self.assertEqual(self.provider.keys, {})
         key_states = self.provisioning.repository.list_key_states("tenant-a", record["device_id"])
