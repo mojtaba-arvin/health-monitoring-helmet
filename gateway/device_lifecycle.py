@@ -558,6 +558,11 @@ class DeviceLifecycleService:
         self.enrollment_verifier = enrollment_verifier
         self.clock = clock
 
+    def _authorize_identity_admin(self, principal: Any) -> None:
+        self.provisioning.authorization.authorize(
+            principal, role="identity_admin", purpose="manage_identities"
+        )
+
     @staticmethod
     def _actor_id(principal: Any) -> str:
         actor = getattr(principal, "user_id", None) or f"local-{principal.role}"
@@ -593,6 +598,7 @@ class DeviceLifecycleService:
         *,
         method: str,
     ) -> LifecycleEnrollmentChallenge:
+        self._authorize_identity_admin(principal)
         if method not in ENROLLMENT_METHODS:
             raise DeviceLifecycleValidationError("enrollment method is not supported")
         if not isinstance(binding, DeviceBinding):
@@ -629,10 +635,15 @@ class DeviceLifecycleService:
         nonce: str,
         proof: str,
     ) -> dict[str, Any]:
+        self._authorize_identity_admin(principal)
         if not all(isinstance(value, str) and value for value in (challenge_id, nonce, proof)):
             raise DeviceLifecycleValidationError("challenge, nonce, and proof are required")
         pending = self.repository.get_challenge(challenge_id)
-        if pending is None or pending["tenant_id"] != principal.tenant_id:
+        if (
+            pending is None
+            or pending["tenant_id"] != principal.tenant_id
+            or pending["actor_id"] != self._actor_id(principal)
+        ):
             raise DeviceLifecycleNotFoundError("lifecycle enrollment challenge not found")
         source = self.provisioning.repository.get_challenge(challenge_id)
         if source is None:
@@ -645,7 +656,12 @@ class DeviceLifecycleService:
             self.provisioning.repository.delete_challenge(challenge_id)
             self.repository.delete_challenge(challenge_id)
             raise PermissionError("enrollment channel proof is invalid")
-        identity = self.provisioning.complete_enrollment(principal, challenge_id, nonce)
+        try:
+            identity = self.provisioning.complete_enrollment(principal, challenge_id, nonce)
+        except Exception:
+            self.provisioning.repository.delete_challenge(challenge_id)
+            self.repository.delete_challenge(challenge_id)
+            raise
         try:
             record = self.repository.create_record(
                 tenant_id=binding.tenant_id,
@@ -671,6 +687,7 @@ class DeviceLifecycleService:
         *,
         expected_revision: int,
     ) -> dict[str, Any]:
+        self._authorize_identity_admin(principal)
         record = self.repository.get(principal.tenant_id, device_instance_id)
         if record is None:
             raise DeviceLifecycleNotFoundError("device lifecycle record not found")
@@ -714,6 +731,7 @@ class DeviceLifecycleService:
         *,
         expected_revision: int,
     ) -> dict[str, Any]:
+        self._authorize_identity_admin(principal)
         record = self.repository.get(principal.tenant_id, device_instance_id)
         if record is None:
             raise DeviceLifecycleNotFoundError("device lifecycle record not found")
@@ -744,6 +762,7 @@ class DeviceLifecycleService:
         *,
         expected_revision: int,
     ) -> dict[str, Any]:
+        self._authorize_identity_admin(principal)
         record = self.repository.get(principal.tenant_id, device_instance_id)
         if record is None:
             raise DeviceLifecycleNotFoundError("device lifecycle record not found")
@@ -814,6 +833,7 @@ class DeviceLifecycleService:
         return {
             "retired": False,
             "state": "SUSPENDED",
+            "wipe_complete": False,
             "record": record,
             "pending_key_epochs": pending,
         }
