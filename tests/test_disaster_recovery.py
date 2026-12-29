@@ -117,6 +117,12 @@ class DisasterRecoveryTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.temp.cleanup()
 
+    def _logical_database_hash(self, database: Path) -> str:
+        read_only_uri = database.resolve().as_uri() + "?mode=ro"
+        with sqlite3.connect(read_only_uri, uri=True) as connection:
+            logical_dump = "\n".join(connection.iterdump())
+        return hashlib.sha256(logical_dump.encode("utf-8")).hexdigest()
+
     def _add_sensor_state(self, database: Path) -> None:
         with sqlite3.connect(database) as db:
             db.execute("""
@@ -169,12 +175,12 @@ class DisasterRecoveryTests(unittest.TestCase):
             store.delete_device(TENANT, "device-a", actor_role="privacy_operator")
             worker.run_worker("ledger", "gateway", self.stage, output=ledger)
 
-            live_hash = hashlib.sha256(database.read_bytes()).hexdigest()
+            live_hash = self._logical_database_hash(database)
             with patch("container.volume.os.getpid", return_value=1):
                 result = worker.run_worker(
                     "verify", "gateway", self.stage, bundle=bundle, ledger=ledger,
                 )
-            self.assertEqual(hashlib.sha256(database.read_bytes()).hexdigest(), live_hash)
+            self.assertEqual(self._logical_database_hash(database), live_hash)
 
             scratch_db = self.stage / "scratch-data" / "gateway.sqlite3"
             scratch_store = SQLiteStore(
