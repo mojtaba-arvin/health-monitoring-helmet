@@ -3,20 +3,24 @@ import 'package:flutter/material.dart';
 import '../core/repository/worker_repository.dart';
 import '../core/security/worker_permissions.dart';
 import '../features/alerts/alerts_screen.dart';
-import '../features/sos/sos_screen.dart';
+import '../features/health_status/demo_health_status_repository.dart';
+import '../features/health_status/health_status_repository.dart';
 import '../features/pairing/pairing_screen.dart';
 import '../features/privacy/privacy_screen.dart';
+import '../features/sos/sos_screen.dart';
 import '../features/status/status_screen.dart';
 
 class WorkerApp extends StatelessWidget {
   const WorkerApp({
     required this.repository,
     this.policy = const WorkerRolePolicy(),
+    this.healthStatusRepository,
     super.key,
   });
 
   final WorkerRepository repository;
   final WorkerRolePolicy policy;
+  final HealthStatusRepository? healthStatusRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +34,12 @@ class WorkerApp extends StatelessWidget {
           brightness: Brightness.light,
         ),
       ),
-      home: WorkerHomeShell(repository: repository, policy: policy),
+      home: WorkerHomeShell(
+        repository: repository,
+        policy: policy,
+        healthStatusRepository:
+            healthStatusRepository ?? DemoHealthStatusRepository(),
+      ),
     );
   }
 }
@@ -39,11 +48,13 @@ class WorkerHomeShell extends StatefulWidget {
   const WorkerHomeShell({
     required this.repository,
     this.policy = const WorkerRolePolicy(),
+    this.healthStatusRepository,
     super.key,
   });
 
   final WorkerRepository repository;
   final WorkerRolePolicy policy;
+  final HealthStatusRepository? healthStatusRepository;
 
   @override
   State<WorkerHomeShell> createState() => _WorkerHomeShellState();
@@ -83,7 +94,11 @@ class _WorkerHomeShellState extends State<WorkerHomeShell> {
   @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
-      StatusScreen(repository: widget.repository),
+      StatusScreen(
+        repository: widget.repository,
+        healthStatusRepository:
+            widget.healthStatusRepository ?? DemoHealthStatusRepository(),
+      ),
       AlertsScreen(repository: widget.repository, policy: widget.policy),
       SosScreen(repository: widget.repository, policy: widget.policy),
       PairingScreen(repository: widget.repository),
