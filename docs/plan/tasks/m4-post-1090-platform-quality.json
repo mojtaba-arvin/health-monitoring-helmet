@@ -29,7 +29,7 @@
       "research": false,
       "parallel_group": "H",
       "issue": 979,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Add repeatable k6 or local equivalent workload and bounded soak tests for memory growth, queue saturation, service stability, and reconnection behavior.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -37,7 +37,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Add repeatable k6 or local equivalent workload and bounded soak tests for memory growth, queue saturation, service stability, and reconnection behavior",
+      "next_action": "PR #1582 is open. Complete exact-head T1/Docs/coverage checks, allow the authorized merge gate to merge, verify Main Guard, close Issue #979, and delete test/issue-979 through Gateway.",
       "external_prerequisites": [],
       "parent_issue": 906
     },
