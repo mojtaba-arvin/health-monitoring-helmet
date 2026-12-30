@@ -38,21 +38,24 @@ class _HealthStatusPanelState extends State<HealthStatusPanel> {
     _snapshot = widget.repository.loadSnapshot(now: widget.clock().toUtc());
   }
 
-  bool _isStale(DateTime? sampledAt, DateTime now) {
-    if (sampledAt == null || sampledAt.isAfter(now)) return true;
-    return now.difference(sampledAt) > const Duration(minutes: 2);
-  }
-
-  String _ageLabel(DateTime? sampledAt, DateTime now) {
-    if (sampledAt == null) return 'Unavailable · no timestamp';
+  String _ageLabel(
+    DateTime? sampledAt,
+    HealthFreshness freshness,
+    DateTime now,
+  ) {
+    if (freshness == HealthFreshness.invalid) return 'Invalid freshness';
+    if (sampledAt == null) return 'Unknown · no timestamp';
     if (sampledAt.isAfter(now)) return 'Invalid timestamp';
     final age = now.difference(sampledAt);
     final ageText = age.inSeconds < 60
         ? '${age.inSeconds}s ago'
         : '${age.inMinutes}m ago';
-    return age > const Duration(minutes: 2)
-        ? 'Stale · $ageText'
-        : 'Fresh · $ageText';
+    return switch (freshness) {
+      HealthFreshness.fresh => 'Fresh · $ageText',
+      HealthFreshness.stale => 'Stale · $ageText',
+      HealthFreshness.unknown => 'Unknown · no configured threshold · $ageText',
+      HealthFreshness.invalid => 'Invalid freshness',
+    };
   }
 
   String _metricValue(HealthMetric metric, DateTime now) {
@@ -64,7 +67,17 @@ class _HealthStatusPanelState extends State<HealthStatusPanel> {
         HealthValueValidity.valid => 'Unavailable',
       };
     }
-    if (_isStale(metric.sampledAt, now)) return 'Stale · value hidden';
+    if (metric.freshness == HealthFreshness.stale) {
+      return 'Stale · value hidden';
+    }
+    if (metric.freshness == HealthFreshness.unknown) {
+      return 'Freshness unknown · value hidden';
+    }
+    if (metric.freshness == HealthFreshness.invalid ||
+        metric.sampledAt == null ||
+        metric.sampledAt!.isAfter(now)) {
+      return 'Invalid freshness · value hidden';
+    }
     return '${metric.value!.toStringAsFixed(metric.decimalPlaces)} ${metric.unit}';
   }
 
@@ -76,7 +89,15 @@ class _HealthStatusPanelState extends State<HealthStatusPanel> {
     if (sample.validity != HealthValueValidity.valid) {
       return 'Invalid sample · value hidden';
     }
-    if (_isStale(sample.timestamp, now)) return 'Stale sample · value hidden';
+    if (sample.freshness == HealthFreshness.stale) {
+      return 'Stale sample · value hidden';
+    }
+    if (sample.freshness == HealthFreshness.unknown) {
+      return 'Freshness unknown · value hidden';
+    }
+    if (sample.freshness == HealthFreshness.invalid) {
+      return 'Invalid freshness · value hidden';
+    }
     return '${sample.valueBpm!.toStringAsFixed(0)} bpm';
   }
 
@@ -187,7 +208,7 @@ class _HealthStatusPanelState extends State<HealthStatusPanel> {
               child: ListTile(
                 title: const Text('Last data received'),
                 subtitle: Text(
-                  '${_timeLabel(data.lastDataAt)} · ${_ageLabel(data.lastDataAt, now)}\n'
+                  '${_timeLabel(data.lastDataAt)} ·  ${_ageLabel(data.lastDataAt, data.lastDataFreshness, now)}\n'
                   'Source: ${data.lastDataSource}',
                 ),
               ),
@@ -220,7 +241,7 @@ class _HealthStatusPanelState extends State<HealthStatusPanel> {
             Text('Quality: ${metric.quality}'),
             Text('Validity: ${metric.validity.name.toUpperCase()}'),
             Text('Source: ${metric.source}'),
-            Text('Freshness: ${_ageLabel(metric.sampledAt, now)}'),
+            Text('Freshness: ${_ageLabel(metric.sampledAt, metric.freshness, now)}'),
           ],
         ),
       ),
@@ -246,7 +267,7 @@ class _HealthStatusPanelState extends State<HealthStatusPanel> {
             ),
             const Text('NON-DIAGNOSTIC · numeric value suppressed'),
             Text('Source: ${metric.source}'),
-            Text('Freshness: ${_ageLabel(metric.sampledAt, now)}'),
+            Text('Freshness: ${_ageLabel(metric.sampledAt, metric.freshness, now)}'),
           ],
         ),
       ),
