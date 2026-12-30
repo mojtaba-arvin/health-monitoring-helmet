@@ -1,6 +1,8 @@
 import time
 import unittest
 
+from sim.environment import EnvironmentalSample, RawGasResistance, SampleMetadata
+
 from support.driver_conformance import (
     ConformanceLevel,
     DriverConfiguration,
@@ -221,6 +223,31 @@ class DriverConformanceTests(unittest.TestCase):
         )
         timeout = next(check for check in report.checks if check.name == "read_timeout")
         self.assertFalse(timeout.passed)
+
+
+class RawEnvironmentalGasConformanceTests(unittest.TestCase):
+    def test_gas_flags_are_channel_local_and_not_health_interpretations(self):
+        gas = RawGasResistance(adc=512, range=4, gas_valid=False, heater_stable=True)
+        sample = EnvironmentalSample(
+            metadata=SampleMetadata(timestamp_us=100, sequence=1, status="valid"),
+            raw_temperature=0x12345,
+            raw_pressure=0x23456,
+            raw_humidity=0x3456,
+            raw_gas_resistance=gas,
+            calibration_id=7,
+            configuration_id=42,
+        )
+        self.assertEqual(sample.metadata.status, "valid")
+        self.assertFalse(sample.raw_gas_resistance.is_valid_and_stable())
+        self.assertFalse(hasattr(sample, "gas_resistance_ohms"))
+        self.assertFalse(hasattr(sample, "iaq"))
+        self.assertFalse(hasattr(sample, "voc"))
+
+    def test_raw_gas_register_widths_fail_closed(self):
+        with self.assertRaises(ValueError):
+            RawGasResistance(adc=1024, range=0, gas_valid=True, heater_stable=True)
+        with self.assertRaises(ValueError):
+            RawGasResistance(adc=512, range=16, gas_valid=True, heater_stable=True)
 
 
 if __name__ == "__main__":

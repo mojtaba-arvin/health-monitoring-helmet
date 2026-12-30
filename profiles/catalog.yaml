@@ -30,7 +30,7 @@
       "id": "sensor-roadmap",
       "kind": "repository_document",
       "path": "docs/hardware/sensor-ecosystem-roadmap.md",
-      "git_blob_sha": "2bfa9b6ddcec765b587de411bde9823f7259f08b",
+      "git_blob_sha": "edf1aff26eccde9b5b8f7d18c9e5a77fa440b249",
       "purpose": "Additional concrete sensor candidates and reviewed manufacturer datasheet revisions."
     },
     {
@@ -44,7 +44,7 @@
       "id": "hardware-sim-plan",
       "kind": "repository_document",
       "path": "docs/plan/tasks/m4-post-1090-hardware-sim.json",
-      "git_blob_sha": "37eff43deca03fcd53c5cd9cfe7d463dfab3678e",
+      "git_blob_sha": "38ff3ee50fe55bb6603fd3ebbd928ca258d0fdf4",
       "purpose": "Planned GNSS, UWB, LoRa, LTE, MPU6050, BME680, and KiCad reference-design acceptance gates."
     },
     {
@@ -58,21 +58,21 @@
       "id": "supported-matrix",
       "kind": "repository_document",
       "path": "docs/hardware/supported-matrix.yaml",
-      "git_blob_sha": "a2648efeaf77cabf467f606ef41ee7cf48fccc2c",
+      "git_blob_sha": "5d36690c44fe660430dd48029186b46015509ff1",
       "purpose": "Current built-in driver metadata and reference-profile evidence boundaries."
     },
     {
       "id": "driver-catalog-readme",
       "kind": "repository_document",
       "path": "drivers/catalog/README.md",
-      "git_blob_sha": "3e3e270bd9e457df8f8a7224da5fcaa7cd7785fc",
+      "git_blob_sha": "0dd0ec914978591b0059820d01e870b117816d08",
       "purpose": "Exact built-in resolver driver IDs, versions, buses and limitations."
     },
     {
       "id": "native-driver-catalog",
       "kind": "repository_source",
       "path": "crates/helmet-hal/src/driver_catalog.rs",
-      "git_blob_sha": "c82d3e982486a803f646043e6662a2c95dc71924",
+      "git_blob_sha": "edc42b00957a7496f3efe7ef7a4929b0e95c3d19",
       "purpose": "Executable built-in resolver catalog and exact driver pins."
     },
     {
@@ -100,7 +100,7 @@
       "id": "mock-adapters",
       "kind": "repository_source",
       "path": "crates/helmet-mock-adapters/src/lib.rs",
-      "git_blob_sha": "af454a6a8b7d2daa67913f59e17fec3727d4b34c",
+      "git_blob_sha": "b8cd92003f7fa16473996f4ddadfb31c3c5ef7d7",
       "purpose": "Role-level mock adapters and fail-closed exact-driver requirements."
     },
     {
@@ -135,7 +135,7 @@
       "id": "sim-bme280",
       "kind": "simulation_module",
       "path": "sim/environment/model.py",
-      "git_blob_sha": "a3295f829406eb0a167dd625a730ed2e8e3a539e",
+      "git_blob_sha": "b95a1e5e0501e91e7e577aa3fabf70b4f0e5ca0d",
       "purpose": "BME280 raw-register fixture; no compensation or physical environment model."
     },
     {
