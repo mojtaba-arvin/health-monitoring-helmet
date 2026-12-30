@@ -15,7 +15,7 @@ class _FakeHealthStatusRepository implements HealthStatusRepository {
   Future<HealthStatusSnapshot> loadSnapshot({DateTime? now}) async => snapshot;
 }
 
-const _now = DateTime.utc(2026, 12, 30, 12);
+final _now = DateTime.utc(2026, 12, 30, 12);
 
 HealthMetric _metric({
   double? value,
