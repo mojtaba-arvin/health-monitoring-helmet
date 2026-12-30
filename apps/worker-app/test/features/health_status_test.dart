@@ -285,6 +285,27 @@ void main() {
     },
   );
 
+  testWidgets(
+    'test_non_finite_estimator_values_are_hidden',
+    (tester) async {
+      await tester.pumpWidget(
+        _panel(
+          _snapshot(
+            heartRate: _metric(
+              value: double.nan,
+              unit: 'bpm',
+              quality: 'Invalid numeric output',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Invalid · value hidden'), findsOneWidget);
+      expect(find.text('NaN bpm'), findsNothing);
+    },
+  );
+
   testWidgets('WorkerApp injects the health repository into the Status tab', (
     tester,
   ) async {
