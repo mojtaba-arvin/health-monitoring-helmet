@@ -725,7 +725,10 @@ impl<IO: RegisterIo, C: MonotonicClock> Bme680Driver<IO, C> {
             .map_err(map_bus_error)?;
         let coeff3_end = COEFF1_LENGTH + COEFF2_LENGTH + COEFF3_LENGTH;
         self.io
-            .read_registers(REG_COEFF3, &mut raw[COEFF1_LENGTH + COEFF2_LENGTH..coeff3_end])
+            .read_registers(
+                REG_COEFF3,
+                &mut raw[COEFF1_LENGTH + COEFF2_LENGTH..coeff3_end],
+            )
             .map_err(map_bus_error)?;
         let calibration =
             Bme680Calibration::decode(raw).map_err(|_| DriverFault::InvalidCalibration)?;
