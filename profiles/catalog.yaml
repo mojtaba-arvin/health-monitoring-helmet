@@ -58,7 +58,7 @@
       "id": "supported-matrix",
       "kind": "repository_document",
       "path": "docs/hardware/supported-matrix.yaml",
-      "git_blob_sha": "abecdc53060d788400a3d6cd686bb45f69423a2c",
+      "git_blob_sha": "15cb5fc5d0ea03eef8cee264113cf01660d28832",
       "purpose": "Current built-in driver metadata and reference-profile evidence boundaries."
     },
     {
