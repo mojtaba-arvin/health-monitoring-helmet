@@ -305,15 +305,6 @@ class ChaosRecoveryTests(unittest.TestCase):
                 payload={"kind": "critical"},
             )
         )
-        queue.enqueue(
-            QueueItem(
-                event_id="critical-source-x",
-                source_id="source-x",
-                sequence=1,
-                priority=WorkloadClass.CRITICAL,
-                payload={"kind": "critical"},
-            )
-        )
         with self.assertRaises(BackpressureError):
             queue.enqueue(
                 QueueItem(
@@ -324,6 +315,15 @@ class ChaosRecoveryTests(unittest.TestCase):
                     payload={"kind": "routine"},
                 )
             )
+        queue.enqueue(
+            QueueItem(
+                event_id="critical-source-x",
+                source_id="source-x",
+                sequence=1,
+                priority=WorkloadClass.CRITICAL,
+                payload={"kind": "critical"},
+            )
+        )
 
         critical = queue.take()
         self.assertEqual(critical.event_id, "critical-source-x")
