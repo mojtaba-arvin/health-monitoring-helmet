@@ -858,7 +858,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implementation is in PR #1542. Upstream software dependencies #935, #994, #1543, #1031, and #977 are merged and verified; M4-FND-COVERAGE (#1036) is the remaining shared-file prerequisite. After its main-branch baseline read-back passes, run exact-head T1 and all path-applicable checks, then merge; keep physical-board support unverified.",
+      "next_action": "Software dependencies #935, #994, #1543, #1031, #977, and #1036 are merged/verified and closed. Run exact-head T1, Firmware Matrix, KiCad, Docs, Responder E2E, Supply Chain, Container Image Security, and Coverage checks on the canonical branch before merge. Physical board, electrical, calibration, and HIL support remain unverified.",
       "external_prerequisites": [],
       "parent_issue": 907
     }
