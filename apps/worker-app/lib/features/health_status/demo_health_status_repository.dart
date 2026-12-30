@@ -17,8 +17,9 @@ class DemoHealthStatusRepository implements HealthStatusRepository {
         value: 72,
         unit: 'bpm',
         source: source,
-        quality: 'Good',
+        quality: 'SIMULATED',
         validity: HealthValueValidity.valid,
+        freshness: HealthFreshness.fresh,
         sampledAt: reference.subtract(const Duration(seconds: 30)),
       ),
       // The app intentionally suppresses numeric SpO2 until its complete
@@ -29,14 +30,16 @@ class DemoHealthStatusRepository implements HealthStatusRepository {
         source: 'No qualified SpO2 estimator',
         quality: 'UNVERIFIED',
         validity: HealthValueValidity.unverified,
+        freshness: HealthFreshness.unknown,
         sampledAt: null,
       ),
       temperature: HealthMetric(
         value: 34.5,
         unit: '°C',
         source: 'Synthetic skin-temperature fixture',
-        quality: 'Simulated',
+        quality: 'SIMULATED',
         validity: HealthValueValidity.valid,
+        freshness: HealthFreshness.fresh,
         sampledAt: reference.subtract(const Duration(seconds: 45)),
         decimalPlaces: 1,
       ),
@@ -44,11 +47,13 @@ class DemoHealthStatusRepository implements HealthStatusRepository {
         value: 82,
         unit: '%',
         source: 'Synthetic device telemetry',
-        quality: 'Reported',
+        quality: 'SIMULATED',
         validity: HealthValueValidity.valid,
+        freshness: HealthFreshness.fresh,
         sampledAt: reference.subtract(const Duration(seconds: 60)),
       ),
       lastDataAt: reference.subtract(const Duration(seconds: 30)),
+      lastDataFreshness: HealthFreshness.fresh,
       lastDataSource: source,
       heartRateHistory: List<HeartRateHistorySample>.generate(10, (index) {
         final gap = index == 4;
@@ -59,6 +64,11 @@ class DemoHealthStatusRepository implements HealthStatusRepository {
           validity: gap
               ? HealthValueValidity.unavailable
               : HealthValueValidity.valid,
+          freshness: gap
+              ? HealthFreshness.unknown
+              : index < 2
+                  ? HealthFreshness.fresh
+                  : HealthFreshness.stale,
           source: 'Synthetic history fixture',
         );
       }),
