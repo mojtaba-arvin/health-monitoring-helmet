@@ -203,6 +203,24 @@ class CoveragePolicyTests(unittest.TestCase):
         self.assertTrue(str(stdlib_trace.__file__).endswith("trace.py"))
 
 
+    def test_baseline_run_id_requires_numeric_id_and_downloaded_report(self) -> None:
+        with self.assertRaisesRegex(ValueError, "decimal digits only"):
+            coverage_policy.build_report(
+                self.lcov,
+                self.root,
+                "abc123",
+                "cargo-llvm-cov 0.9.4",
+                baseline_run_id="not-a-run",
+            )
+        with self.assertRaisesRegex(ValueError, "requires a downloaded baseline report"):
+            coverage_policy.build_report(
+                self.lcov,
+                self.root,
+                "abc123",
+                "cargo-llvm-cov 0.9.4",
+                baseline_run_id="52734357426",
+            )
+
     def test_workflow_baseline_readback_uses_completed_runs_and_exact_source_pin(self) -> None:
         workflow = (REPO_ROOT / ".github/workflows/coverage.yml").read_text(encoding="utf-8")
 
