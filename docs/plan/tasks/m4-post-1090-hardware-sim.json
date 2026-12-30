@@ -827,7 +827,8 @@
         "M4-S10-WORKER-PRIVACY-API",
         "M4-FND-DEVICE-LIFECYCLE",
         "M4-S11-DR",
-        "M4-S13-SIGNAL-INTEGRITY"
+        "M4-S13-SIGNAL-INTEGRITY",
+        "M4-FND-COVERAGE"
       ],
       "acceptance": [
         "test_bme680_chip_identity_and_interface_tuple_are_exact",
