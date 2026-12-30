@@ -558,6 +558,7 @@ impl MockEnvironmentAdapter {
                 raw_temperature: Some(25_000),
                 raw_pressure: Some(100_000),
                 raw_humidity: Some(5_000),
+                raw_gas_resistance: None,
                 calibration_id: scenario.scenario_id,
                 configuration_id: scenario.scenario_id,
             },

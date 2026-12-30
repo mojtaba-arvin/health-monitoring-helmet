@@ -42,6 +42,19 @@ class SensorEcosystemRoadmapTests(unittest.TestCase):
         self.assertIn("do not promise Cartesian-product support", text)
         self.assertIn("not a supported-device list", text)
 
+    def test_roadmap_progression_reflects_bme280_completion_and_bme680_separation(self):
+        text = ROADMAP.read_text(encoding="utf-8")
+        self.assertIn("The first environmental implementation was the BME280", text)
+        self.assertIn("Its driver is now DRIVER_IMPLEMENTED / HOST_CONFORMANT", text)
+        self.assertIn(
+            "Follow-on parts such as BME680 require distinct source-backed contracts",
+            text,
+        )
+        self.assertNotIn("The next implementation should begin with the BME280", text)
+        self.assertIn("## BME680 low-gas driver status", text)
+        self.assertIn("gas-valid/heater-stable flags", text)
+        self.assertIn("BME688/high-gas variant ID", text)
+
     def test_adr_records_sources_alternatives_and_failure_modes(self):
         text = ADR.read_text(encoding="utf-8")
         for marker in (

@@ -1,27 +1,6 @@
-"""BME280-only deterministic raw environmental fixtures."""
+"""Deterministic raw-register environmental fixtures for BME280 and BME680."""
 
-from .model import (
-    BME280_DATASHEET_REVISION,
-    BME280_DRIVER_ID,
-    BME280_DRIVER_VERSION,
-    BME280_SOURCE_REVISION,
-    Bme280FixtureConfig,
-    Bme280FixtureFrame,
-    SampleMetadata,
-    EnvironmentalSample,
-    pack_bme280_data_registers,
-    simulate_bme280_fixture,
-)
+from . import model as _model
+from .model import *
 
-__all__ = [
-    "BME280_DATASHEET_REVISION",
-    "BME280_DRIVER_ID",
-    "BME280_DRIVER_VERSION",
-    "BME280_SOURCE_REVISION",
-    "Bme280FixtureConfig",
-    "Bme280FixtureFrame",
-    "SampleMetadata",
-    "EnvironmentalSample",
-    "pack_bme280_data_registers",
-    "simulate_bme280_fixture",
-]
+__all__ = _model.__all__
