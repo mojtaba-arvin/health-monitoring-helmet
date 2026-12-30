@@ -177,6 +177,7 @@ class CoveragePolicyTests(unittest.TestCase):
 
     def test_python_production_scope_excludes_tests_and_docs(self) -> None:
         self.assertFalse(coverage_policy.is_excluded_python_path("tools/coverage_policy.py"))
+        self.assertTrue(coverage_policy.is_excluded_python_path(".agents/skills/example.py"))
         self.assertTrue(coverage_policy.is_excluded_python_path("tests/test_coverage_policy.py"))
         self.assertTrue(coverage_policy.is_excluded_python_path("docs/example.py"))
 
