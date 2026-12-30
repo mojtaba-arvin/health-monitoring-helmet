@@ -16,6 +16,14 @@
       "expires_on": "2027-01-17",
       "issue": "https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/1313",
       "rationale": "Unfixed Wolfi sqlite-libs finding in the container image; retain non-root and read-only runtime controls, re-scan each build, and remove immediately when the vendor publishes a fixed package."
+    },
+    {
+      "vulnerability_id": "CVE-2026-157324",
+      "package": "busybox",
+      "severity": "HIGH",
+      "expires_on": "2027-01-19",
+      "issue": "https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/1560",
+      "rationale": "BusyBox 1.38.0-r4 remains in the Wolfi base image, but this container launches the Python service and does not run BusyBox httpd or CGI scripts. Keep this exact HIGH finding exception only until Wolfi publishes a fixed package or the vulnerable applet is removed; re-scan each image build."
     }
   ]
 }
