@@ -81,7 +81,7 @@ HealthStatusSnapshot _snapshot({
         [
           HeartRateHistorySample(
             timestamp: _now.subtract(const Duration(seconds: 30)),
-            valueBpm: 72,
+            valueBpm: 71,
             quality: 'Good',
             validity: HealthValueValidity.valid,
             source: 'Synthetic history',
@@ -175,6 +175,7 @@ void main() {
       await tester.pumpWidget(
         _panel(
           _snapshot(
+            heartRate: _metric(value: 71, unit: 'bpm'),
             history: [
               HeartRateHistorySample(
                 timestamp: _now.subtract(const Duration(seconds: 30)),
