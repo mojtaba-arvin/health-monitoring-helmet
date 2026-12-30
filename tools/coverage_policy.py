@@ -11,7 +11,7 @@ from typing import Any
 
 REPORT_SCHEMA_VERSION = 2
 POLICY_VERSION = 2
-EXCLUSIONS_VERSION = 2
+EXCLUSIONS_VERSION = 3
 CORE_PREFIXES = ("crates/helmet-core/src/", "crates/helmet-proto/src/")
 EXCLUDED_PARTS = {"tests", "examples", "benches", "target", "generated", "fixtures", "vendor"}
 EXCLUDED_CRATES = (
@@ -29,7 +29,7 @@ EXCLUDED_CRATES = (
 CANDIDATE_THRESHOLDS = {"core_line_percent": 80.0, "repository_line_percent": 60.0}
 
 EXCLUDED_PYTHON_PARTS = {
-    "tests", "docs", "examples", "benchmarks", "fixtures", "generated",
+    ".agents", "tests", "docs", "examples", "benchmarks", "fixtures", "generated",
     "vendor", ".venv", "venv", "__pycache__", "target", "build", "dist", "node_modules", "evidence", "research",
 }
 
