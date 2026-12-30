@@ -213,13 +213,17 @@
       "tier": "T1",
       "paths": [
         "docs/hardware/signal-integrity.md",
-        "tests/test_signal_integrity_docs.py"
+        "tests/test_signal_integrity_docs.py",
+        "docs/plan/tasks/m4-post-1090-hardware-sim.json",
+        "profiles/catalog.yaml"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-BUS-ABSTRACTIONS",
         "M4-S13-NRF-MAX86141",
-        "M4-S13-STM32-ICM"
+        "M4-S13-STM32-ICM",
+        "M4-S4-CI-MATRIX",
+        "M4-S11-DR"
       ],
       "acceptance": [
         "test_signal_integrity_guide_identifies_each_bus_and_profile",
@@ -233,15 +237,15 @@
       "research": false,
       "parallel_group": "E",
       "issue": 994,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Document the source Stage 13.1 I2C/SPI signal-integrity considerations for each reference profile, including rise/fall, pull-ups, trace length/impedance, bus capacitance, chip-select timing and grounding only where supported by authoritative component/board references.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
-      "agent_executable": false,
-      "execution_readiness": "WAITING_DEPENDENCY",
+      "agent_executable": true,
+      "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Wait for the upstream Stage 13 reference-design packages and their shared KiCad CI gate to complete before starting this downstream work.",
+      "next_action": "Complete the source-backed I2C/SPI design guide and documentation regression tests; keep unrouted geometry, total bus load, and physical measurements UNSET until routed-board evidence exists.",
       "external_prerequisites": [],
       "parent_issue": 908
     },
