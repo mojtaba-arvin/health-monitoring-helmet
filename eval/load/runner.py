@@ -307,6 +307,7 @@ def run_profile(
 
     elapsed = time.monotonic() - started
     memory_end = memory_sampler()
+    finished_at = datetime.now(timezone.utc).isoformat()
     expected = min(profile.max_events, profile.device_count * profile.events_per_device)
     if completed != expected:
         raise RuntimeError(f"load run incomplete: committed {completed} of {expected} events")
@@ -319,6 +320,7 @@ def run_profile(
         "seed": profile.seed,
         "run_id": run_id,
         "started_at": started_at,
+        "finished_at": finished_at,
         "duration_seconds": round(elapsed, 6),
         "environment": {
             "python": platform.python_version(),
