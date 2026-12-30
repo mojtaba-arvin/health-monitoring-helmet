@@ -34,6 +34,7 @@ fn environmental(sequence: u64, status: InputStatus) -> EnvironmentalSample {
         raw_temperature: Some(415_148),
         raw_pressure: Some(519_888),
         raw_humidity: Some(30_000),
+        raw_gas_resistance: None,
         calibration_id: 17,
         configuration_id: 11,
     }

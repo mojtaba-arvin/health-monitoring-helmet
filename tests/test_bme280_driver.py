@@ -25,6 +25,7 @@ class Bme280DriverContractTests(unittest.TestCase):
             "I2C_ADDRESS_HIGH",
             "EnvironmentalPort",
             "EnvironmentalSample",
+            "raw_gas_resistance: None",
             "pub fn recover",
             "pub fn read_sample",
         ):
@@ -76,6 +77,8 @@ class Bme280DriverContractTests(unittest.TestCase):
             "raw_temperature: Option<u32>",
             "raw_pressure: Option<u32>",
             "raw_humidity: Option<u16>",
+            "pub struct RawGasResistance",
+            "raw_gas_resistance: Option<RawGasResistance>",
             "calibration_id: u32",
             "pub trait EnvironmentalPort",
             "pub fn push_environmental",

@@ -64,7 +64,7 @@ class ContainerProductContractTests(unittest.TestCase):
         self.assertEqual(matrix["catalog_version"], "0.1.0")
         self.assertEqual(len(matrix["profiles"]), 8)
         self.assertIn("nrf52840-dongle-compile-only", {profile["profile_id"] for profile in matrix["profiles"]})
-        self.assertEqual(len(matrix["bundled_driver_catalog"]["entries"]), 4)
+        self.assertEqual(len(matrix["bundled_driver_catalog"]["entries"]), 5)
 
     def test_runtime_and_dependency_stages_use_wolfi_python_311_base(self):
         dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
