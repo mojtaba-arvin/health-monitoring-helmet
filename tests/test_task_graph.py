@@ -966,7 +966,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-FND-METRICS-OPS",
             "M4-FND-ONCALL-GOVERNANCE",
             "M4-FND-SAST-DAST",
-            "M4-FND-SECURE-BOOT",
             "M4-FND-SLO-BUDGET",
             "M4-FND-SPARKPLUG",
             "M4-FND-STAGING-CD",
@@ -978,7 +977,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S10-WORKER-PRIVACY-API",
             "M4-S10-SOS",
             "M4-S10-URGENT-NOTIFY-POLICY",
-            "M4-S11-CHAOS",
             "M4-S11-RUNBOOKS",
             "M4-S11-SOAK-LOAD",
             "M4-S12-BG95",
@@ -1000,7 +998,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S4-EXAMPLE-FULL-SIM",
             "M4-S5-DASHBOARD-MAP",
             "M4-S5-FUSION",
-            "M4-S8-BENCH",
             "M4-S9-DEBUG-PANEL",
             "M4-S9-EMPTY-ONBOARDING",
             "M4-S9-ERROR-RECOVERY",
@@ -1008,6 +1005,26 @@ class TaskGraphTests(unittest.TestCase):
             "M4-UX-PROGRESSIVE-DISCLOSURE",
             "M4-UX-USABILITY-PREP",
         }
+        verified_task_ids = {
+            "M4-FND-SECURE-BOOT",
+            "M4-S11-CHAOS",
+            "M4-S8-BENCH",
+        }
+        verified_tasks = {
+            task_id: next(task for task in plan["tasks"] if task["id"] == task_id)
+            for task_id in verified_task_ids
+        }
+        for task in verified_tasks.values():
+            self.assertEqual("verified", task["status"])
+            self.assertEqual("COMPLETE", task["execution_readiness"])
+        self.assertEqual(1578, verified_tasks["M4-FND-SECURE-BOOT"]["completed_by_pr"])
+        self.assertEqual(
+            "b36c7b0fe822e7608c39dc52fb940421fc79e89e",
+            verified_tasks["M4-FND-SECURE-BOOT"]["completed_by_sha"],
+        )
+        self.assertEqual(955, verified_tasks["M4-S8-BENCH"]["issue"])
+        self.assertEqual(978, verified_tasks["M4-S11-CHAOS"]["issue"])
+
         expected_plan_waiting = set()
         expected_waiting_dependency = {
             "M4-S13-COMMUNITY",
