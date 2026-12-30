@@ -62,7 +62,9 @@ class FirmwareMatrixTests(unittest.TestCase):
         task_plan = json.loads((ROOT / "docs/plan/tasks/m4-post-1090-firmware.json").read_text())
         task = next(item for item in task_plan["tasks"] if item["issue"] == 935)
         self.assertEqual(config["source_proposal_coverage"]["task_id"], task["id"])
-        self.assertEqual(task["status"], "in_progress")
+        self.assertEqual(task["status"], "verified")
+        self.assertEqual(task["completed_by_pr"], 1548)
+        self.assertEqual(task["execution_readiness"], "COMPLETE")
 
     def test_matrix_pins_target_toolchain_and_feature_set(self):
         profiles = {item["profile_id"]: item for item in build_plan(ROOT, SOURCE_SHA)["profiles"]}
