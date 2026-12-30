@@ -846,7 +846,9 @@
       "tier": "T1",
       "paths": [
         "apps/worker-app/lib/features/health_status/",
-        "tests/worker_app/test_health_status.dart"
+        "apps/worker-app/lib/features/status/status_screen.dart",
+        "apps/worker-app/lib/app/worker_app.dart",
+        "apps/worker-app/test/features/health_status_test.dart"
       ],
       "depends_on": [
         "M4-ENTRY",
