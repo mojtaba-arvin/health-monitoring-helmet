@@ -445,7 +445,7 @@ mod tests {
 
     #[test]
     fn protected_release_workflow_and_provenance_are_mandatory() {
-        let manifest = manifest();
+        let valid_manifest = manifest();
         let wrong_workflow = ProtectedReleaseEvidence {
             workflow_ref: "https://github.com/example/repo/.github/workflows/ci.yml@refs/heads/main",
             ..evidence()
