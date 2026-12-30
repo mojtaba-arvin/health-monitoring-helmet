@@ -72,7 +72,7 @@
       "id": "native-driver-catalog",
       "kind": "repository_source",
       "path": "crates/helmet-hal/src/driver_catalog.rs",
-      "git_blob_sha": "edc42b00957a7496f3efe7ef7a4929b0e95c3d19",
+      "git_blob_sha": "291774779344c78cf683d30b1a89ecb209dd0a7c",
       "purpose": "Executable built-in resolver catalog and exact driver pins."
     },
     {

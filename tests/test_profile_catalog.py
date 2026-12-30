@@ -184,7 +184,7 @@ class ProfileCatalogTests(unittest.TestCase):
         matrix_path = ROOT / "docs" / "hardware" / "supported-matrix.yaml"
         matrix = json.loads(matrix_path.read_text(encoding="utf-8"))
         entries = matrix["bundled_driver_catalog"]["entries"]
-        self.assertEqual(4, len(entries))
+        self.assertEqual(5, len(entries))
         matrix_by_id = {entry["driver_id"]: entry for entry in entries}
         catalog_driver_entries = [
             component
@@ -201,7 +201,7 @@ class ProfileCatalogTests(unittest.TestCase):
             "bosch.bme280.environment",
             "tdk.icm42686.imu",
         }
-        all_metadata_ids = host_tested_ids | {"ublox.max-m10s.gnss"}
+        all_metadata_ids = host_tested_ids | {"bosch.bme680.environment", "ublox.max-m10s.gnss"}
         self.assertEqual(all_metadata_ids, set(matrix_by_id))
         self.assertEqual(host_tested_ids, set(catalog_drivers))
         self.assertEqual(3, len(catalog_drivers))
@@ -219,7 +219,7 @@ class ProfileCatalogTests(unittest.TestCase):
                 rust_catalog,
             )
         )
-        self.assertEqual(4, len(rust_matches))
+        self.assertEqual(5, len(rust_matches))
         rust_entries = {
             match.group(1): (
                 f"{match.group(2)}.{match.group(3)}.{match.group(4)}",
@@ -248,13 +248,14 @@ class ProfileCatalogTests(unittest.TestCase):
                         cells[3].strip('`'),
                     )
                 )
-        self.assertEqual(4, len(doc_rows))
+        self.assertEqual(5, len(doc_rows))
         doc_entries = {
             driver_id: (version, revision, conformance)
             for driver_id, version, revision, conformance in doc_rows
         }
         self.assertEqual(all_metadata_ids, set(doc_entries))
         self.assertIn("three HOST_TESTED driver crate entries", matrix_doc)
+        self.assertIn("one INTERFACE_CONTRACT BME680 raw-driver entry", matrix_doc)
         self.assertIn("one UNVERIFIED u-blox M10 metadata candidate", matrix_doc)
         self.assertRegex(
             matrix_doc,
@@ -286,8 +287,12 @@ class ProfileCatalogTests(unittest.TestCase):
                 self.assertEqual(entry["image_state"], current["image_state"])
                 self.assertEqual(entry["target_firmware_included"], current["target_firmware_included"])
                 self.assertEqual(entry["physical_status"], current["physical_status"])
+            elif driver_id == "bosch.bme680.environment":
+                self.assertEqual("INTERFACE_CONTRACT", entry["conformance"])
+                self.assertNotIn(driver_id, catalog_drivers)
             else:
                 self.assertEqual("ublox.max-m10s.gnss", driver_id)
+                self.assertEqual("UNVERIFIED", entry["conformance"])
                 self.assertNotIn(driver_id, catalog_drivers)
 
     def test_transport_layers_are_not_conflated(self) -> None:

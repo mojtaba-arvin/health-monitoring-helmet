@@ -4,7 +4,7 @@
 //! The driver supports only the BME680 low-gas variant (variant ID 0x00).
 //! It preserves raw temperature, pressure, humidity, and gas ADC counts plus
 //! the gas-valid/heater-stable flags. It does not calculate compensated values,
-//! gas resistance in ohms, IAQ, VOC, or any health interpretation.
+//! gas resistance in ohms, derived air-quality values, or any health interpretation.
 
 use helmet_core::{InputStatus, SequenceNumber, TimestampMicros};
 use helmet_hal::bus::{BusError, I2cAddress, I2cBus, OperationBounds, SpiBus, SpiConfig, SpiMode};
@@ -35,6 +35,7 @@ const FIELD_LENGTH: usize = 17;
 const CALIBRATION_LENGTH: usize = 42;
 const COEFF1_LENGTH: usize = 23;
 const COEFF2_LENGTH: usize = 14;
+const COEFF3_LENGTH: usize = 5;
 const MAX_REGISTER_READ_BYTES: usize = COEFF1_LENGTH;
 const MAX_CONVERSION_TIMEOUT_US: u64 = 5_000_000;
 const MAX_POLL_ATTEMPTS: u16 = 5_000;
@@ -722,8 +723,9 @@ impl<IO: RegisterIo, C: MonotonicClock> Bme680Driver<IO, C> {
                 &mut raw[COEFF1_LENGTH..COEFF1_LENGTH + COEFF2_LENGTH],
             )
             .map_err(map_bus_error)?;
+        let coeff3_end = COEFF1_LENGTH + COEFF2_LENGTH + COEFF3_LENGTH;
         self.io
-            .read_registers(REG_COEFF3, &mut raw[COEFF1_LENGTH + COEFF2_LENGTH..])
+            .read_registers(REG_COEFF3, &mut raw[COEFF1_LENGTH + COEFF2_LENGTH..coeff3_end])
             .map_err(map_bus_error)?;
         let calibration =
             Bme680Calibration::decode(raw).map_err(|_| DriverFault::InvalidCalibration)?;
