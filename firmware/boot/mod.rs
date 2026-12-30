@@ -418,7 +418,7 @@ mod tests {
             Err(SecureBootError::ArtifactDigestMismatch)
         );
         let mut wrong_target = manifest();
-        wrong_target.board_id = String::from("different-board");
+        wrong_target.board_id = "different-board";
         assert_eq!(
             verify_boot_artifact(
                 &policy(),
