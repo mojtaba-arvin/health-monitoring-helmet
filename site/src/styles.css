@@ -1,0 +1,240 @@
+@import 'tailwindcss' source('../');
+
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+body {
+  @apply m-0;
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:root {
+  --font-body: 'Vazirmatn Variable', 'Archivo Variable', sans-serif;
+  --font-heading: var(--font-body);
+  --content-width: 82rem;
+  --reading-width: 42rem;
+  --radius: 0.625rem;
+  --background: #f1f1ef;
+  --foreground: #1b1c1e;
+  --card: #ffffff;
+  --card-foreground: #1b1c1e;
+  --popover: #ffffff;
+  --popover-foreground: #1b1c1e;
+  --primary: #1b1c1e;
+  --primary-foreground: #ffffff;
+  --secondary: #e6e6e3;
+  --secondary-foreground: #1b1c1e;
+  --muted: #e9e9e6;
+  --muted-foreground: #5d6064;
+  --accent: #e6e6e3;
+  --accent-foreground: #1b1c1e;
+  --destructive: #1b1c1e;
+  --destructive-foreground: #ffffff;
+  --border: #dbdbd7;
+  --input: #c9c9c4;
+  --ring: #1b1c1e;
+  /* The only hue on the site. In the product screens it means one thing:
+     someone needs attention. */
+  --amber: #fbb961;
+  --amber-soft: #fdebd2;
+  --amber-line: #e8a24a;
+  --on-amber: #1b1c1e;
+  --map: #f8f8f6;
+  --map-line: #d3d3ce;
+  --person: #85888d;
+}
+
+:root:lang(en) {
+  --font-body: 'Archivo Variable', 'Vazirmatn Variable', sans-serif;
+}
+
+.dark {
+  --background: #141516;
+  --foreground: #f2f2f0;
+  --card: #1d1e20;
+  --card-foreground: #f2f2f0;
+  --popover: #232527;
+  --popover-foreground: #f2f2f0;
+  --primary: #f2f2f0;
+  --primary-foreground: #1b1c1e;
+  --secondary: #2a2c2f;
+  --secondary-foreground: #f2f2f0;
+  --muted: #27292b;
+  --muted-foreground: #a7a9ad;
+  --accent: #2a2c2f;
+  --accent-foreground: #f2f2f0;
+  --destructive: #f2f2f0;
+  --destructive-foreground: #1b1c1e;
+  --border: #34363a;
+  --input: #46494e;
+  --ring: #f2f2f0;
+  --amber-soft: #3d3020;
+  --amber-line: #b98140;
+  --map: #191a1c;
+  --map-line: #3a3d41;
+  --person: #8e9196;
+}
+
+@theme inline {
+  --font-sans: var(--font-body);
+  --font-display: var(--font-heading);
+  --container-content: var(--content-width);
+  --container-reading: var(--reading-width);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --color-amber-line: var(--amber-line);
+  --color-on-amber: var(--on-amber);
+  --color-map: var(--map);
+  --color-map-line: var(--map-line);
+  --color-person: var(--person);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+@layer components {
+  .focus-ring {
+    @apply outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
+  }
+
+  /* Site map. Sizes are in map units, so small screens get larger ones. */
+  .map-label {
+    font-size: 15px;
+    font-weight: 500;
+    fill: var(--muted-foreground);
+  }
+  .map-name {
+    font-size: 17px;
+    font-weight: 700;
+    fill: var(--foreground);
+    paint-order: stroke;
+    stroke: var(--map);
+    stroke-width: 6px;
+    stroke-linejoin: round;
+  }
+  .map-dot {
+    r: 8px;
+  }
+  .map-alert {
+    r: 13px;
+  }
+  .map-compact .map-label {
+    font-size: 25px;
+  }
+  .map-compact .map-name {
+    font-size: 28px;
+  }
+  .map-compact .map-dot {
+    r: 11px;
+  }
+  .map-compact .map-alert {
+    r: 20px;
+  }
+  .map-move {
+    transition: transform 1s linear;
+  }
+  .map-pulse {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: map-pulse 1.6s ease-out infinite;
+  }
+  .led-pulse {
+    animation: led 0.9s ease-in-out infinite;
+  }
+  .rise {
+    animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .hold-ring {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    transition: stroke-dashoffset 0.15s linear;
+  }
+  .hold-ring[data-held='true'] {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 1.2s linear;
+  }
+}
+
+@media (max-width: 640px) {
+  .map-label {
+    font-size: 23px;
+  }
+  .map-name {
+    font-size: 24px;
+  }
+  .map-dot {
+    r: 11px;
+  }
+  .map-alert {
+    r: 18px;
+  }
+}
+
+@keyframes map-pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(3.4);
+    opacity: 0;
+  }
+}
+@keyframes led {
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(18px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-pulse,
+  .led-pulse,
+  .rise {
+    animation: none;
+  }
+  .map-pulse {
+    opacity: 0.35;
+    transform: scale(2);
+  }
+  .map-move {
+    transition: none;
+  }
+}
