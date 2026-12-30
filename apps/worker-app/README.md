@@ -33,3 +33,19 @@ The worker-specific API routes and worker principal are implemented by #1167. Th
 - **Privacy:** server-derived one-site/one-device visibility, explicit Gateway/Central recipients, alert-only and human-data policy state, versioned optional-diagnostics consent with revocation, and a worker-scoped erasure request that remains pending privacy-operator review. A consent receipt does not override alert-only policy or enable raw-data transmission. Demo mode makes no network request and stores simulated choices in memory only.
 
 The worker permission policy is separate from the Responder app and grants only four worker capabilities: view assigned-device status, acknowledge a local status, request support, and manage the worker's own privacy preferences. It does not grant responder assignment, incident closeout, fleet, or operator administration permissions.
+
+
+## Worker privacy API mapping
+
+The live `WorkerApiRepository` uses only worker-scoped routes:
+
+| Operation | Route | Effect |
+|---|---|---|
+| Read privacy scope and recipients | `GET /v1/worker/privacy-summary` | Server-derived role, site/device/incident scope, data recipients, and policy flags |
+| Read consent receipts | `GET /v1/worker/privacy-consents` | Lists the authenticated worker's consent receipts |
+| Record optional diagnostics choice | `POST /v1/worker/privacy-consents` | Creates or reuses a versioned, purpose/scope/recipient-bounded receipt |
+| Revoke a receipt | `POST /v1/worker/privacy-consents/{consent_id}/revocation` | Revokes only the worker's own consent |
+| Request data erasure review | `POST /v1/worker/data-rights/erasure-requests` | Uses an idempotency key and creates a pending review request |
+| Read an erasure request | `GET /v1/worker/data-rights/erasure-requests/{request_id}` | Reads back the worker-scoped request status |
+
+The client never supplies a worker, site, device, or incident identifier to widen its scope. It has no direct deletion route. The erasure endpoint is a request for privacy-operator review, not a deletion command. Alert-only policy is authoritative: a consent receipt cannot enable raw human-data or optional-diagnostics transmission when the server reports that policy as blocked.
