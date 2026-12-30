@@ -222,7 +222,8 @@
         "M4-BUS-ABSTRACTIONS",
         "M4-S13-NRF-MAX86141",
         "M4-S13-STM32-ICM",
-        "M4-S4-CI-MATRIX"
+        "M4-S4-CI-MATRIX",
+        "M4-S11-DR"
       ],
       "acceptance": [
         "test_signal_integrity_guide_identifies_each_bus_and_profile",
