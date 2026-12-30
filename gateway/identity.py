@@ -8,12 +8,14 @@ import re
 import secrets
 import sqlite3
 import time
+from contextlib import closing
 from dataclasses import dataclass
 from typing import Any
 
 from .audit import AuditWriter
 from .authorization import ROLE_PURPOSES
 from .store import GatewayError
+from gateway.consent.models import new_subject_reference
 
 IDENTITY_ID = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$")
 PROFILE_ID = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
@@ -94,7 +96,9 @@ class IdentityManager:
         if role == "identity_admin":
             raise GatewayError("identity_admin is bootstrap-only and cannot be provisioned through the user API")
         allowed_purposes = ROLE_PURPOSES.get(role)
-        purpose_set = frozenset(purposes)
+        purpose_set = frozenset(
+            set(purposes) | ({"request_data_erasure"} if role == "worker" else set())
+        )
         device_set = frozenset(device_ids)
         profile_set = frozenset(profile_ids)
         site_set = frozenset(site_ids)
@@ -111,6 +115,7 @@ class IdentityManager:
             "view_assigned_device_status",
             "acknowledge_local_status",
             "request_support",
+            "request_data_erasure",
         }
         if purpose_set & device_bound_purposes and not device_set:
             raise GatewayError("device operations require explicit device scopes")
@@ -221,13 +226,57 @@ class IdentityManager:
         return AuthenticatedIdentity(
             tenant_id=row["tenant_id"],
             role=row["role"],
-            purposes=frozenset(json.loads(row["purposes_json"])),
+            purposes=frozenset(
+                set(json.loads(row["purposes_json"]))
+                | ({"request_data_erasure"} if row["role"] == "worker" else set())
+            ),
             device_ids=frozenset(json.loads(row["device_ids_json"])),
             profile_ids=frozenset(json.loads(row["profile_ids_json"])),
             user_id=row["user_id"],
             session_id=row["session_id"],
             site_ids=frozenset(json.loads(row["site_ids_json"])),
         )
+
+    def get_or_create_privacy_subject_ref(self, principal: AuthenticatedIdentity) -> str:
+        """Return a random pseudonymous subject reference for one authenticated worker."""
+        if (
+            not isinstance(principal, AuthenticatedIdentity)
+            or principal.role != "worker"
+            or not principal.tenant_id
+            or not principal.user_id
+            or len(principal.site_ids) != 1
+            or len(principal.device_ids) != 1
+        ):
+            raise GatewayError("privacy subject mapping requires a scoped worker identity")
+        now = float(self.clock())
+        with closing(self.store._connect()) as db:
+            db.execute(
+                """
+                CREATE TABLE IF NOT EXISTS worker_privacy_subject_refs (
+                    tenant_id TEXT NOT NULL,
+                    worker_id TEXT NOT NULL,
+                    subject_ref TEXT NOT NULL UNIQUE,
+                    created_at REAL NOT NULL,
+                    PRIMARY KEY (tenant_id, worker_id)
+                )
+                """
+            )
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute(
+                "SELECT subject_ref FROM worker_privacy_subject_refs WHERE tenant_id=? AND worker_id=?",
+                (principal.tenant_id, principal.user_id),
+            ).fetchone()
+            if row is not None:
+                db.commit()
+                return row["subject_ref"]
+            subject_ref = new_subject_reference()
+            db.execute(
+                "INSERT INTO worker_privacy_subject_refs(tenant_id, worker_id, subject_ref, created_at) "
+                "VALUES (?, ?, ?, ?)",
+                (principal.tenant_id, principal.user_id, subject_ref, now),
+            )
+            db.commit()
+            return subject_ref
 
     def is_session_token(self, token: str | None) -> bool:
         return self.authenticate(token) is not None
