@@ -82,7 +82,7 @@ class _HealthStatusPanelState extends State<HealthStatusPanel> {
     return '${metric.value!.toStringAsFixed(metric.decimalPlaces)} ${metric.unit}';
   }
 
-  String _historyValue(HeartRateHistorySample sample, DateTime now) {
+  String _historyValue(HeartRateHistorySample sample) {
     if (sample.validity == HealthValueValidity.unavailable ||
         sample.valueBpm == null) {
       return 'No valid sample';
@@ -135,16 +135,19 @@ class _HealthStatusPanelState extends State<HealthStatusPanel> {
           );
         }
         final data = result.data!;
-        final history = data.heartRateHistory
-            .where(
-              (sample) =>
-                  !sample.timestamp.isAfter(now) &&
-                  !sample.timestamp.isBefore(
-                    now.subtract(const Duration(minutes: 10)),
-                  ),
-            )
-            .toList()
-          ..sort((left, right) => left.timestamp.compareTo(right.timestamp));
+        final history =
+            data.heartRateHistory
+                .where(
+                  (sample) =>
+                      !sample.timestamp.isAfter(now) &&
+                      !sample.timestamp.isBefore(
+                        now.subtract(const Duration(minutes: 10)),
+                      ),
+                )
+                .toList()
+              ..sort(
+                (left, right) => left.timestamp.compareTo(right.timestamp),
+              );
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -196,8 +199,10 @@ class _HealthStatusPanelState extends State<HealthStatusPanel> {
                           padding: const EdgeInsets.symmetric(vertical: 4),
                           child: Row(
                             children: [
-                              Expanded(child: Text(_timeLabel(sample.timestamp))),
-                              Expanded(child: Text(_historyValue(sample, now))),
+                              Expanded(
+                                child: Text(_timeLabel(sample.timestamp)),
+                              ),
+                              Expanded(child: Text(_historyValue(sample))),
                               Text(sample.quality),
                             ],
                           ),
@@ -210,7 +215,7 @@ class _HealthStatusPanelState extends State<HealthStatusPanel> {
               child: ListTile(
                 title: const Text('Last data received'),
                 subtitle: Text(
-                  '${_timeLabel(data.lastDataAt)} ·  ${_ageLabel(data.lastDataAt, data.lastDataFreshness, now)}\n'
+                  '${_timeLabel(data.lastDataAt)} · ${_ageLabel(data.lastDataAt, data.lastDataFreshness, now)}\n'
                   'Source: ${data.lastDataSource}',
                 ),
               ),
@@ -243,18 +248,16 @@ class _HealthStatusPanelState extends State<HealthStatusPanel> {
             Text('Quality: ${metric.quality}'),
             Text('Validity: ${metric.validity.name.toUpperCase()}'),
             Text('Source: ${metric.source}'),
-            Text('Freshness: ${_ageLabel(metric.sampledAt, metric.freshness, now)}'),
+            Text(
+              'Freshness: ${_ageLabel(metric.sampledAt, metric.freshness, now)}',
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _spo2Card(
-    BuildContext context,
-    HealthMetric metric,
-    DateTime now,
-  ) {
+  Widget _spo2Card(BuildContext context, HealthMetric metric, DateTime now) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -269,7 +272,9 @@ class _HealthStatusPanelState extends State<HealthStatusPanel> {
             ),
             const Text('NON-DIAGNOSTIC · numeric value suppressed'),
             Text('Source: ${metric.source}'),
-            Text('Freshness: ${_ageLabel(metric.sampledAt, metric.freshness, now)}'),
+            Text(
+              'Freshness: ${_ageLabel(metric.sampledAt, metric.freshness, now)}',
+            ),
           ],
         ),
       ),
