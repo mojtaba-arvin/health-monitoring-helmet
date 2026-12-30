@@ -78,8 +78,8 @@ class StatusScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             HealthStatusPanel(
-              repository: healthStatusRepository ??
-                  DemoHealthStatusRepository(),
+              repository:
+                  healthStatusRepository ?? DemoHealthStatusRepository(),
             ),
             const SizedBox(height: 16),
             const Text(
