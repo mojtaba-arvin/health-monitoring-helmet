@@ -57,7 +57,8 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _actionError = 'The privacy request could not be completed. Please retry.';
+        _actionError =
+            'The privacy request could not be completed. Please retry.';
       });
     } finally {
       if (mounted) {
@@ -166,8 +167,10 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Your data scope',
-                        style: Theme.of(context).textTheme.titleMedium),
+                    Text(
+                      'Your data scope',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                     const SizedBox(height: 8),
                     _ScopeLine(label: 'Role', value: summary.role),
                     _ScopeLine(label: 'Site', value: summary.siteScope),
@@ -186,8 +189,10 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Who sees your data',
-                        style: Theme.of(context).textTheme.titleMedium),
+                    Text(
+                      'Who sees your data',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                     const SizedBox(height: 8),
                     for (final recipient in summary.dataRecipients)
                       ListTile(
@@ -213,8 +218,10 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Alert-only policy',
-                        style: Theme.of(context).textTheme.titleMedium),
+                    Text(
+                      'Alert-only policy',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                     const SizedBox(height: 8),
                     if (summary.alertOnlyMode)
                       const Text('Alert-only mode is active.')
@@ -249,15 +256,13 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                     if (activeConsent == null)
                       FilledButton(
                         onPressed: _busy ? null : _grantConsent,
-                        child: const Text('Record optional diagnostics consent'),
+                        child: const Text(
+                          'Record optional diagnostics consent',
+                        ),
                       )
                     else ...[
-                      Text(
-                        'Recorded scope: ${activeConsent.scope.join(', ')}',
-                      ),
-                      Text(
-                        'Recipient: ${activeConsent.recipients.join(', ')}',
-                      ),
+                      Text('Recorded scope: ${activeConsent.scope.join(', ')}'),
+                      Text('Recipient: ${activeConsent.recipients.join(', ')}'),
                       OutlinedButton(
                         onPressed: _busy
                             ? null
@@ -277,8 +282,10 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Data erasure request',
-                        style: Theme.of(context).textTheme.titleMedium),
+                    Text(
+                      'Data erasure request',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                     const SizedBox(height: 8),
                     const Text(
                       'You can request review of operational data for your assigned device. A privacy operator must review the request; this app cannot delete data.',
