@@ -96,8 +96,8 @@ class _WorkerHomeShellState extends State<WorkerHomeShell> {
     final pages = <Widget>[
       StatusScreen(
         repository: widget.repository,
-        healthStatusRepository: widget.healthStatusRepository ??
-            DemoHealthStatusRepository(),
+        healthStatusRepository:
+            widget.healthStatusRepository ?? DemoHealthStatusRepository(),
       ),
       AlertsScreen(repository: widget.repository, policy: widget.policy),
       SosScreen(repository: widget.repository, policy: widget.policy),
