@@ -123,7 +123,16 @@ void main() {
     expect(find.text('Health status'), findsOneWidget);
     expect(find.text('72 bpm'), findsOneWidget);
     expect(find.text('Quality: Good'), findsOneWidget);
-    expect(find.text('Validity: VALID'), findsOneWidget);
+    final heartRateCard = find
+        .ancestor(of: find.text('72 bpm'), matching: find.byType(Card))
+        .first;
+    expect(
+      find.descendant(
+        of: heartRateCard,
+        matching: find.text('Validity: VALID'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Source: Injected heart-rate fixture'), findsOneWidget);
   });
 
@@ -172,7 +181,7 @@ void main() {
     expect(find.text('Freshness: Fresh · 45s ago'), findsOneWidget);
     expect(find.text('82 %'), findsOneWidget);
     expect(find.text('Source: Battery telemetry fixture'), findsOneWidget);
-    expect(find.text('Freshness: Fresh · 60s ago'), findsOneWidget);
+    expect(find.text('Freshness: Fresh · 1m ago'), findsOneWidget);
     expect(find.textContaining('Last data received'), findsOneWidget);
     expect(find.textContaining('Synthetic fixture'), findsWidgets);
   });
