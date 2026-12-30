@@ -824,7 +824,8 @@
         "M4-PLAN-RESP-READY",
         "M4-S4-CI-MATRIX",
         "M4-S10-WORKER-PRIVACY-API",
-        "M4-FND-DEVICE-LIFECYCLE"
+        "M4-FND-DEVICE-LIFECYCLE",
+        "M4-S11-DR"
       ],
       "acceptance": [
         "test_bme680_chip_identity_and_interface_tuple_are_exact",
@@ -850,7 +851,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implementation is in PR #1542. The task graph serializes the shared ADR register and platform-quality plan paths after M4-S10-WORKER-PRIVACY-API and M4-FND-DEVICE-LIFECYCLE. Refresh against current main after those dependencies merge, resolve the shared profile/ADR/task-fragment files, then pass exact-head T1 and merge; keep physical-board support unverified.",
+      "next_action": "Implementation is in PR #1542. The task graph serializes shared profile, ADR-register, and platform-quality paths after M4-S10-WORKER-PRIVACY-API (#1543), M4-FND-DEVICE-LIFECYCLE (#1031), and the already-verified M4-S11-DR profile reconciliation (#977). Refresh against current main after those PRs merge, resolve the shared files, then pass exact-head T1 and merge; keep physical-board support unverified.",
       "external_prerequisites": [],
       "parent_issue": 907
     }
