@@ -67,6 +67,7 @@ class _HealthStatusPanelState extends State<HealthStatusPanel> {
         HealthValueValidity.valid => 'Unavailable',
       };
     }
+    if (!metric.value!.isFinite) return 'Invalid · value hidden';
     if (metric.freshness == HealthFreshness.stale) {
       return 'Stale · value hidden';
     }
@@ -86,7 +87,8 @@ class _HealthStatusPanelState extends State<HealthStatusPanel> {
         sample.valueBpm == null) {
       return 'No valid sample';
     }
-    if (sample.validity != HealthValueValidity.valid) {
+    if (sample.validity != HealthValueValidity.valid ||
+        !sample.valueBpm!.isFinite) {
       return 'Invalid sample · value hidden';
     }
     if (sample.freshness == HealthFreshness.stale) {
