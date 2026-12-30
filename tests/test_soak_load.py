@@ -131,7 +131,9 @@ class BoundedLoadTests(unittest.TestCase):
         self.assertEqual(seen[0], seen[1])
 
     def test_benchmark_results_are_not_claimed_when_run_is_not_executed(self) -> None:
-        report = runner.not_run_report(self.profile, SOURCE_SHA, "No local service run was performed.")
+        report = runner.not_run_report(
+            self.profile, SOURCE_SHA, "No local service run was performed."
+        )
         self.assertEqual(report["execution_status"], "NOT_RUN")
         self.assertIsNone(report["metrics"])
         self.assertFalse(report["claims"]["capacity_claim"])
@@ -142,7 +144,12 @@ class BoundedLoadTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             runner.run_profile(self.profile, "https://example.com", DEVICE_TOKEN, SOURCE_SHA)
         with self.assertRaises(ValueError):
-            runner.run_profile(self.profile, "http://localhost.attacker.invalid:8765", DEVICE_TOKEN, SOURCE_SHA)
+            runner.run_profile(
+                self.profile,
+                "http://localhost.attacker.invalid:8765",
+                DEVICE_TOKEN,
+                SOURCE_SHA,
+            )
         with self.assertRaises(ValueError):
             runner.run_profile(self.profile, "http://127.0.0.1:8765", "", SOURCE_SHA)
 
