@@ -118,7 +118,8 @@ class DemoWorkerRepository implements WorkerRepository {
       optionalDiagnosticsBlockReason: 'ALERT_ONLY_MODE',
       policyVersion: 'demo-policy-v1',
       consentTextVersion: 'worker-privacy-v1',
-      sourceLabel: 'Synthetic demo policy; no account or external service contacted.',
+      sourceLabel:
+          'Synthetic demo policy; no account or external service contacted.',
       persisted: false,
     );
   }
