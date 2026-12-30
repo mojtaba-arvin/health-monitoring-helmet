@@ -151,16 +151,18 @@ class WorkerApiRepository implements WorkerRepository {
     if (rawRecipients is! List) {
       throw const WorkerApiException('invalid_data_recipients');
     }
-    final recipients = rawRecipients.map((raw) {
-      if (raw is! Map) {
-        throw const WorkerApiException('invalid_data_recipient');
-      }
-      final recipient = Map<String, dynamic>.from(raw);
-      return WorkerDataRecipient(
-        service: _requiredString(recipient, 'service'),
-        scope: _requiredString(recipient, 'scope'),
-      );
-    }).toList(growable: false);
+    final recipients = rawRecipients
+        .map((raw) {
+          if (raw is! Map) {
+            throw const WorkerApiException('invalid_data_recipient');
+          }
+          final recipient = Map<String, dynamic>.from(raw);
+          return WorkerDataRecipient(
+            service: _requiredString(recipient, 'service'),
+            scope: _requiredString(recipient, 'scope'),
+          );
+        })
+        .toList(growable: false);
 
     return WorkerPrivacySummary(
       role: _requiredString(payload, 'role'),
@@ -171,12 +173,18 @@ class WorkerApiRepository implements WorkerRepository {
       externalRecipients: _requiredStringList(payload, 'external_recipients'),
       alertOnlyMode: _requiredBool(payload, 'alert_only_mode'),
       humanDataEnabled: _requiredBool(payload, 'human_data_enabled'),
-      optionalDiagnosticsConsentStatus:
-          _requiredString(payload, 'optional_diagnostics_consent_status'),
-      optionalDiagnosticsTransmissionAllowed:
-          _requiredBool(payload, 'optional_diagnostics_transmission_allowed'),
-      optionalDiagnosticsBlockReason:
-          _optionalString(payload, 'optional_diagnostics_block_reason'),
+      optionalDiagnosticsConsentStatus: _requiredString(
+        payload,
+        'optional_diagnostics_consent_status',
+      ),
+      optionalDiagnosticsTransmissionAllowed: _requiredBool(
+        payload,
+        'optional_diagnostics_transmission_allowed',
+      ),
+      optionalDiagnosticsBlockReason: _optionalString(
+        payload,
+        'optional_diagnostics_block_reason',
+      ),
       policyVersion: _requiredString(payload, 'policy_version'),
       consentTextVersion: _requiredString(payload, 'consent_text_version'),
       sourceLabel: 'Server-derived worker privacy policy',
@@ -191,20 +199,21 @@ class WorkerApiRepository implements WorkerRepository {
     if (rawConsents is! List) {
       throw const WorkerApiException('invalid_privacy_consents');
     }
-    return rawConsents.map((raw) {
-      if (raw is! Map) {
-        throw const WorkerApiException('invalid_privacy_consent');
-      }
-      return _privacyConsentFromPayload(Map<String, dynamic>.from(raw));
-    }).toList(growable: false);
+    return rawConsents
+        .map((raw) {
+          if (raw is! Map) {
+            throw const WorkerApiException('invalid_privacy_consent');
+          }
+          return _privacyConsentFromPayload(Map<String, dynamic>.from(raw));
+        })
+        .toList(growable: false);
   }
 
   @override
   Future<WorkerPrivacyConsent> grantOptionalDiagnosticsConsent() async {
-    final payload = await client.postJson(
-      routes.privacyConsents,
-      const {'purpose': 'optional_diagnostics'},
-    );
+    final payload = await client.postJson(routes.privacyConsents, const {
+      'purpose': 'optional_diagnostics',
+    });
     return _privacyConsentFromPayload(payload);
   }
 
