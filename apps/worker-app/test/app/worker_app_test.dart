@@ -75,22 +75,25 @@ void main() {
     expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
   });
 
-  testWidgets('privacy navigation explains data recipients and alert-only policy', (
-    tester,
-  ) async {
-    await tester.pumpWidget(WorkerApp(repository: DemoWorkerRepository()));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'privacy navigation explains data recipients and alert-only policy',
+    (tester) async {
+      await tester.pumpWidget(WorkerApp(repository: DemoWorkerRepository()));
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Privacy'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Privacy'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Privacy and data sharing'), findsOneWidget);
-    expect(find.text('Gateway'), findsOneWidget);
-    expect(find.text('Central'), findsOneWidget);
-    expect(find.text('No external recipients are configured.'), findsOneWidget);
-    expect(find.text('Alert-only mode is active.'), findsOneWidget);
-    expect(find.text('Record optional diagnostics consent'), findsOneWidget);
-    expect(find.byType(SwitchListTile), findsNothing);
-  });
-
+      expect(find.text('Privacy and data sharing'), findsOneWidget);
+      expect(find.text('Gateway'), findsOneWidget);
+      expect(find.text('Central'), findsOneWidget);
+      expect(
+        find.text('No external recipients are configured.'),
+        findsOneWidget,
+      );
+      expect(find.text('Alert-only mode is active.'), findsOneWidget);
+      expect(find.text('Record optional diagnostics consent'), findsOneWidget);
+      expect(find.byType(SwitchListTile), findsNothing);
+    },
+  );
 }
