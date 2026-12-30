@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "seed": 20261230,
+  "execution_mode": "local-synthetic-only",
+  "scenarios": [
+    {
+      "id": "gateway-central-partition",
+      "fault": "network partition between Gateway and Central",
+      "invariant": "durable outbox events remain pending and replay exactly once in source order after reconnect",
+      "runbook": "docs/operations/chaos-recovery.md#gateway-to-central-partition",
+      "recovery_evidence": "tests/test_chaos_recovery.py::test_gateway_central_partition_preserves_store_and_forward"
+    },
+    {
+      "id": "latency-and-packet-loss",
+      "fault": "deterministic latency and dropped transport attempts",
+      "invariant": "event identity and per-device sequence order remain stable; only an authenticated durable commit acknowledges delivery",
+      "runbook": "docs/operations/chaos-recovery.md#latency-and-packet-loss",
+      "recovery_evidence": "tests/test_chaos_recovery.py::test_latency_and_packet_loss_preserve_event_identity_and_ordering"
+    },
+    {
+      "id": "disk-saturation-and-database-failure",
+      "fault": "SQLite disk-full and database-unavailable errors",
+      "invariant": "storage failures fail closed without partial acknowledgement, then accept the same event once storage recovers",
+      "runbook": "docs/operations/chaos-recovery.md#disk-saturation-and-database-failure",
+      "recovery_evidence": "tests/test_chaos_recovery.py::test_disk_and_database_faults_fail_closed_and_recover"
+    },
+    {
+      "id": "certificate-revocation",
+      "fault": "revocation of an enrolled Gateway certificate fingerprint",
+      "invariant": "stale identity revisions cannot ingest; a separately rotated fingerprint can recover without re-enabling the revoked certificate",
+      "runbook": "docs/operations/chaos-recovery.md#certificate-revocation",
+      "recovery_evidence": "tests/test_chaos_recovery.py::test_certificate_revocation_causes_authorized_fail_closed_state"
+    },
+    {
+      "id": "slow-consumer-and-queue-saturation",
+      "fault": "a slow in-flight consumer and a saturated bounded queue",
+      "invariant": "critical reserve remains available, critical work progresses across sources, and same-source FIFO is never bypassed",
+      "runbook": "docs/operations/chaos-recovery.md#slow-consumer-and-queue-saturation",
+      "recovery_evidence": "tests/test_chaos_recovery.py::test_slow_client_and_queue_saturation_preserve_critical_events"
+    }
+  ]
+}
