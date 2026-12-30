@@ -24,10 +24,10 @@ Physical status: **UNVERIFIED**.
 ### nrf52840-dongle-compile-only
 
 Identity: Nordic Semiconductor / nRF52840 Dongle (PCA10059) / UNVERIFIED.
-Source: `firmware/platforms/nrf52840_dongle/profile.json` at `7755e2d30bafed73052f7eef6bd659500360f2d3`.
+Source: `firmware/platforms/nrf52840_dongle/profile.json` at `eb84606ddd2fb5cfda83978527cf5279aff21afa`.
 Physical status: **UNVERIFIED**.
 
-- candidate: VERIFIED (source `firmware/platforms/nrf52840_dongle/profile.json`; source SHA `7755e2d30bafed73052f7eef6bd659500360f2d3`).
+- candidate: VERIFIED (source `firmware/platforms/nrf52840_dongle/profile.json`; source SHA `eb84606ddd2fb5cfda83978527cf5279aff21afa`).
 - target_build_verified: VERIFIED (source SHA `f0a498222f31e04d419614f86381832df8307a79`; [workflow run 52172424044](https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/runs/52172424044)).
 
 - Limitation: BSP-only compile target; no sensor is installed and the exact physical dongle hardware revision must be read from its label.
@@ -68,10 +68,10 @@ Physical status: **UNVERIFIED**.
 ### stm32u585ci-compile-only
 
 Identity: STMicroelectronics / STM32U585CI / UNVERIFIED.
-Source: `firmware/platforms/second_vendor/profile.json` at `cc11814b88245b262464e312c6e8ddb151e2f736`.
+Source: `firmware/platforms/second_vendor/profile.json` at `6131d8f8904a8fc4acbc3d2b711cd1b33e31674f`.
 Physical status: **UNVERIFIED**.
 
-- candidate: VERIFIED (source `firmware/platforms/second_vendor/profile.json`; source SHA `cc11814b88245b262464e312c6e8ddb151e2f736`).
+- candidate: VERIFIED (source `firmware/platforms/second_vendor/profile.json`; source SHA `6131d8f8904a8fc4acbc3d2b711cd1b33e31674f`).
 - target_build_verified: VERIFIED (source SHA `f0a498222f31e04d419614f86381832df8307a79`; [workflow run 52172424044](https://github.com/mojtaba-arvin/health-monitoring-helmet/actions/runs/52172424044)).
 
 - Limitation: BSP-only compile target; no board is selected and no sensor is installed.

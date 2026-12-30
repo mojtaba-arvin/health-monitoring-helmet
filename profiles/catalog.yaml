@@ -51,14 +51,14 @@
       "id": "requirements-plan",
       "kind": "repository_document",
       "path": "docs/plan/tasks/m4-requirements.json",
-      "git_blob_sha": "15ffe94113f30da2cc7ef30ceeedfb12196775e7",
+      "git_blob_sha": "70b6a1192d6ab9e0f146905103943f4ad9e28650",
       "purpose": "M4 task ownership, dependencies and catalog scope."
     },
     {
       "id": "supported-matrix",
       "kind": "repository_document",
       "path": "docs/hardware/supported-matrix.yaml",
-      "git_blob_sha": "abecdc53060d788400a3d6cd686bb45f69423a2c",
+      "git_blob_sha": "15cb5fc5d0ea03eef8cee264113cf01660d28832",
       "purpose": "Current built-in driver metadata and reference-profile evidence boundaries."
     },
     {

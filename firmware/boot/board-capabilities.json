@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "boards": [
+    {
+      "board_id": "esp32s3-devkitc1",
+      "profile_id": "esp32s3-devkitc1-v1_1-n8r8-compile-only",
+      "mcu_id": "esp32s3",
+      "secure_boot": {
+        "status": "UNVERIFIED",
+        "evidence_level": "NONE",
+        "bootloader": null,
+        "trust_anchor_ref": null,
+        "rollback_protection": false
+      }
+    },
+    {
+      "board_id": "nrf52840-dongle",
+      "profile_id": "nrf52840-dongle-compile-only",
+      "mcu_id": "nrf52840",
+      "secure_boot": {
+        "status": "UNVERIFIED",
+        "evidence_level": "NONE",
+        "bootloader": null,
+        "trust_anchor_ref": null,
+        "rollback_protection": false
+      }
+    },
+    {
+      "board_id": "rp2040-pico",
+      "profile_id": "rp2040-pico-compile-only",
+      "mcu_id": "rp2040",
+      "secure_boot": {
+        "status": "UNSUPPORTED",
+        "evidence_level": "NONE",
+        "bootloader": null,
+        "trust_anchor_ref": null,
+        "rollback_protection": false
+      }
+    },
+    {
+      "board_id": "stm32u585ci",
+      "profile_id": "stm32u585ci-compile-only",
+      "mcu_id": "stm32u585ci",
+      "secure_boot": {
+        "status": "UNVERIFIED",
+        "evidence_level": "NONE",
+        "bootloader": null,
+        "trust_anchor_ref": null,
+        "rollback_protection": false
+      }
+    },
+    {
+      "board_id": "nucleo-h753zi",
+      "profile_id": "nucleo-h753zi-mb1364-compile-only",
+      "mcu_id": "stm32h753zit6",
+      "secure_boot": {
+        "status": "UNVERIFIED",
+        "evidence_level": "NONE",
+        "bootloader": null,
+        "trust_anchor_ref": null,
+        "rollback_protection": false
+      }
+    },
+    {
+      "board_id": "stm32wl55jc",
+      "profile_id": "stm32wl55jc-compile-only",
+      "mcu_id": "stm32wl55jc",
+      "secure_boot": {
+        "status": "UNVERIFIED",
+        "evidence_level": "NONE",
+        "bootloader": null,
+        "trust_anchor_ref": null,
+        "rollback_protection": false
+      }
+    }
+  ]
+}

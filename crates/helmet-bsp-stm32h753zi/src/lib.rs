@@ -7,6 +7,7 @@
 
 #[cfg(test)]
 extern crate std;
+use helmet_bsp_contract::SecureBootDescriptor;
 use helmet_hal::platform::{
     validate_profile, CapabilitySet, ComponentIdentity, HardwareProfile,
     PlatformCapability, ProfileRequirements, ProfileValidationError,
@@ -36,6 +37,9 @@ pub const TARGET_TRIPLE: &str = "thumbv7em-none-eabi";
 
 /// Current software-support maturity; promote only after exact-head target link CI passes.
 pub const SUPPORT_MATURITY: &str = "UNVERIFIED";
+
+/// Secure-boot status remains unverified until target enforcement and trust-anchor evidence exist.
+pub const SECURE_BOOT: SecureBootDescriptor = SecureBootDescriptor::unverified();
 
 /// Physical board/HIL status. CI does not imply a board is attached.
 pub const PHYSICAL_STATUS: &str = "UNVERIFIED";
@@ -143,6 +147,12 @@ pub mod target {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn secure_boot_is_not_claimed_without_target_evidence() {
+        assert_eq!(SECURE_BOOT.validate(), Ok(()));
+        assert!(!SECURE_BOOT.is_enabled());
+    }
 
     #[test]
     fn profile_is_bound_to_the_exact_nucleo_board_and_mcu_order_codes() {

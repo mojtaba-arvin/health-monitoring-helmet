@@ -11,6 +11,7 @@ publish = false
 
 [dependencies]
 helmet-hal = { path = "../helmet-hal" }
+helmet-bsp-contract = { path = "../helmet-bsp-contract" }
 
 [features]
 default = []

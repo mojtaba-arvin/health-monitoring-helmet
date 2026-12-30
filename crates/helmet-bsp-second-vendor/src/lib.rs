@@ -6,6 +6,7 @@
 //! validated for a second MCU family and that the pinned Embassy HAL exposes
 //! the selected chip feature on the pinned Rust toolchain.
 
+use helmet_bsp_contract::SecureBootDescriptor;
 use helmet_hal::platform::{
     validate_profile, CapabilitySet, ComponentIdentity, HardwareProfile, PlatformCapability,
     ProfileRequirements, ProfileValidationError, HARDWARE_PROFILE_SCHEMA_VERSION,
@@ -16,6 +17,9 @@ pub const PROFILE_ID: &str = "stm32u585ci-compile-only";
 
 /// Current maturity until the exact-head target build succeeds.
 pub const SUPPORT_MATURITY: &str = "TARGET_BUILD_VERIFIED";
+
+/// Secure-boot status remains unverified until target enforcement and trust-anchor evidence exist.
+pub const SECURE_BOOT: SecureBootDescriptor = SecureBootDescriptor::unverified();
 
 /// No physical board has been selected or verified.
 pub const PHYSICAL_STATUS: &str = "UNVERIFIED";
@@ -91,6 +95,12 @@ pub mod target {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn secure_boot_is_not_claimed_without_target_evidence() {
+        assert_eq!(SECURE_BOOT.validate(), Ok(()));
+        assert!(!SECURE_BOOT.is_enabled());
+    }
 
     #[test]
     fn target_build_verified_profile_passes_shared_fail_closed_validation() {
