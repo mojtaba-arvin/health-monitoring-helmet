@@ -18,12 +18,12 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+from urllib.parse import urlparse
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
-ROOT = Path(__file__).resolve().parents[2]
 PROFILE_PATH = Path(__file__).with_name("profile.json")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 
@@ -49,11 +49,13 @@ def load_profile(name: str, path: Path | None = None) -> LoadProfile:
     raw = json.loads(raw_bytes)
     if not isinstance(raw, dict) or raw.get("schema_version") != 1:
         raise ValueError("load profile schema_version 1 is required")
-    if raw.get("event", {}).get("source_class") != "synthetic":
+    event = raw.get("event")
+    claims = raw.get("claims")
+    if not isinstance(event, dict) or event.get("source_class") != "synthetic":
         raise ValueError("load events must be explicitly synthetic")
-    if raw.get("event", {}).get("human_data") is not False:
+    if event.get("human_data") is not False:
         raise ValueError("load profile must explicitly exclude human data")
-    if raw.get("claims", {}).get("capacity_claim") is not False:
+    if not isinstance(claims, dict) or claims.get("capacity_claim") is not False:
         raise ValueError("load profile cannot authorize capacity claims")
     profiles = raw.get("profiles")
     if not isinstance(profiles, dict) or name not in profiles:
@@ -224,7 +226,13 @@ def run_profile(
     sleep: Callable[[float], None] = time.sleep,
 ) -> dict[str, Any]:
     """Run a bounded workload and return metrics only after all events commit."""
-    if not base_url.startswith(("http://127.0.0.1", "http://localhost", "https://127.0.0.1", "https://localhost")):
+    endpoint = urlparse(base_url)
+    if (
+        endpoint.scheme not in ("http", "https")
+        or endpoint.hostname not in ("127.0.0.1", "localhost", "::1")
+        or endpoint.username is not None
+        or endpoint.password is not None
+    ):
         raise ValueError("load runner is restricted to a local service endpoint")
     if not token:
         raise ValueError("a local device token is required")
@@ -238,17 +246,43 @@ def run_profile(
     attempts_total = 0
     completed = 0
 
+    event_iter = iter(_events(profile, run_id))
+    deadline = started + profile.timeout_seconds
     with concurrent.futures.ThreadPoolExecutor(max_workers=profile.concurrency) as executor:
-        futures = {
-            executor.submit(
-                _submit_with_retry, base_url, token, event, profile, post, sleep
+        pending = set()
+
+        def submit_next():
+            try:
+                event = next(event_iter)
+            except StopIteration:
+                return False
+            pending.add(
+                executor.submit(
+                    _submit_with_retry, base_url, token, event, profile, post, sleep
+                )
             )
-            for event in _events(profile, run_id)
-        }
-        try:
-            for future in concurrent.futures.as_completed(
-                futures, timeout=profile.timeout_seconds
-            ):
+            return True
+
+        for _ in range(profile.concurrency):
+            if not submit_next():
+                break
+
+        while pending:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                for future in pending:
+                    future.cancel()
+                raise RuntimeError("bounded load run exceeded its configured timeout")
+            done, pending = concurrent.futures.wait(
+                pending,
+                timeout=remaining,
+                return_when=concurrent.futures.FIRST_COMPLETED,
+            )
+            if not done:
+                for future in pending:
+                    future.cancel()
+                raise RuntimeError("bounded load run exceeded its configured timeout")
+            for future in done:
                 result = future.result()
                 completed += 1
                 attempts_total += int(result["attempts"])
@@ -269,10 +303,7 @@ def run_profile(
                             ),
                         }
                     )
-        except concurrent.futures.TimeoutError as error:
-            for future in futures:
-                future.cancel()
-            raise RuntimeError("bounded load run exceeded its configured timeout") from error
+                submit_next()
 
     elapsed = time.monotonic() - started
     memory_end = memory_sampler()
