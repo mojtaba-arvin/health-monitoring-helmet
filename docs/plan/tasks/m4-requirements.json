@@ -1782,7 +1782,9 @@
         "tests/test_disaster_recovery.py",
         "central/Dockerfile",
         "docs/plan/maintainer-supplied-product-proposal-coverage-map.json",
-        "tests/test_container_volume.py"
+        "tests/test_container_volume.py",
+        "profiles/catalog.yaml",
+        "tests/test_task_graph.py"
       ],
       "depends_on": [
         "M4-CENTRAL-SERVICE",
@@ -1790,7 +1792,9 @@
         "M4-ENTRY",
         "M4-PULL-AND-RUN",
         "M4-S11-OTEL",
-        "M4-S11-RESILIENCE"
+        "M4-S11-RESILIENCE",
+        "M4-S4-CI-MATRIX",
+        "M4-S10-WORKER-PRIVACY-API"
       ],
       "acceptance": [
         "test_backup_inventory_covers_each_persistent_component",
@@ -1807,17 +1811,18 @@
       "research": true,
       "parallel_group": "F",
       "issue": 977,
-      "status": "in_progress",
-      "description": "Complete Stage 11 disaster recovery for all self-hosted persisted stores and brokers: define measurable RPO/RTO candidates, automated backup, restore validation, failover/recovery procedure, and data-integrity checks.",
+      "status": "verified",
+      "description": "Software implementation verified in merged PR #1509 (head e864037d99259c29f850a95eea237297415e579e; merge commit f22a4828d24d61406a39607ca470097772b1beeb). Host installation and representative restore measurement remain deployment-specific work outside this software completion boundary.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement encrypted off-host backups, independent recovery ledgers, scheduled restore verification, and the measured recovery runbook",
+      "next_action": "No remaining repository-owned software work. Host installation and representative restore measurement remain separate deployment tasks.",
       "external_prerequisites": [],
-      "parent_issue": 906
+      "parent_issue": 906,
+      "completed_by_pr": 1509
     },
     {
       "id": "M4-S7-RESPONDER-OFFLINE-E2E",
