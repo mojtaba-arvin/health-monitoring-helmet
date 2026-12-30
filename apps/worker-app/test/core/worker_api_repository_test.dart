@@ -247,50 +247,55 @@ void main() {
     expect(transport.bodies[3], '{}');
   });
 
-  test('submits and reads back a worker-scoped erasure request without deletion', () async {
-    const requestId = 'wdreq_0123456789abcdef0123456789abcdef';
-    const message =
-        'Request received for privacy-operator review; no data has been deleted.';
-    final transport = _FakeTransport([
-      const WorkerApiResponse(
-        statusCode: 201,
-        body:
-            '{"request_id":"$requestId","status":"pending_review","created_at":1800000000,"message":"$message","idempotent_replay":false}',
-      ),
-      const WorkerApiResponse(
-        statusCode: 200,
-        body:
-            '{"request_id":"$requestId","status":"pending_review","created_at":1800000000,"message":"$message","idempotent_replay":false}',
-      ),
-    ]);
-    final repository = _repository(transport);
+  test(
+    'submits and reads back a worker-scoped erasure request without deletion',
+    () async {
+      const requestId = 'wdreq_0123456789abcdef0123456789abcdef';
+      const message =
+          'Request received for privacy-operator review; no data has been deleted.';
+      final transport = _FakeTransport([
+        const WorkerApiResponse(
+          statusCode: 201,
+          body:
+              '{"request_id":"$requestId","status":"pending_review","created_at":1800000000,"message":"$message","idempotent_replay":false}',
+        ),
+        const WorkerApiResponse(
+          statusCode: 200,
+          body:
+              '{"request_id":"$requestId","status":"pending_review","created_at":1800000000,"message":"$message","idempotent_replay":false}',
+        ),
+      ]);
+      final repository = _repository(transport);
 
-    final created = await repository.requestDataErasure();
-    final readback = await repository.loadDataErasureRequest(created.requestId);
+      final created = await repository.requestDataErasure();
+      final readback = await repository.loadDataErasureRequest(
+        created.requestId,
+      );
 
-    expect(created.requestId, requestId);
-    expect(created.status, 'pending_review');
-    expect(created.message, contains('no data has been deleted'));
-    expect(readback.status, 'pending_review');
-    expect(transport.methods, ['POST', 'GET']);
-    expect(
-      transport.requestedUris[0].path,
-      '/v1/worker/data-rights/erasure-requests',
-    );
-    expect(
-      transport.requestedUris[1].path,
-      '/v1/worker/data-rights/erasure-requests/$requestId',
-    );
-    expect(
-      transport.requestHeaders[0]['Idempotency-Key'],
-      matches(RegExp(r'^[a-f0-9]{32}$')),
-    );
-    expect(transport.bodies, ['{}', null]);
-    expect(
-      transport.requestedUris.any((uri) => uri.path.contains('/delete')),
-      isFalse,
-    );
-  });
+      expect(created.requestId, requestId);
+      expect(created.status, 'pending_review');
+      expect(created.message, contains('no data has been deleted'));
+      expect(readback.status, 'pending_review');
+      expect(transport.methods, ['POST', 'GET']);
+      expect(
+        transport.requestedUris[0].path,
+        '/v1/worker/data-rights/erasure-requests',
+      );
+      expect(
+        transport.requestedUris[1].path,
+        '/v1/worker/data-rights/erasure-requests/$requestId',
+      );
+      expect(
+        transport.requestHeaders[0]['Idempotency-Key'],
+        matches(RegExp(r'^[a-f0-9]{32}$')),
+      );
+      expect(transport.bodies, ['{}', null]);
+      expect(
+        transport.requestedUris.any((uri) => uri.path.contains('/delete')),
+        isFalse,
+      );
+    },
+  );
 
   test('reuses erasure idempotency key after a retryable failure', () async {
     final transport = _FakeTransport([
@@ -315,5 +320,4 @@ void main() {
       transport.requestHeaders[1]['Idempotency-Key'],
     );
   });
-
 }
