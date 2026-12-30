@@ -10,9 +10,11 @@ HARDWARE_DOCS = ROOT / "docs" / "hardware"
 
 class SignalIntegrityGuideTests(unittest.TestCase):
     def test_both_reference_profiles_and_review_artifacts_are_linked(self):
-        required = (
+        required_profiles = (
             "helmet-nrf52840-max86141",
             "helmet-stm32h7-icm42686",
+        )
+        required_paths = (
             "reference-designs/helmet-nrf52840-max86141/INTERFACE.md",
             "reference-designs/helmet-nrf52840-max86141/SOURCES.md",
             "reference-designs/helmet-nrf52840-max86141/BOM.bom",
@@ -24,10 +26,13 @@ class SignalIntegrityGuideTests(unittest.TestCase):
             "reference-designs/helmet-stm32h7-icm42686/stm32h7_icm42686.kicad_sch",
             "reference-designs/helmet-stm32h7-icm42686/stm32h7_icm42686.kicad_pcb",
         )
-        for item in required:
-            with self.subTest(item=item):
-                self.assertIn(item, GUIDE)
-                self.assertTrue((HARDWARE_DOCS / item).is_file(), item)
+        for profile in required_profiles:
+            with self.subTest(profile=profile):
+                self.assertIn(profile, GUIDE)
+        for path in required_paths:
+            with self.subTest(path=path):
+                self.assertIn(path, GUIDE)
+                self.assertTrue((HARDWARE_DOCS / path).is_file(), path)
 
     def test_max86141_spi_limits_are_explicit(self):
         for item in (
