@@ -26,6 +26,12 @@ DATABASES = ("gateway.sqlite3", "profiles.sqlite3", "devices.sqlite3", "central.
 MAX_ARCHIVE_BYTES = 2 * 1024 * 1024 * 1024
 MAX_FILE_BYTES = 1024 * 1024 * 1024
 ALLOWED_ROOTS = {*DATABASES, "trace-import", "demo-seeded-v1", "central-demo-seeded-v1", "central-demo-sequence", "first-run-credentials.txt", "manifest.json"}
+REQUIRED_IDENTITY_FILES = (
+    "secrets/ca.crt", "secrets/ca.key",
+    "secrets/central-server.crt", "secrets/central-server.key",
+    "secrets/gateway-client.crt", "secrets/gateway-client.key",
+    "secrets/central-operator-token", "secrets/central-responder-token",
+)
 SUPPORTED_DB_SCHEMA_VERSIONS = {
     "gateway.sqlite3": SQLiteStore.SCHEMA_VERSION,
     "profiles.sqlite3": SQLiteProfileStore.SCHEMA_VERSION,
@@ -54,6 +60,9 @@ def _sqlite_snapshot(source: Path, target: Path) -> None:
         result = target_db.execute("PRAGMA integrity_check").fetchone()
         if not result or result[0] != "ok":
             raise VolumeError(f"SQLite integrity check failed for {source.name}")
+        foreign_key_errors = target_db.execute("PRAGMA foreign_key_check").fetchall()
+        if foreign_key_errors:
+            raise VolumeError(f"SQLite foreign-key check failed for {source.name}")
         journal_mode = target_db.execute("PRAGMA journal_mode=DELETE").fetchone()
         if not journal_mode or str(journal_mode[0]).lower() != "delete":
             raise VolumeError(f"SQLite snapshot could not leave WAL mode: {source.name}")
@@ -117,6 +126,9 @@ def _preflight_database_migrations(root: Path) -> None:
             integrity = connection.execute("PRAGMA integrity_check").fetchone()
             if not integrity or integrity[0] != "ok":
                 raise VolumeError(f"migrated database failed integrity check: {name}")
+            foreign_key_errors = connection.execute("PRAGMA foreign_key_check").fetchall()
+            if foreign_key_errors:
+                raise VolumeError(f"migrated database failed foreign-key check: {name}")
             version = int(connection.execute("PRAGMA user_version").fetchone()[0])
             expected = SUPPORTED_DB_SCHEMA_VERSIONS[name]
             if version != expected:
@@ -132,31 +144,44 @@ def _preflight_database_migrations(root: Path) -> None:
             Path(str(path) + suffix).unlink(missing_ok=True)
 
 
-def create_backup(destination: str | None = None) -> Path:
-    BACKUPS.mkdir(mode=0o700, parents=True, exist_ok=True)
+def create_backup(
+    destination: str | None = None,
+    *,
+    data_dir: str | Path | None = None,
+    backup_root: str | Path | None = None,
+    staging_root: str | Path | None = None,
+) -> Path:
+    data_root = Path(data_dir).resolve() if data_dir is not None else DATA
+    backups_root = Path(backup_root).resolve() if backup_root is not None else BACKUPS
+    temporary_root = Path(staging_root).resolve() if staging_root is not None else Path("/tmp")
+    if backup_root is not None and backups_root.is_relative_to(data_root):
+        raise VolumeError("explicit backup root must be outside the live data volume")
+    backups_root.mkdir(mode=0o700, parents=True, exist_ok=True)
     if destination:
         output = Path(destination).resolve()
-        if output.parent != BACKUPS.resolve():
-            raise VolumeError("backup destination must be directly inside /data/backups")
+        if output.parent != backups_root:
+            raise VolumeError("backup destination must be directly inside the configured backup root")
     else:
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-        output = BACKUPS / f"helmet-backup-{stamp}.tar.gz"
+        output = backups_root / f"helmet-backup-{stamp}.tar.gz"
     if output.exists():
         raise VolumeError("backup destination already exists")
-    with tempfile.TemporaryDirectory(prefix="helmet-backup-", dir="/tmp") as temporary:
+    if not temporary_root.is_dir():
+        raise VolumeError("backup staging root must exist before snapshot creation")
+    with tempfile.TemporaryDirectory(prefix="helmet-backup-", dir=str(temporary_root)) as temporary:
         stage = Path(temporary)
         for name in DATABASES:
-            source = DATA / name
+            source = data_root / name
             if source.is_file():
                 _sqlite_snapshot(source, stage / name)
-        trace_source = DATA / "trace-import"
+        trace_source = data_root / "trace-import"
         if trace_source.exists():
             for item in trace_source.rglob("*"):
                 if item.is_symlink():
                     raise VolumeError("trace-import contains a symbolic link; backup refused")
             shutil.copytree(trace_source, stage / "trace-import", dirs_exist_ok=True)
         for marker_name in ("demo-seeded-v1", "central-demo-seeded-v1", "central-demo-sequence", "first-run-credentials.txt"):
-            marker = DATA / marker_name
+            marker = data_root / marker_name
             if marker.is_file():
                 shutil.copy2(marker, stage / marker.name)
         files = {
@@ -200,13 +225,24 @@ def _safe_member(name: str) -> PurePosixPath:
     return candidate
 
 
-def restore_backup(archive_path: str) -> None:
+def restore_backup(
+    archive_path: str,
+    *,
+    data_dir: str | Path | None = None,
+    backup_root: str | Path | None = None,
+    staging_root: str | Path | None = None,
+) -> None:
     if os.getpid() != 1:
         raise VolumeError("restore must run in a stopped-service one-off container, not docker exec")
+    data_root = Path(data_dir).resolve() if data_dir is not None else DATA
+    backups_root = Path(backup_root).resolve() if backup_root is not None else BACKUPS
+    temporary_root = Path(staging_root).resolve() if staging_root is not None else Path("/tmp")
     archive = Path(archive_path).resolve(strict=True)
-    if archive.parent != BACKUPS.resolve():
-        raise VolumeError("restore archive must be directly inside /data/backups")
-    with tempfile.TemporaryDirectory(prefix="helmet-restore-", dir="/tmp") as temporary:
+    if archive.parent != backups_root:
+        raise VolumeError("restore archive must be directly inside the configured backup root")
+    if not temporary_root.is_dir():
+        raise VolumeError("restore staging root must exist before archive extraction")
+    with tempfile.TemporaryDirectory(prefix="helmet-restore-", dir=str(temporary_root)) as temporary:
         stage = Path(temporary)
         total = 0
         try:
@@ -258,12 +294,7 @@ def restore_backup(archive_path: str) -> None:
         if "gateway.sqlite3" not in actual:
             raise VolumeError("backup does not contain the Gateway database")
         if "central.sqlite3" in actual or "first-run-credentials.txt" in actual:
-            required_identity = (
-                "secrets/ca.crt", "secrets/central-server.crt", "secrets/central-server.key",
-                "secrets/gateway-client.crt", "secrets/gateway-client.key",
-                "secrets/central-operator-token", "secrets/central-responder-token",
-            )
-            missing_identity = [name for name in required_identity if not (DATA / name).is_file()]
+            missing_identity = [name for name in REQUIRED_IDENTITY_FILES if not (data_root / name).is_file()]
             if missing_identity:
                 raise VolumeError(
                     "restoring central state requires the original local identity bundle in /data; "
@@ -277,6 +308,9 @@ def restore_backup(archive_path: str) -> None:
                     result = connection.execute("PRAGMA integrity_check").fetchone()
                     if not result or result[0] != "ok":
                         raise VolumeError(f"restored database failed integrity check: {name}")
+                    foreign_key_errors = connection.execute("PRAGMA foreign_key_check").fetchall()
+                    if foreign_key_errors:
+                        raise VolumeError(f"restored database failed foreign-key check: {name}")
                 finally:
                     connection.close()
         schema_versions = _database_schema_versions(stage)
@@ -286,7 +320,7 @@ def restore_backup(archive_path: str) -> None:
         _preflight_database_migrations(stage)
 
         for name in DATABASES:
-            current = DATA / name
+            current = data_root / name
             for suffix in ("", "-wal", "-shm"):
                 path = Path(str(current) + suffix)
                 if path.exists():
@@ -295,14 +329,14 @@ def restore_backup(archive_path: str) -> None:
             if candidate.exists():
                 shutil.copy2(candidate, current)
                 os.chmod(current, 0o600)
-        current_trace = DATA / "trace-import"
+        current_trace = data_root / "trace-import"
         if current_trace.exists():
             shutil.rmtree(current_trace)
         staged_trace = stage / "trace-import"
         if staged_trace.exists():
             shutil.copytree(staged_trace, current_trace)
         for marker_name in ("demo-seeded-v1", "central-demo-seeded-v1", "central-demo-sequence"):
-            marker = DATA / marker_name
+            marker = data_root / marker_name
             if marker.exists():
                 marker.unlink()
             staged_marker = stage / marker_name

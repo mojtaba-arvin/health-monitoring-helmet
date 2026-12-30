@@ -242,6 +242,17 @@ jobs:
         with:
           go-version: ${{ steps.secrets-go-version.outputs.version }}
           cache: false
+      - name: Install pinned age CLI for disaster-recovery encryption tests
+        if: steps.reuse.outputs.reuse != 'true' && (needs.classify.outputs.suite == 'python' || needs.classify.outputs.suite == 'full')
+        shell: bash
+        run: |
+          set -euo pipefail
+          source deploy/secrets/tool-versions.env
+          go install filippo.io/age/cmd/age@"${AGE_VERSION}"
+          go install filippo.io/age/cmd/age-keygen@"${AGE_VERSION}"
+          printf '%s\n' "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          test -x "$(go env GOPATH)/bin/age"
+          test -x "$(go env GOPATH)/bin/age-keygen"
 
       - name: Build Rust HAL replay adapter for Trace Package tests
         if: steps.reuse.outputs.reuse != 'true' && needs.classify.outputs.suite == 'full'

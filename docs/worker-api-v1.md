@@ -152,7 +152,7 @@ Accepts exactly one boolean field:
 {"share_optional_diagnostics":true}
 ```
 
-The preference is stored against the authenticated worker ID. Another worker cannot read or change it. `POST` is temporarily accepted as a compatibility alias for existing Worker app clients; new clients should use `PUT`.
+The preference is stored against the authenticated worker ID. Another worker cannot read or change it. `POST` is temporarily accepted as a compatibility alias for existing Worker app clients; new clients should use `PUT`. This legacy preference is not a versioned consent receipt and never authorizes transmission; the alert-only policy still blocks optional diagnostics.
 
 ## Errors
 
@@ -170,8 +170,54 @@ The preference is stored against the authenticated worker ID. Another worker can
 
 - Use HTTPS with normal certificate validation. Do not disable TLS verification in the mobile client.
 - Browser origins, if any, must be explicitly allow-listed by Central. The API uses bearer authorization and does not use cookie sessions.
-- Gateway records authentication/session lifecycle in its security audit. Central records worker actions in its bounded-retention `worker_audit` table in the same transaction as the action.
-- Audit records contain principal, purpose, resource ID, action, outcome, and timestamp only. Do not log bearer tokens, passwords, raw support payloads, health measurements, or sensor readings.
+- Gateway records authentication/session lifecycle in its security audit. Central records ordinary worker actions in its bounded-retention `worker_audit` table in the same transaction as the action.
+- Worker privacy and data-rights events use the separate `worker_privacy_audit` table and the ConsentRegistry audit ledger. These privacy audit records contain only a random `subject_ref`, purpose, resource ID, outcome, timestamp, and retention metadata; they do not contain worker, tenant, site, or device identifiers or free-form payloads.
+- Do not log bearer tokens, passwords, raw support payloads, health measurements, or sensor readings.
 - Support requests contain no free-form message or personal data. Their status is truthful: no delivery or acknowledgement is implied by local acceptance.
 - Worker device responses expose operational state only. Adding health measurements, location, or raw telemetry requires a separate privacy and purpose review.
 - Worker alert acknowledgement is separate from the responder incident state machine.
+
+
+## Worker privacy summary and data rights
+
+The canonical routes below use `/api/v1`. The legacy `/v1` prefix remains a compatibility alias. All routes require a Worker bearer session and derive scope from the authenticated identity; clients cannot supply or widen tenant, site, device, or worker identifiers.
+
+### GET /api/v1/worker/privacy-summary
+
+Returns the authenticated worker's role, one-site/one-device scope, incident visibility, configured data recipients, and current privacy policy state. The response intentionally omits direct identifiers. The current deployment reports Gateway and Central as the only operational-data recipients, no external recipients, assigned-device alerts only, no responder incident queue or incident transitions, `alert_only_mode=true`, and `human_data_enabled=false`.
+
+The `optional_diagnostics_consent_status` is one of `not_recorded`, `active`, `revoked`, `expired`, or `inactive_policy`. A status of `active` describes the receipt only; it does not mean transmission is allowed.
+
+### GET /api/v1/worker/privacy-consents
+
+Returns the worker's own versioned consent receipts. Responses contain consent ID, purpose, policy/text versions, scope, recipients, effective/expiry/revocation timestamps, and status. They never return the pseudonymous subject reference.
+
+### POST /api/v1/worker/privacy-consents
+
+Accepts exactly one purpose:
+
+```json
+{"purpose":"optional_diagnostics"}
+```
+
+The server fixes the scope to `assigned_device_optional_diagnostics`, the recipient to `central`, and the consent text version to `worker-privacy-v1`. Receipts expire after 30 days and can be revoked. Repeated grants return the existing active receipt rather than creating duplicates.
+
+**A consent receipt is not a transmission switch or a legal authorization.** The current alert-only policy continues to block optional diagnostics, and human data remains disabled. The Gateway ingest boundary continues to reject human-data events. No optional diagnostics or human-health data is transmitted by this API.
+
+### POST /api/v1/worker/privacy-consents/{consent_id}/revocation
+
+Accepts an empty JSON object and revokes only a receipt owned by the authenticated worker:
+
+```json
+{}
+```
+
+### POST /api/v1/worker/data-rights/erasure-requests
+
+Accepts an empty JSON object and requires an `Idempotency-Key` header containing 8-128 safe characters. The request is limited to the worker's authenticated assigned-device operational-data scope. A new request returns `201`; an idempotent replay returns `200`.
+
+The response status is `pending_review`. Submission does not delete data and does not claim completion. A privacy operator must review the request and perform any permitted deletion through the existing privacy-operator authorization and data-lifecycle operations. Worker identities receive `request_data_erasure`, not `delete_operational_metadata`.
+
+### GET /api/v1/worker/data-rights/erasure-requests/{request_id}
+
+Returns only the authenticated worker's own request. Cross-worker or cross-assignment reads are denied. The response contains the request ID, pending-review status, creation time, and an explicit statement that no data has been deleted; it omits direct identity and assignment identifiers.

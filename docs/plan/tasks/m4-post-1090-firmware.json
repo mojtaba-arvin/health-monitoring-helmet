@@ -98,17 +98,18 @@
       "research": false,
       "parallel_group": "N",
       "issue": 935,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Extend the existing exact-target firmware matrix to every declared BSP target without a duplicate pipeline.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Rerun exact-head T1 after the pinned lockfile commit-message newline correction; then merge through the authorized gate and verify all seven protected-main signing, attestation, upload/download, checksum, signature, and provenance read-back jobs before final closure.",
+      "next_action": "Task complete. PR #1548 merged at main SHA e8e7aa3b46403698b3fdc2e55bc9f501ee4bf95d. Gateway GH-001 request #19437 / workflow run #52631739251 completed successfully on that exact source SHA: all seven target builds and all seven signing jobs passed, including protected-main signature verification, Cosign signing, attestations, content-addressed artifact upload/read-back, checksums, and provenance verification. Main Guard #52631415724 passed. Physical-board/HIL acceptance remains separate and UNVERIFIED.",
       "external_prerequisites": [],
-      "parent_issue": 899
+      "parent_issue": 899,
+      "completed_by_pr": 1548
     },
     {
       "id": "M4-S4-EXAMPLE-FULL-SIM",

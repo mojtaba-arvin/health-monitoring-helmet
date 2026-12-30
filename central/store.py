@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import sqlite3
 import time
@@ -585,13 +586,16 @@ class CentralStore:
             raise CentralStorageError("retention transaction failed") from exc
 
     def backup_to(self, destination: str | Path) -> None:
-        target_path = Path(destination)
-        target_path.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            with closing(self._connect()) as source, closing(sqlite3.connect(str(target_path))) as target:
-                source.backup(target)
-        except sqlite3.Error as exc:
-            raise CentralStorageError("database backup failed") from exc
+        """Create a read-only-source online backup with integrity and foreign-key validation."""
+        backup_database_from_path(self.path, destination)
+
+    def export_recovery_state(self, destination: str | Path, *, now: float | None = None) -> dict[str, Any]:
+        return export_recovery_state_from_path(self.path, destination, now=now)
+
+    def reconcile_recovery_state(
+        self, ledger_path: str | Path, *, now: float | None = None
+    ) -> dict[str, Any]:
+        return reconcile_recovery_state_from_path(self.path, ledger_path, now=now)
 
     def health(self) -> dict[str, str]:
         try:
@@ -602,3 +606,277 @@ class CentralStore:
                 return {"status": "ok", "storage": "wal"}
         except sqlite3.Error:
             return {"status": "degraded", "storage": "unavailable"}
+
+
+
+
+
+def backup_database_from_path(
+    database_path: str | Path,
+    destination: str | Path,
+) -> dict[str, Any]:
+    """Create a consistent Central SQLite snapshot without opening the live DB for writes."""
+    source_path = Path(database_path).expanduser().resolve(strict=True)
+    target_path = Path(destination).expanduser().resolve()
+    if target_path == source_path or target_path.exists():
+        raise CentralStorageError("backup destination must be a new file separate from the live database")
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor = os.open(target_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    os.close(descriptor)
+    source = None
+    target = None
+    try:
+        source = sqlite3.connect(source_path.as_uri() + "?mode=ro", uri=True, timeout=5.0)
+        target = sqlite3.connect(str(target_path), timeout=5.0)
+        source.backup(target)
+        version = int(target.execute("PRAGMA user_version").fetchone()[0])
+        if version != CentralStore.SCHEMA_VERSION:
+            raise CentralStorageError("backup schema version does not match the running Central service")
+        integrity = target.execute("PRAGMA integrity_check").fetchone()[0]
+        foreign_key_errors = target.execute("PRAGMA foreign_key_check").fetchall()
+        if integrity != "ok" or foreign_key_errors:
+            raise CentralStorageError("database backup failed integrity or foreign-key validation")
+        target.execute("PRAGMA journal_mode=DELETE")
+        target.close()
+        target = None
+        source.close()
+        source = None
+        return {
+            "path": str(target_path),
+            "sha256": _recovery_sha256(target_path),
+            "schema_version": version,
+            "integrity": integrity,
+            "foreign_key_errors": 0,
+        }
+    except Exception as exc:
+        if target is not None:
+            target.close()
+        if source is not None:
+            source.close()
+        target_path.unlink(missing_ok=True)
+        if isinstance(exc, CentralStorageError):
+            raise
+        raise CentralStorageError("database backup failed") from exc
+
+_RECOVERY_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+
+
+def _recovery_write_private(path: Path, raw: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    try:
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+    except Exception:
+        path.unlink(missing_ok=True)
+        raise
+
+
+def _recovery_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def export_recovery_state_from_path(
+    database_path: str | Path,
+    destination: str | Path,
+    *,
+    now: float | None = None,
+) -> dict[str, Any]:
+    """Export active device tombstones and monotonic event-retention watermarks read-only."""
+    source_path = Path(database_path).expanduser().resolve(strict=True)
+    target = Path(destination).expanduser()
+    if target.resolve() == source_path or target.exists():
+        raise CentralStorageError("recovery-state destination must be a new separate file")
+    exported_at = float(time.time() if now is None else now)
+    if not (exported_at >= 0 and exported_at < float("inf")):
+        raise CentralStorageError("recovery-state export requires a finite timestamp")
+    connection = None
+    try:
+        connection = sqlite3.connect(source_path.as_uri() + "?mode=ro", uri=True, timeout=5.0)
+        connection.row_factory = sqlite3.Row
+        tables = {
+            row[0] for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            ).fetchall()
+        }
+        if not {"device_tombstones", "event_retention_watermarks"} <= tables:
+            raise CentralStorageError("Central database does not contain the supported recovery schema")
+        database_schema_version = int(connection.execute("PRAGMA user_version").fetchone()[0])
+        if database_schema_version != CentralStore.SCHEMA_VERSION:
+            raise CentralStorageError("Central recovery export requires the current schema version")
+        tombstones = [
+            dict(row) for row in connection.execute(
+                "SELECT tenant_id, site_id, device_id, deleted_at, expires_at "
+                "FROM device_tombstones WHERE expires_at > ? "
+                "ORDER BY tenant_id, site_id, device_id",
+                (exported_at,),
+            ).fetchall()
+        ]
+        watermarks = [
+            dict(row) for row in connection.execute(
+                "SELECT tenant_id, site_id, max_deleted_id, updated_at "
+                "FROM event_retention_watermarks ORDER BY tenant_id, site_id"
+            ).fetchall()
+        ]
+    except sqlite3.Error as exc:
+        raise CentralStorageError("Central recovery-state export failed") from exc
+    finally:
+        if connection is not None:
+            connection.close()
+    payload = {
+        "schema_version": 1,
+        "database_schema_version": database_schema_version,
+        "created_at": exported_at,
+        "device_tombstones": tombstones,
+        "event_retention_watermarks": watermarks,
+    }
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii")
+    envelope = {"payload": payload, "sha256": hashlib.sha256(canonical).hexdigest()}
+    raw = json.dumps(envelope, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii")
+    _recovery_write_private(target, raw)
+    return {
+        "path": str(target),
+        "sha256": _recovery_sha256(target),
+        "tombstone_count": len(tombstones),
+        "watermark_count": len(watermarks),
+        "created_at": exported_at,
+    }
+
+
+def _load_central_recovery_state(path: str | Path) -> dict[str, Any]:
+    try:
+        envelope = json.loads(Path(path).read_text(encoding="ascii"))
+        payload = envelope["payload"]
+        canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii")
+        if (
+            not isinstance(envelope, dict)
+            or not isinstance(payload, dict)
+            or set(envelope) != {"payload", "sha256"}
+            or hashlib.sha256(canonical).hexdigest() != envelope["sha256"]
+            or set(payload) != {
+                "schema_version", "database_schema_version", "created_at",
+                "device_tombstones", "event_retention_watermarks",
+            }
+            or payload["schema_version"] != 1
+            or payload["database_schema_version"] != CentralStore.SCHEMA_VERSION
+            or type(payload["created_at"]) not in (int, float)
+            or type(payload["created_at"]) not in (int, float)
+            or not (payload["created_at"] >= 0 and payload["created_at"] < float("inf"))
+            or not isinstance(payload["device_tombstones"], list)
+            or not isinstance(payload["event_retention_watermarks"], list)
+        ):
+            raise ValueError("Central recovery-state envelope is invalid")
+        for row in payload["device_tombstones"]:
+            if (
+                not isinstance(row, dict)
+                or set(row) != {"tenant_id", "site_id", "device_id", "deleted_at", "expires_at"}
+                or any(not isinstance(row[k], str) or not _RECOVERY_ID.fullmatch(row[k]) for k in ("tenant_id", "site_id", "device_id"))
+                or type(row["deleted_at"]) not in (int, float)
+                or type(row["expires_at"]) not in (int, float)
+                or not (row["deleted_at"] >= 0 and row["deleted_at"] < float("inf"))
+                or not (row["expires_at"] > row["deleted_at"] and row["expires_at"] < float("inf"))
+            ):
+                raise ValueError("Central recovery-state tombstone is invalid")
+        for row in payload["event_retention_watermarks"]:
+            if (
+                not isinstance(row, dict)
+                or set(row) != {"tenant_id", "site_id", "max_deleted_id", "updated_at"}
+                or any(not isinstance(row[k], str) or not _RECOVERY_ID.fullmatch(row[k]) for k in ("tenant_id", "site_id"))
+                or type(row["max_deleted_id"]) is not int
+                or row["max_deleted_id"] <= 0
+                or type(row["updated_at"]) not in (int, float)
+                or not (row["updated_at"] >= 0 and row["updated_at"] < float("inf"))
+            ):
+                raise ValueError("Central recovery-state watermark is invalid")
+        return payload
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+        raise CentralStorageError("Central recovery-state ledger is invalid or corrupt") from exc
+
+
+def reconcile_recovery_state_from_path(
+    database_path: str | Path,
+    ledger_path: str | Path,
+    *,
+    now: float | None = None,
+) -> dict[str, Any]:
+    """Monotonically merge a separately retained Central deletion/retention ledger."""
+    target = Path(database_path).expanduser().resolve(strict=True)
+    current_time = float(time.time() if now is None else now)
+    if not (current_time >= 0 and current_time < float("inf")):
+        raise CentralStorageError("Central recovery reconciliation requires a finite timestamp")
+    payload = _load_central_recovery_state(ledger_path)
+    connection = None
+    try:
+        connection = sqlite3.connect(str(target), timeout=5.0, isolation_level=None)
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys=ON")
+        tables = {
+            row[0] for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            ).fetchall()
+        }
+        if not {"events", "device_tombstones", "event_retention_watermarks"} <= tables:
+            raise CentralStorageError("restored database does not contain the supported Central recovery schema")
+        version = int(connection.execute("PRAGMA user_version").fetchone()[0])
+        if version != CentralStore.SCHEMA_VERSION:
+            raise CentralStorageError("restored Central database schema version is unsupported")
+        connection.execute("BEGIN IMMEDIATE")
+        tombstones_reconciled = 0
+        events_removed = 0
+        for row in payload["device_tombstones"]:
+            if row["expires_at"] <= current_time:
+                continue
+            events_removed += connection.execute(
+                "DELETE FROM events WHERE tenant_id=? AND site_id=? AND device_id=?",
+                (row["tenant_id"], row["site_id"], row["device_id"]),
+            ).rowcount
+            connection.execute("""
+                INSERT INTO device_tombstones(
+                    tenant_id, site_id, device_id, deleted_at, expires_at
+                ) VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(tenant_id, site_id, device_id) DO UPDATE SET
+                    deleted_at=MAX(device_tombstones.deleted_at, excluded.deleted_at),
+                    expires_at=MAX(device_tombstones.expires_at, excluded.expires_at)
+            """, (
+                row["tenant_id"], row["site_id"], row["device_id"],
+                row["deleted_at"], row["expires_at"],
+            ))
+            tombstones_reconciled += 1
+        watermarks_reconciled = 0
+        for row in payload["event_retention_watermarks"]:
+            connection.execute("""
+                INSERT INTO event_retention_watermarks(
+                    tenant_id, site_id, max_deleted_id, updated_at
+                ) VALUES (?, ?, ?, ?)
+                ON CONFLICT(tenant_id, site_id) DO UPDATE SET
+                    max_deleted_id=MAX(
+                        event_retention_watermarks.max_deleted_id, excluded.max_deleted_id
+                    ),
+                    updated_at=MAX(event_retention_watermarks.updated_at, excluded.updated_at)
+            """, (row["tenant_id"], row["site_id"], row["max_deleted_id"], row["updated_at"]))
+            watermarks_reconciled += 1
+        connection.commit()
+        integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
+        foreign_key_errors = connection.execute("PRAGMA foreign_key_check").fetchall()
+        if integrity != "ok" or foreign_key_errors:
+            raise CentralStorageError("reconciled Central database failed integrity or foreign-key validation")
+        connection.execute("PRAGMA journal_mode=DELETE")
+        return {
+            "path": str(target),
+            "tombstones_reconciled": tombstones_reconciled,
+            "events_removed": events_removed,
+            "watermarks_reconciled": watermarks_reconciled,
+            "integrity": integrity,
+            "sha256": _recovery_sha256(target),
+        }
+    except sqlite3.Error as exc:
+        raise CentralStorageError("Central recovery-state reconciliation failed") from exc
+    finally:
+        if connection is not None:
+            connection.close()

@@ -1,161 +1,210 @@
 {
-  "schema_version": 1,
   "api_version": "1.0.0",
-  "vectors": {
-    "firmware_protocol_payload": {
-      "producer": "firmware",
+  "boundaries": [
+    {
       "consumer": "gateway",
-      "protocol_major": 1,
-      "protocol_minor": 0,
-      "payload_hex": "a2000101a100187b",
+      "contract": "protocol-v1.0",
+      "producer": "firmware"
+    },
+    {
+      "consumer": "gateway",
+      "contract": "SensorWindowIngest",
+      "producer": "simulator"
+    },
+    {
+      "consumer": "central",
+      "contract": "EventIngest",
+      "producer": "gateway"
+    },
+    {
+      "consumer": "responder",
+      "contract": "IncidentPage",
+      "producer": "central"
+    },
+    {
+      "consumer": "worker",
+      "contract": "WorkerProfile",
+      "producer": "central"
+    },
+    {
+      "consumer": "central",
+      "contract": "WorkerPrivacySummary/Consent/ErasureRequest",
+      "producer": "worker"
+    }
+  ],
+  "client_routes": {
+    "responder": [
+      {
+        "method": "GET",
+        "operation_id": "listIncidents",
+        "path": "/v1/incidents"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listIncidentResponders",
+        "path": "/v1/incidents/incident-example/responders"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listIncidentNotifications",
+        "path": "/v1/incidents/incident-example/notifications"
+      },
+      {
+        "method": "POST",
+        "operation_id": "transitionIncident",
+        "path": "/v1/incidents/incident-example/transitions"
+      },
+      {
+        "method": "POST",
+        "operation_id": "replayDeadLetterNotification",
+        "path": "/v1/incidents/incident-example/notifications/notification-example/replay"
+      }
+    ],
+    "worker": [
+      {
+        "method": "GET",
+        "operation_id": "readWorkerProfile",
+        "path": "/v1/worker/me"
+      },
+      {
+        "method": "GET",
+        "operation_id": "readWorkerDevice",
+        "path": "/v1/worker/device"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listWorkerAlerts",
+        "path": "/v1/worker/alerts"
+      },
+      {
+        "method": "POST",
+        "operation_id": "acknowledgeWorkerAlert",
+        "path": "/v1/worker/alerts/alert-example/acknowledgements"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createWorkerSupportRequest",
+        "path": "/v1/worker/support-requests"
+      },
+      {
+        "method": "GET",
+        "operation_id": "readWorkerSupportRequest",
+        "path": "/v1/worker/support-requests/request-example"
+      },
+      {
+        "method": "GET",
+        "operation_id": "readWorkerPrivacyPreferences",
+        "path": "/v1/worker/privacy-preferences"
+      },
+      {
+        "method": "PUT",
+        "operation_id": "updateWorkerPrivacyPreferences",
+        "path": "/v1/worker/privacy-preferences"
+      },
+      {
+        "method": "GET",
+        "operation_id": "readWorkerPrivacySummary",
+        "path": "/v1/worker/privacy-summary"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listWorkerPrivacyConsents",
+        "path": "/v1/worker/privacy-consents"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createWorkerPrivacyConsent",
+        "path": "/v1/worker/privacy-consents"
+      },
+      {
+        "method": "POST",
+        "operation_id": "revokeWorkerPrivacyConsent",
+        "path": "/v1/worker/privacy-consents/consent_0123456789abcdef0123456789abcdef/revocation"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createWorkerErasureRequest",
+        "path": "/v1/worker/data-rights/erasure-requests"
+      },
+      {
+        "method": "GET",
+        "operation_id": "readWorkerErasureRequest",
+        "path": "/v1/worker/data-rights/erasure-requests/wdreq_0123456789abcdef0123456789abcdef"
+      }
+    ]
+  },
+  "schema_version": 1,
+  "vectors": {
+    "central_ingest_receipt": {
+      "consumer": "simulator",
+      "payload": {
+        "accepted": true,
+        "duplicate": false
+      },
+      "producer": "central",
+      "schema": "IngestReceipt"
+    },
+    "firmware_protocol_payload": {
       "cddl": "proto/protocol.cddl",
       "codec": "crates/helmet-proto/src/lib.rs",
-      "golden_test": "tests/test_protocol_codec.py::ProtocolCodecTests.test_codec_golden_vectors"
+      "consumer": "gateway",
+      "golden_test": "tests/test_protocol_codec.py::ProtocolCodecTests.test_codec_golden_vectors",
+      "payload_hex": "a2000101a100187b",
+      "producer": "firmware",
+      "protocol_major": 1,
+      "protocol_minor": 0
+    },
+    "gateway_to_central_event": {
+      "consumer": "central",
+      "payload": {
+        "boot_id": "boot-synthetic-001",
+        "device_id": "device-synthetic-001",
+        "event_id": "event-synthetic-001",
+        "human_data": false,
+        "sequence": 1,
+        "source_class": "synthetic"
+      },
+      "producer": "gateway",
+      "schema": "EventIngest"
     },
     "simulator_sensor_window": {
-      "producer": "simulator",
       "consumer": "gateway",
-      "schema": "SensorWindowIngest",
       "payload": {
-        "event_id": "window-synthetic-001",
-        "device_id": "device-synthetic-001",
         "boot_id": "boot-synthetic-001",
-        "sequence": 1,
-        "modality": "ppg",
         "channels": [
           {
             "channel_id": "ppg-ir",
-            "unit": "adc_count",
             "samples": [
               {
                 "sequence": 1,
                 "timestamp_ms": 100,
                 "value": 100
               }
-            ]
+            ],
+            "unit": "adc_count"
           }
-        ]
-      }
-    },
-    "gateway_to_central_event": {
-      "producer": "gateway",
-      "consumer": "central",
-      "schema": "EventIngest",
-      "payload": {
-        "event_id": "event-synthetic-001",
+        ],
         "device_id": "device-synthetic-001",
-        "boot_id": "boot-synthetic-001",
-        "sequence": 1,
-        "source_class": "synthetic",
-        "human_data": false
-      }
-    },
-    "central_ingest_receipt": {
-      "producer": "central",
-      "consumer": "simulator",
-      "schema": "IngestReceipt",
-      "payload": {
-        "accepted": true,
-        "duplicate": false
-      }
-    }
-  },
-  "boundaries": [
-    {
-      "producer": "firmware",
-      "consumer": "gateway",
-      "contract": "protocol-v1.0"
-    },
-    {
+        "event_id": "window-synthetic-001",
+        "modality": "ppg",
+        "sequence": 1
+      },
       "producer": "simulator",
-      "consumer": "gateway",
-      "contract": "SensorWindowIngest"
+      "schema": "SensorWindowIngest"
     },
-    {
-      "producer": "gateway",
+    "worker_erasure_request": {
       "consumer": "central",
-      "contract": "EventIngest"
+      "payload": {},
+      "producer": "worker",
+      "schema": "WorkerErasureRequestCreate"
     },
-    {
-      "producer": "central",
-      "consumer": "responder",
-      "contract": "IncidentPage"
-    },
-    {
-      "producer": "central",
-      "consumer": "worker",
-      "contract": "WorkerProfile"
+    "worker_privacy_consent": {
+      "consumer": "central",
+      "payload": {
+        "purpose": "optional_diagnostics"
+      },
+      "producer": "worker",
+      "schema": "WorkerPrivacyConsentCreate"
     }
-  ],
-  "client_routes": {
-    "worker": [
-      {
-        "method": "GET",
-        "path": "/v1/worker/me",
-        "operation_id": "readWorkerProfile"
-      },
-      {
-        "method": "GET",
-        "path": "/v1/worker/device",
-        "operation_id": "readWorkerDevice"
-      },
-      {
-        "method": "GET",
-        "path": "/v1/worker/alerts",
-        "operation_id": "listWorkerAlerts"
-      },
-      {
-        "method": "POST",
-        "path": "/v1/worker/alerts/alert-example/acknowledgements",
-        "operation_id": "acknowledgeWorkerAlert"
-      },
-      {
-        "method": "POST",
-        "path": "/v1/worker/support-requests",
-        "operation_id": "createWorkerSupportRequest"
-      },
-      {
-        "method": "GET",
-        "path": "/v1/worker/support-requests/request-example",
-        "operation_id": "readWorkerSupportRequest"
-      },
-      {
-        "method": "GET",
-        "path": "/v1/worker/privacy-preferences",
-        "operation_id": "readWorkerPrivacyPreferences"
-      },
-      {
-        "method": "PUT",
-        "path": "/v1/worker/privacy-preferences",
-        "operation_id": "updateWorkerPrivacyPreferences"
-      }
-    ],
-    "responder": [
-      {
-        "method": "GET",
-        "path": "/v1/incidents",
-        "operation_id": "listIncidents"
-      },
-      {
-        "method": "GET",
-        "path": "/v1/incidents/incident-example/responders",
-        "operation_id": "listIncidentResponders"
-      },
-      {
-        "method": "GET",
-        "path": "/v1/incidents/incident-example/notifications",
-        "operation_id": "listIncidentNotifications"
-      },
-      {
-        "method": "POST",
-        "path": "/v1/incidents/incident-example/transitions",
-        "operation_id": "transitionIncident"
-      },
-      {
-        "method": "POST",
-        "path": "/v1/incidents/incident-example/notifications/notification-example/replay",
-        "operation_id": "replayDeadLetterNotification"
-      }
-    ]
   }
 }

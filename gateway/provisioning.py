@@ -573,7 +573,9 @@ class ProvisioningRepository:
                 db.execute("ROLLBACK")
                 raise
 
-    def mark_factory_reset(self, tenant_id: str, device_id: str, now: float) -> list[tuple[str, str]]:
+    def mark_factory_reset(
+        self, tenant_id: str, device_id: str, now: float
+    ) -> list[tuple[str, str, bool]]:
         with closing(self.store._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
             try:
@@ -584,22 +586,26 @@ class ProvisioningRepository:
                     """,
                     (now, now, tenant_id, device_id),
                 )
-                db.execute(
-                    """
-                    UPDATE device_identity_keys SET state='revocation_pending'
-                    WHERE tenant_id=? AND device_id=? AND state NOT IN ('revoked','destroyed')
-                    """,
-                    (tenant_id, device_id),
-                )
                 rows = db.execute(
                     """
-                    SELECT provider_id, handle_id FROM device_identity_keys
-                    WHERE tenant_id=? AND device_id=? AND state='revocation_pending'
+                    SELECT provider_id, handle_id, state FROM device_identity_keys
+                    WHERE tenant_id=? AND device_id=? AND state!='destroyed'
+                    ORDER BY key_epoch ASC, provider_id ASC
                     """,
                     (tenant_id, device_id),
                 ).fetchall()
+                db.execute(
+                    """
+                    UPDATE device_identity_keys SET state='revocation_pending'
+                    WHERE tenant_id=? AND device_id=? AND state!='destroyed'
+                    """,
+                    (tenant_id, device_id),
+                )
                 db.execute("COMMIT")
-                return [(row["provider_id"], row["handle_id"]) for row in rows]
+                return [
+                    (row["provider_id"], row["handle_id"], row["state"] == "revoked")
+                    for row in rows
+                ]
             except Exception:
                 db.execute("ROLLBACK")
                 raise
@@ -1081,12 +1087,13 @@ class ProvisioningService:
             principal.tenant_id, device_id, float(self.clock())
         )
         failures = 0
-        for provider_id, handle_id in handles:
+        for provider_id, handle_id, already_revoked in handles:
             if provider_id != self.key_provider.provider_id:
                 failures += 1
                 continue
             try:
-                self.key_provider.revoke_key(handle_id)
+                if not already_revoked:
+                    self.key_provider.revoke_key(handle_id)
                 self.key_provider.destroy_key(handle_id)
                 self.repository.set_key_state(
                     principal.tenant_id, device_id, handle_id, "destroyed", float(self.clock())

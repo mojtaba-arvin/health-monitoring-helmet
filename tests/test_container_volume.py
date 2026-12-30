@@ -197,7 +197,7 @@ class ContainerVolumeSchemaTests(unittest.TestCase):
             secrets = root / "secrets"
             secrets.mkdir()
             for name in (
-                "ca.crt", "central-server.crt", "central-server.key",
+                "ca.crt", "ca.key", "central-server.crt", "central-server.key",
                 "gateway-client.crt", "gateway-client.key",
                 "central-operator-token", "central-responder-token",
             ):
