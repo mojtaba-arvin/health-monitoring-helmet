@@ -2066,7 +2066,7 @@ mod tests {
                 .as_array()
                 .unwrap()
                 .len(),
-            4
+            5
         );
         assert_eq!(
             response["driver_catalog"]["entries"][0]["driver_id"],
@@ -2086,14 +2086,26 @@ mod tests {
         );
         assert_eq!(
             response["driver_catalog"]["entries"][2]["driver_id"],
-            "tdk.icm42686.imu"
+            "bosch.bme680.environment"
+        );
+        assert_eq!(
+            response["driver_catalog"]["entries"][2]["conformance"],
+            "INTERFACE_CONTRACT"
         );
         assert_eq!(
             response["driver_catalog"]["entries"][3]["driver_id"],
-            "ublox.max-m10s.gnss"
+            "tdk.icm42686.imu"
         );
         assert_eq!(
             response["driver_catalog"]["entries"][3]["conformance"],
+            "HOST_TESTED"
+        );
+        assert_eq!(
+            response["driver_catalog"]["entries"][4]["driver_id"],
+            "ublox.max-m10s.gnss"
+        );
+        assert_eq!(
+            response["driver_catalog"]["entries"][4]["conformance"],
             "UNVERIFIED"
         );
         assert!(response["driver_catalog"]["resolution"].is_null());

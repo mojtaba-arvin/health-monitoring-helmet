@@ -956,7 +956,6 @@ class TaskGraphTests(unittest.TestCase):
         expected_agent = {
             "M4-FND-A11Y-APPS",
             "M4-FND-CAPACITY",
-            "M4-FND-COVERAGE",
             "M4-FND-DATA-CATALOG",
             "M4-FND-DESIGN-SYSTEM",
             "M4-FND-FHIR",
@@ -991,7 +990,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S12-SX1262",
             "M4-S13-BEHAVIORAL-MODELS",
             "M4-S13-FIDELITY",
-            "M4-S13-SIGNAL-INTEGRITY",
             "M4-S14-COMPOSE-PROFILES",
             "M4-S14-EXPERIMENT-MANAGER",
             "M4-S14-MOCK-TOOL",

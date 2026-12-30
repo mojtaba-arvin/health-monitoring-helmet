@@ -233,6 +233,43 @@ pub const BUILTIN_DRIVER_CATALOG: &[DriverManifest] = &[
         ],
     },
     DriverManifest {
+        driver_id: "bosch.bme680.environment",
+        version: DriverVersion::new(0, 1, 0),
+        vendor: "Bosch Sensortec",
+        model: "BME680",
+        source_url: "https://github.com/mojtaba-arvin/health-monitoring-helmet/tree/b9e3646ac883dc185683a9fc02da47739054d425/crates/helmet-drivers-env-bme680",
+        source_revision: "b9e3646ac883dc185683a9fc02da47739054d425",
+        supported_roles: &["environmental"],
+        supported_interfaces: &[Interface::I2c, Interface::Spi],
+        required_capabilities: CapabilitySet::EMPTY,
+        minimum_bus_frequency_hz: None,
+        profile_schema: ProfileSchemaRange { minimum: 1, maximum: 1 },
+        firmware_compatibility: VersionRange {
+            minimum: DriverVersion::new(0, 1, 0),
+            maximum: DriverVersion::new(0, 1, 0),
+        },
+        toolchain_compatibility: VersionRange {
+            minimum: DriverVersion::new(1, 83, 0),
+            maximum: DriverVersion::new(1, 88, 0),
+        },
+        license_spdx: "MPL-2.0",
+        firmware_blobs: &[],
+        source_redistribution_allowed: true,
+        firmware_redistribution_allowed: true,
+        dependencies: &[],
+        conformance: DriverConformance::InterfaceContract,
+        known_limitations: &[
+            "BME680 low-gas variant only (chip ID 0x61, variant ID 0x00); BME688/high-gas variants are rejected.",
+            "Samples preserve raw ADC channels and all 42 factory calibration bytes; no compensated values or gas calibration accuracy is claimed.",
+            "Gas resistance is usable only when the sensor reports gas-valid and heater-stable; the caller must supply heater configuration.",
+            "Four-wire SPI mode 0/3 only; three-wire SPI is unsupported. I2C uses address 0x76 or 0x77 and power-on CSB/SDO interface selection.",
+            "Forced mode only; normal-mode cadence, standby scheduling, and IIR filtering are not implemented.",
+            "No BSEC, IAQ, VOC, air-quality, health, or safety inference is provided.",
+            "Host conformance and simulator fixtures do not establish target firmware, board wiring, supply rails, physical support, calibration accuracy, or HIL.",
+            "No board or BME680 physical population is selected; physical status remains UNVERIFIED.",
+        ],
+    },
+    DriverManifest {
         driver_id: "tdk.icm42686.imu",
         version: DriverVersion::new(0, 1, 0),
         vendor: "TDK InvenSense",
@@ -674,19 +711,34 @@ mod tests {
     #[test]
     fn built_in_catalog_marks_unverified_candidates_without_promoting_them() {
         let catalog = DriverCatalog::new(BUILTIN_DRIVER_CATALOG);
-        assert_eq!(BUILTIN_DRIVER_CATALOG.len(), 4);
+        assert_eq!(BUILTIN_DRIVER_CATALOG.len(), 5);
         assert_eq!(BUILTIN_DRIVER_CATALOG[0].driver_id, "adi.max86141.ppg");
         assert_eq!(
             BUILTIN_DRIVER_CATALOG[1].driver_id,
             "bosch.bme280.environment"
         );
-        assert_eq!(BUILTIN_DRIVER_CATALOG[2].driver_id, "tdk.icm42686.imu");
-        assert_eq!(BUILTIN_DRIVER_CATALOG[3].driver_id, "ublox.max-m10s.gnss");
-        assert!(BUILTIN_DRIVER_CATALOG[..3]
-            .iter()
-            .all(|manifest| manifest.conformance == DriverConformance::HostTested));
         assert_eq!(
-            BUILTIN_DRIVER_CATALOG[3].conformance,
+            BUILTIN_DRIVER_CATALOG[2].driver_id,
+            "bosch.bme680.environment"
+        );
+        assert_eq!(BUILTIN_DRIVER_CATALOG[3].driver_id, "tdk.icm42686.imu");
+        assert_eq!(BUILTIN_DRIVER_CATALOG[4].driver_id, "ublox.max-m10s.gnss");
+        for index in [0, 1, 3] {
+            assert_eq!(
+                BUILTIN_DRIVER_CATALOG[index].conformance,
+                DriverConformance::HostTested
+            );
+        }
+        assert_eq!(
+            BUILTIN_DRIVER_CATALOG[2].conformance,
+            DriverConformance::InterfaceContract
+        );
+        assert!(BUILTIN_DRIVER_CATALOG[2]
+            .known_limitations
+            .iter()
+            .any(|limitation| limitation.contains("physical status remains UNVERIFIED")));
+        assert_eq!(
+            BUILTIN_DRIVER_CATALOG[4].conformance,
             DriverConformance::Unverified
         );
         assert!(catalog.validate().is_ok());

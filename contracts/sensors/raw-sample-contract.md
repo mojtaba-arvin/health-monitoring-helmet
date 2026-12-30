@@ -28,3 +28,34 @@ No numeric freshness timeout is defined. No driver or simulator may fabricate a 
 ## Simulator conformance
 
 The simulator implements the same typed PPG and IMU port traits as physical drivers. Its queues are fixed-capacity, reject overflow without overwriting unread samples, report empty queues as Missing, and discard buffered samples when a channel enters a non-valid state. This is software conformance only, not sensor or physiological validation.
+
+
+## Environmental samples: BME280 and BME680
+
+Environmental samples preserve raw channel values and acquisition metadata. They
+must not silently turn raw ADC counts into compensated engineering units or
+safety/health interpretations.
+
+The Rust HAL and Python simulation mirror expose:
+
+- `raw_temperature: Option<u32>` — uncompensated 20-bit temperature ADC count.
+- `raw_pressure: Option<u32>` — uncompensated 20-bit pressure ADC count.
+- `raw_humidity: Option<u16>` — uncompensated 16-bit humidity ADC count.
+- `raw_gas_resistance: Option<RawGasResistance>` — BME680-only raw gas ADC,
+  range code, gas-valid flag, and heater-stable flag.
+- `calibration_id` and `configuration_id` — stable provenance identifiers.
+
+`RawGasResistance` contains a 10-bit ADC count, a 4-bit range code, and the
+independent `gas_valid` and `heater_stable` sensor flags. A consumer may treat
+the raw gas channel as usable only when both flags are asserted. The flags do
+not change the validity of otherwise valid temperature, pressure, or humidity
+channels. They must never be promoted into gas resistance in ohms, IAQ, VOC,
+gas concentration, leak detection, exposure status, or a health/safety alarm.
+
+BME280 samples set `raw_gas_resistance=None`. BME680 low-gas samples preserve
+the raw gas fields and flags; BME688/high-gas variant ID 0x01 is not accepted
+by this driver. Missing or faulted devices return an explicit unavailable
+status and no sample. Stale data must not be replayed as a new healthy sample.
+
+The BME680 register fixture is synthetic and source-pinned. It is not a
+physical calibration image or a measurement. See [the BME680 contract](bme680.md).
