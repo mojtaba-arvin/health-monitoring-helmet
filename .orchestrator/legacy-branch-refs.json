@@ -3,7 +3,6 @@
   "legacy_branch_refs": [
     "feat/issue-919-priority-preserving-transport-failover",
     "feat/issue-927-bsp-contract-foundation",
-    "feat/issue-1263-fall-confirmation-protocol",
-    "feat/issue-1046-recovery-1"
+    "feat/issue-1263-fall-confirmation-protocol"
   ]
 }
