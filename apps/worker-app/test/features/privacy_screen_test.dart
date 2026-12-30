@@ -3,6 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workerapp/core/repository/demo_worker_repository.dart';
 import 'package:workerapp/features/privacy/privacy_screen.dart';
 
+Future<void> _scrollToText(WidgetTester tester, String text) async {
+  await tester.dragUntilVisible(
+    find.text(text),
+    find.byType(ListView).first,
+    const Offset(0, -400),
+  );
+  await tester.pumpAndSettle();
+}
+
 Widget _privacyApp(DemoWorkerRepository repository) {
   return MaterialApp(
     home: Scaffold(body: PrivacyScreen(repository: repository)),
@@ -23,8 +32,10 @@ void main() {
       findsOneWidget,
     );
 
+    await _scrollToText(tester, 'Record optional diagnostics consent');
     await tester.tap(find.text('Record optional diagnostics consent'));
     await tester.pumpAndSettle();
+    await _scrollToText(tester, 'Consent status: active');
 
     expect(find.text('Consent status: active'), findsOneWidget);
     expect(
@@ -33,8 +44,10 @@ void main() {
     );
     expect(find.text('Recipient: central'), findsOneWidget);
 
+    await _scrollToText(tester, 'Withdraw optional diagnostics consent');
     await tester.tap(find.text('Withdraw optional diagnostics consent'));
     await tester.pumpAndSettle();
+    await _scrollToText(tester, 'Consent status: revoked');
 
     expect(find.text('Consent status: revoked'), findsOneWidget);
     expect(find.text('Record optional diagnostics consent'), findsOneWidget);
@@ -47,6 +60,7 @@ void main() {
     await tester.pumpWidget(_privacyApp(repository));
     await tester.pumpAndSettle();
 
+    await _scrollToText(tester, 'Alert-only mode is active.');
     expect(find.text('Alert-only mode is active.'), findsOneWidget);
     expect(find.text('Human data is disabled.'), findsOneWidget);
     expect(
@@ -54,8 +68,10 @@ void main() {
       findsOneWidget,
     );
 
+    await _scrollToText(tester, 'Record optional diagnostics consent');
     await tester.tap(find.text('Record optional diagnostics consent'));
     await tester.pumpAndSettle();
+    await _scrollToText(tester, 'Optional diagnostics transmission is blocked.');
 
     expect(
       find.text('Optional diagnostics transmission is blocked.'),
@@ -101,8 +117,10 @@ void main() {
       await tester.pumpWidget(_privacyApp(DemoWorkerRepository()));
       await tester.pumpAndSettle();
 
+      await _scrollToText(tester, 'Request data erasure review');
       await tester.tap(find.text('Request data erasure review'));
       await tester.pumpAndSettle();
+      await _scrollToText(tester, 'Request status: pending review');
 
       expect(find.text('Request status: pending review'), findsOneWidget);
       expect(find.textContaining('no data was deleted'), findsOneWidget);
@@ -119,13 +137,16 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('no network request'), findsOneWidget);
+      await _scrollToText(tester, 'Optional diagnostics transmission is blocked.');
       expect(
         find.text('Optional diagnostics transmission is blocked.'),
         findsOneWidget,
       );
 
+      await _scrollToText(tester, 'Record optional diagnostics consent');
       await tester.tap(find.text('Record optional diagnostics consent'));
       await tester.pumpAndSettle();
+      await _scrollToText(tester, 'Consent status: active');
 
       expect(find.text('Consent status: active'), findsOneWidget);
       expect(find.text('Human data is disabled.'), findsOneWidget);
