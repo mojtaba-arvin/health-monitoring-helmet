@@ -1,9 +1,15 @@
 use super::*;
 use core::cell::Cell;
 
-struct FakeClock { ticks: Cell<u64> }
+struct FakeClock {
+    ticks: Cell<u64>,
+}
 impl FakeClock {
-    fn new() -> Self { Self { ticks: Cell::new(1_000) } }
+    fn new() -> Self {
+        Self {
+            ticks: Cell::new(1_000),
+        }
+    }
 }
 impl MonotonicClock for FakeClock {
     fn now_ticks(&self) -> u64 {
@@ -11,7 +17,9 @@ impl MonotonicClock for FakeClock {
         self.ticks.set(now + 1_000);
         now
     }
-    fn frequency_hz(&self) -> u64 { 1_000_000 }
+    fn frequency_hz(&self) -> u64 {
+        1_000_000
+    }
 }
 
 struct FakeIo {
@@ -46,20 +54,31 @@ impl FakeIo {
         registers[REG_COEFF3 as usize..REG_COEFF3 as usize + COEFF3_LENGTH]
             .copy_from_slice(&calibration[COEFF1_LENGTH + COEFF2_LENGTH..]);
         let field = [
-            0x80, 0x00, 0x65, 0x43, 0x21, 0x54, 0x32, 0x10, 0x75, 0x30, 0, 0, 0, 0xAA, 0xF5,
-            0, 0,
+            0x80, 0x00, 0x65, 0x43, 0x21, 0x54, 0x32, 0x10, 0x75, 0x30, 0, 0, 0, 0xAA, 0xF5, 0, 0,
         ];
-        registers[REG_FIELD0 as usize..REG_FIELD0 as usize + FIELD_LENGTH]
-            .copy_from_slice(&field);
-        Self { registers, auto_complete: true, delay_total: 0, fail_write: None }
+        registers[REG_FIELD0 as usize..REG_FIELD0 as usize + FIELD_LENGTH].copy_from_slice(&field);
+        Self {
+            registers,
+            auto_complete: true,
+            delay_total: 0,
+            fail_write: None,
+        }
     }
 
-    fn set_variant(&mut self, variant: u8) { self.registers[REG_VARIANT_ID as usize] = variant; }
-    fn set_chip_id(&mut self, id: u8) { self.registers[REG_CHIP_ID as usize] = id; }
+    fn set_variant(&mut self, variant: u8) {
+        self.registers[REG_VARIANT_ID as usize] = variant;
+    }
+    fn set_chip_id(&mut self, id: u8) {
+        self.registers[REG_CHIP_ID as usize] = id;
+    }
     fn set_gas_flags(&mut self, gas_valid: bool, heater_stable: bool) {
         let mut gas_lsb = self.registers[REG_FIELD0 as usize + 14] & 0xCF;
-        if gas_valid { gas_lsb |= GAS_VALID_MASK; }
-        if heater_stable { gas_lsb |= HEATER_STABLE_MASK; }
+        if gas_valid {
+            gas_lsb |= GAS_VALID_MASK;
+        }
+        if heater_stable {
+            gas_lsb |= HEATER_STABLE_MASK;
+        }
         self.registers[REG_FIELD0 as usize + 14] = gas_lsb;
     }
 }
@@ -71,15 +90,23 @@ impl RegisterIo for FakeIo {
         Ok(())
     }
     fn write_registers(&mut self, register: u8, bytes: &[u8]) -> Result<(), BusError<()>> {
-        if self.fail_write == Some(register) { return Err(BusError::Transport(())); }
+        if self.fail_write == Some(register) {
+            return Err(BusError::Transport(()));
+        }
         let start = register as usize;
         self.registers[start..start + bytes.len()].copy_from_slice(bytes);
         if register == REG_CTRL_MEAS && bytes[0] & 0x03 == 0x01 {
-            self.registers[REG_FIELD0 as usize] = if self.auto_complete { NEW_DATA_MASK } else { MEASURING_MASK };
+            self.registers[REG_FIELD0 as usize] = if self.auto_complete {
+                NEW_DATA_MASK
+            } else {
+                MEASURING_MASK
+            };
         }
         Ok(())
     }
-    fn delay_us(&mut self, delay_us: u32) { self.delay_total += u64::from(delay_us); }
+    fn delay_us(&mut self, delay_us: u32) {
+        self.delay_total += u64::from(delay_us);
+    }
 }
 
 fn config() -> Bme680Config {
@@ -107,14 +134,19 @@ fn initialized(io: FakeIo) -> Bme680Driver<FakeIo, FakeClock> {
 fn calibration_identity_covers_all_three_register_blocks() {
     let io = FakeIo::new();
     let mut raw = [0u8; CALIBRATION_LENGTH];
-    raw[..COEFF1_LENGTH].copy_from_slice(&io.registers[REG_COEFF1 as usize..REG_COEFF1 as usize + COEFF1_LENGTH]);
-    raw[COEFF1_LENGTH..COEFF1_LENGTH + COEFF2_LENGTH].copy_from_slice(&io.registers[REG_COEFF2 as usize..REG_COEFF2 as usize + COEFF2_LENGTH]);
+    raw[..COEFF1_LENGTH]
+        .copy_from_slice(&io.registers[REG_COEFF1 as usize..REG_COEFF1 as usize + COEFF1_LENGTH]);
+    raw[COEFF1_LENGTH..COEFF1_LENGTH + COEFF2_LENGTH]
+        .copy_from_slice(&io.registers[REG_COEFF2 as usize..REG_COEFF2 as usize + COEFF2_LENGTH]);
     raw[COEFF1_LENGTH + COEFF2_LENGTH..].copy_from_slice(&io.registers[..COEFF3_LENGTH]);
     let base = Bme680Calibration::decode(raw).unwrap().calibration_id;
     for index in [0usize, 23, 41] {
         let mut changed = raw;
         changed[index] ^= 0x01;
-        assert_ne!(Bme680Calibration::decode(changed).unwrap().calibration_id, base);
+        assert_ne!(
+            Bme680Calibration::decode(changed).unwrap().calibration_id,
+            base
+        );
     }
 }
 
@@ -130,7 +162,10 @@ fn reads_raw_channels_and_preserves_gas_flags() {
     assert_eq!(gas.range, 5);
     assert!(gas.gas_valid);
     assert!(gas.heater_stable);
-    assert_eq!(sample.calibration_id, driver.calibration().unwrap().calibration_id);
+    assert_eq!(
+        sample.calibration_id,
+        driver.calibration().unwrap().calibration_id
+    );
 }
 
 #[test]
@@ -151,13 +186,19 @@ fn rejects_bme280_and_bme688_variants() {
     wrong_chip.set_chip_id(0x60);
     let mut driver = Bme680Driver::new(wrong_chip, FakeClock::new(), config()).unwrap();
     assert_eq!(driver.initialize(), Err(DriverFault::ResetFailed));
-    assert_eq!(driver.last_recovery_cause(), Some(DriverFault::WrongDevice(0x60)));
+    assert_eq!(
+        driver.last_recovery_cause(),
+        Some(DriverFault::WrongDevice(0x60))
+    );
 
     let mut high_gas = FakeIo::new();
     high_gas.set_variant(0x01);
     let mut driver = Bme680Driver::new(high_gas, FakeClock::new(), config()).unwrap();
     assert_eq!(driver.initialize(), Err(DriverFault::ResetFailed));
-    assert_eq!(driver.last_recovery_cause(), Some(DriverFault::UnsupportedVariant(0x01)));
+    assert_eq!(
+        driver.last_recovery_cause(),
+        Some(DriverFault::UnsupportedVariant(0x01))
+    );
 }
 
 #[test]
@@ -197,7 +238,6 @@ fn reset_and_recovery_failures_are_explicit() {
     assert_eq!(driver.last_recovery_cause(), Some(DriverFault::ResetFailed));
 }
 
-
 #[derive(Default)]
 struct FakeDelay {
     elapsed_us: u64,
@@ -216,7 +256,10 @@ impl FakeI2cBus {
     fn new() -> Self {
         let mut registers = [0u8; 256];
         registers[REG_CHIP_ID as usize] = EXPECTED_CHIP_ID;
-        Self { registers, write_read_count: 0 }
+        Self {
+            registers,
+            write_read_count: 0,
+        }
     }
     fn check_address(address: I2cAddress) -> Result<(), BusError<()>> {
         if address == I2cAddress::SevenBit(0x76) {
@@ -387,11 +430,14 @@ fn i2c_adapter_uses_repeated_start_and_enforces_one_byte_register_writes() {
         0x76,
         400_000,
         operation_bounds(MAX_REGISTER_READ_BYTES),
-    ).unwrap();
+    )
+    .unwrap();
     let mut chip_id = [0u8; 1];
     adapter.read_registers(REG_CHIP_ID, &mut chip_id).unwrap();
     assert_eq!(chip_id[0], EXPECTED_CHIP_ID);
-    adapter.write_registers(REG_SOFT_RESET, &[RESET_COMMAND]).unwrap();
+    adapter
+        .write_registers(REG_SOFT_RESET, &[RESET_COMMAND])
+        .unwrap();
     assert_eq!(
         adapter.write_registers(REG_SOFT_RESET, &[RESET_COMMAND, 0]),
         Err(BusError::InvalidArgument)
@@ -404,15 +450,33 @@ fn i2c_adapter_uses_repeated_start_and_enforces_one_byte_register_writes() {
 #[test]
 fn i2c_adapter_rejects_unsupported_address_frequency_and_bounds() {
     assert!(matches!(
-        I2cAdapter::new(FakeI2cBus::new(), FakeDelay::default(), 0x75, 400_000, operation_bounds(23)),
+        I2cAdapter::new(
+            FakeI2cBus::new(),
+            FakeDelay::default(),
+            0x75,
+            400_000,
+            operation_bounds(23)
+        ),
         Err(DriverFault::InvalidConfiguration)
     ));
     assert!(matches!(
-        I2cAdapter::new(FakeI2cBus::new(), FakeDelay::default(), 0x76, 0, operation_bounds(23)),
+        I2cAdapter::new(
+            FakeI2cBus::new(),
+            FakeDelay::default(),
+            0x76,
+            0,
+            operation_bounds(23)
+        ),
         Err(DriverFault::InvalidConfiguration)
     ));
     assert!(matches!(
-        I2cAdapter::new(FakeI2cBus::new(), FakeDelay::default(), 0x76, 400_000, operation_bounds(22)),
+        I2cAdapter::new(
+            FakeI2cBus::new(),
+            FakeDelay::default(),
+            0x76,
+            400_000,
+            operation_bounds(22)
+        ),
         Err(DriverFault::InvalidConfiguration)
     ));
 }
@@ -426,7 +490,8 @@ fn spi_adapter_selects_memory_pages_and_preserves_chip_select() {
         3,
         spi_config(SpiMode::Mode0),
         operation_bounds(MAX_REGISTER_READ_BYTES + 1),
-    ).unwrap();
+    )
+    .unwrap();
 
     let mut chip_id = [0u8; 1];
     adapter.read_registers(REG_CHIP_ID, &mut chip_id).unwrap();
@@ -438,7 +503,9 @@ fn spi_adapter_selects_memory_pages_and_preserves_chip_select() {
 
     adapter.write_registers(REG_CTRL_HUM, &[0x03]).unwrap();
     let mut chip_id_again = [0u8; 1];
-    adapter.read_registers(REG_CHIP_ID, &mut chip_id_again).unwrap();
+    adapter
+        .read_registers(REG_CHIP_ID, &mut chip_id_again)
+        .unwrap();
     assert_eq!(chip_id_again[0], EXPECTED_CHIP_ID);
 
     let (bus, _) = adapter.into_parts();
