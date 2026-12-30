@@ -136,10 +136,17 @@ class CoveragePolicyTests(unittest.TestCase):
         )
 
         report = coverage_policy.build_report(
-            self.lcov, self.root, "abc123", "cargo-llvm-cov 0.9.4", baseline
+            self.lcov,
+            self.root,
+            "abc123",
+            "cargo-llvm-cov 0.9.4",
+            baseline,
+            baseline_run_id="52734357426",
         )
 
         self.assertEqual(report["baseline"]["status"], "available")
+        self.assertEqual(report["baseline"]["run_id"], "52734357426")
+        self.assertEqual(report["baseline"]["source_sha"], "previous")
         self.assertTrue(any(item["module"] == "rust:helmet-core" for item in report["regressions"]))
         self.assertFalse(report["candidate_thresholds"]["binding"])
         self.assertEqual(report["candidate_thresholds"]["core_line_percent"], 80.0)
@@ -153,6 +160,7 @@ class CoveragePolicyTests(unittest.TestCase):
         )
 
         self.assertEqual(report["baseline"]["status"], "unavailable")
+        self.assertIsNone(report["baseline"]["run_id"])
         self.assertEqual(report["regressions"], [])
 
     def test_external_source_paths_are_rejected(self) -> None:
@@ -193,6 +201,38 @@ class CoveragePolicyTests(unittest.TestCase):
         stdlib_trace = coverage_policy.load_stdlib_trace()
         self.assertTrue(hasattr(stdlib_trace, "Trace"))
         self.assertTrue(str(stdlib_trace.__file__).endswith("trace.py"))
+
+
+    def test_baseline_run_id_requires_numeric_id_and_downloaded_report(self) -> None:
+        with self.assertRaisesRegex(ValueError, "decimal digits only"):
+            coverage_policy.build_report(
+                self.lcov,
+                self.root,
+                "abc123",
+                "cargo-llvm-cov 0.9.4",
+                baseline_run_id="not-a-run",
+            )
+        with self.assertRaisesRegex(ValueError, "requires a downloaded baseline report"):
+            coverage_policy.build_report(
+                self.lcov,
+                self.root,
+                "abc123",
+                "cargo-llvm-cov 0.9.4",
+                baseline_run_id="52734357426",
+            )
+
+    def test_workflow_baseline_readback_uses_completed_runs_and_exact_source_pin(self) -> None:
+        workflow = (REPO_ROOT / ".github/workflows/coverage.yml").read_text(encoding="utf-8")
+
+        self.assertIn("baseline_run_id:", workflow)
+        self.assertIn("baseline_source_sha:", workflow)
+        self.assertIn("status=completed", workflow)
+        self.assertIn('.conclusion == "success"', workflow)
+        self.assertIn('.head_branch == "main"', workflow)
+        self.assertIn(".head_sha == $expected_source_sha", workflow)
+        self.assertIn('gh run download "$baseline_run_id"', workflow)
+        self.assertIn('--baseline-run-id "$BASELINE_RUN_ID"', workflow)
+        self.assertNotIn("status=success&per_page=1", workflow)
 
 
 if __name__ == "__main__":

@@ -232,7 +232,16 @@ def build_report(
     tool_version: str,
     baseline_path: Path | None = None,
     run_python_tests: bool = False,
+    baseline_run_id: str | None = None,
 ) -> dict[str, Any]:
+    if baseline_run_id is not None:
+        baseline_run_id = str(baseline_run_id).strip()
+        if not baseline_run_id:
+            baseline_run_id = None
+        elif not baseline_run_id.isdigit():
+            raise ValueError("baseline_run_id must contain decimal digits only")
+        elif baseline_path is None:
+            raise ValueError("baseline_run_id requires a downloaded baseline report")
     file_reports: dict[str, dict[str, Any]] = {}
     workspace_items: list[dict[str, Any]] = []
     core_items: list[dict[str, Any]] = []
@@ -384,6 +393,7 @@ def build_report(
         "baseline": {
             "status": baseline_status,
             "source_sha": baseline.get("source_sha") if baseline else None,
+            "run_id": baseline_run_id if baseline else None,
         },
         "trends": trends,
         "regressions": regressions,
@@ -456,6 +466,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--source-sha", default=os.environ.get("GITHUB_SHA", "unknown"))
     parser.add_argument("--tool-version", default="unknown")
     parser.add_argument("--baseline", type=Path)
+    parser.add_argument("--baseline-run-id", help="successful main-branch workflow run that supplied --baseline")
     parser.add_argument("--json-out", type=Path, required=True)
     parser.add_argument("--markdown-out", type=Path, required=True)
     parser.add_argument("--python-tests", action="store_true", help="run unittest under stdlib trace and include Python production coverage")
@@ -464,7 +475,15 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(f"LCOV input does not exist: {args.lcov}")
     args.json_out.parent.mkdir(parents=True, exist_ok=True)
     args.markdown_out.parent.mkdir(parents=True, exist_ok=True)
-    report = build_report(args.lcov, args.source_root, args.source_sha, args.tool_version, args.baseline, args.python_tests)
+    report = build_report(
+        args.lcov,
+        args.source_root,
+        args.source_sha,
+        args.tool_version,
+        args.baseline,
+        args.python_tests,
+        baseline_run_id=args.baseline_run_id,
+    )
     args.json_out.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     args.markdown_out.write_text(render_markdown(report), encoding="utf-8")
     print(render_markdown(report))
