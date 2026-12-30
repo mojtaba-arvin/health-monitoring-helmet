@@ -50,9 +50,11 @@ HealthStatusSnapshot _snapshot({
   String lastDataSource = 'Synthetic fixture',
 }) {
   return HealthStatusSnapshot(
-    heartRate: heartRate ??
+    heartRate:
+        heartRate ??
         _metric(value: 72, unit: 'bpm', source: 'Injected heart-rate fixture'),
-    spo2: spo2 ??
+    spo2:
+        spo2 ??
         _metric(
           value: null,
           unit: '%',
@@ -61,7 +63,8 @@ HealthStatusSnapshot _snapshot({
           validity: HealthValueValidity.unverified,
           sampledAt: null,
         ),
-    temperature: temperature ??
+    temperature:
+        temperature ??
         _metric(
           value: 34.5,
           unit: '°C',
@@ -70,7 +73,8 @@ HealthStatusSnapshot _snapshot({
           decimalPlaces: 1,
           sampledAt: _now.subtract(const Duration(seconds: 45)),
         ),
-    battery: battery ??
+    battery:
+        battery ??
         _metric(
           value: 82,
           unit: '%',
@@ -81,7 +85,8 @@ HealthStatusSnapshot _snapshot({
     lastDataAt: lastDataAt ?? _now.subtract(const Duration(seconds: 30)),
     lastDataFreshness: lastDataFreshness,
     lastDataSource: lastDataSource,
-    heartRateHistory: history ??
+    heartRateHistory:
+        history ??
         [
           HeartRateHistorySample(
             timestamp: _now.subtract(const Duration(seconds: 30)),
@@ -122,103 +127,100 @@ void main() {
     expect(find.text('Source: Injected heart-rate fixture'), findsOneWidget);
   });
 
-  testWidgets(
-    'test_spo2_is_unverified_and_non_diagnostic_in_every_state',
-    (tester) async {
-      final states = [
-        HealthValueValidity.valid,
-        HealthValueValidity.invalid,
-        HealthValueValidity.unavailable,
-        HealthValueValidity.unverified,
-      ];
-      for (final state in states) {
-        await tester.pumpWidget(
-          _panel(
-            _snapshot(
-              spo2: _metric(
-                value: 98,
-                unit: '%',
-                source: 'Unqualified SpO2 fixture',
-                validity: state,
-                quality: state.name,
-              ),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.text('UNVERIFIED'), findsOneWidget);
-        expect(
-          find.text('NON-DIAGNOSTIC · numeric value suppressed'),
-          findsOneWidget,
-        );
-        expect(find.text('98 %'), findsNothing);
-      }
-    },
-  );
-
-  testWidgets(
-    'test_temperature_and_battery_include_source_and_freshness',
-    (tester) async {
-      await tester.pumpWidget(_panel(_snapshot()));
-      await tester.pumpAndSettle();
-
-      expect(find.text('34.5 °C'), findsOneWidget);
-      expect(find.text('Source: Skin-temperature fixture'), findsOneWidget);
-      expect(find.text('Freshness: Fresh · 45s ago'), findsOneWidget);
-      expect(find.text('82 %'), findsOneWidget);
-      expect(find.text('Source: Battery telemetry fixture'), findsOneWidget);
-      expect(find.text('Freshness: Fresh · 60s ago'), findsOneWidget);
-      expect(find.textContaining('Last data received'), findsOneWidget);
-      expect(find.textContaining('Synthetic fixture'), findsWidgets);
-    },
-  );
-
-  testWidgets(
-    'test_ten_minute_history_marks_gaps_and_stale_samples',
-    (tester) async {
+  testWidgets('test_spo2_is_unverified_and_non_diagnostic_in_every_state', (
+    tester,
+  ) async {
+    final states = [
+      HealthValueValidity.valid,
+      HealthValueValidity.invalid,
+      HealthValueValidity.unavailable,
+      HealthValueValidity.unverified,
+    ];
+    for (final state in states) {
       await tester.pumpWidget(
         _panel(
           _snapshot(
-            heartRate: _metric(value: 71, unit: 'bpm'),
-            history: [
-              HeartRateHistorySample(
-                timestamp: _now.subtract(const Duration(seconds: 30)),
-                valueBpm: 72,
-                quality: 'Good',
-                validity: HealthValueValidity.valid,
-                freshness: HealthFreshness.fresh,
-                source: 'Synthetic history',
-              ),
-              HeartRateHistorySample(
-                timestamp: _now.subtract(const Duration(minutes: 4)),
-                valueBpm: null,
-                quality: 'No sample',
-                validity: HealthValueValidity.unavailable,
-                freshness: HealthFreshness.unknown,
-                source: 'Synthetic history',
-              ),
-              HeartRateHistorySample(
-                timestamp: _now.subtract(const Duration(minutes: 5)),
-                valueBpm: 75,
-                quality: 'Good',
-                validity: HealthValueValidity.valid,
-                freshness: HealthFreshness.stale,
-                source: 'Synthetic history',
-              ),
-            ],
+            spo2: _metric(
+              value: 98,
+              unit: '%',
+              source: 'Unqualified SpO2 fixture',
+              validity: state,
+              quality: state.name,
+            ),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('10-minute heart-rate history'), findsOneWidget);
-      expect(find.text('72 bpm'), findsOneWidget);
-      expect(find.text('No valid sample'), findsOneWidget);
-      expect(find.text('Stale sample · value hidden'), findsOneWidget);
-      expect(find.text('75 bpm'), findsNothing);
-    },
-  );
+      expect(find.text('UNVERIFIED'), findsOneWidget);
+      expect(
+        find.text('NON-DIAGNOSTIC · numeric value suppressed'),
+        findsOneWidget,
+      );
+      expect(find.text('98 %'), findsNothing);
+    }
+  });
+
+  testWidgets('test_temperature_and_battery_include_source_and_freshness', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_panel(_snapshot()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('34.5 °C'), findsOneWidget);
+    expect(find.text('Source: Skin-temperature fixture'), findsOneWidget);
+    expect(find.text('Freshness: Fresh · 45s ago'), findsOneWidget);
+    expect(find.text('82 %'), findsOneWidget);
+    expect(find.text('Source: Battery telemetry fixture'), findsOneWidget);
+    expect(find.text('Freshness: Fresh · 60s ago'), findsOneWidget);
+    expect(find.textContaining('Last data received'), findsOneWidget);
+    expect(find.textContaining('Synthetic fixture'), findsWidgets);
+  });
+
+  testWidgets('test_ten_minute_history_marks_gaps_and_stale_samples', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _panel(
+        _snapshot(
+          heartRate: _metric(value: 71, unit: 'bpm'),
+          history: [
+            HeartRateHistorySample(
+              timestamp: _now.subtract(const Duration(seconds: 30)),
+              valueBpm: 72,
+              quality: 'Good',
+              validity: HealthValueValidity.valid,
+              freshness: HealthFreshness.fresh,
+              source: 'Synthetic history',
+            ),
+            HeartRateHistorySample(
+              timestamp: _now.subtract(const Duration(minutes: 4)),
+              valueBpm: null,
+              quality: 'No sample',
+              validity: HealthValueValidity.unavailable,
+              freshness: HealthFreshness.unknown,
+              source: 'Synthetic history',
+            ),
+            HeartRateHistorySample(
+              timestamp: _now.subtract(const Duration(minutes: 5)),
+              valueBpm: 75,
+              quality: 'Good',
+              validity: HealthValueValidity.valid,
+              freshness: HealthFreshness.stale,
+              source: 'Synthetic history',
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('10-minute heart-rate history'), findsOneWidget);
+    expect(find.text('72 bpm'), findsOneWidget);
+    expect(find.text('No valid sample'), findsOneWidget);
+    expect(find.text('Stale sample · value hidden'), findsOneWidget);
+    expect(find.text('75 bpm'), findsNothing);
+  });
 
   testWidgets(
     'test_unknown_freshness_hides_numeric_value_without_inventing_thresholds',
@@ -285,26 +287,23 @@ void main() {
     },
   );
 
-  testWidgets(
-    'test_non_finite_estimator_values_are_hidden',
-    (tester) async {
-      await tester.pumpWidget(
-        _panel(
-          _snapshot(
-            heartRate: _metric(
-              value: double.nan,
-              unit: 'bpm',
-              quality: 'Invalid numeric output',
-            ),
+  testWidgets('test_non_finite_estimator_values_are_hidden', (tester) async {
+    await tester.pumpWidget(
+      _panel(
+        _snapshot(
+          heartRate: _metric(
+            value: double.nan,
+            unit: 'bpm',
+            quality: 'Invalid numeric output',
           ),
         ),
-      );
-      await tester.pumpAndSettle();
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      expect(find.text('Invalid · value hidden'), findsOneWidget);
-      expect(find.text('NaN bpm'), findsNothing);
-    },
-  );
+    expect(find.text('Invalid · value hidden'), findsOneWidget);
+    expect(find.text('NaN bpm'), findsNothing);
+  });
 
   testWidgets('WorkerApp injects the health repository into the Status tab', (
     tester,
