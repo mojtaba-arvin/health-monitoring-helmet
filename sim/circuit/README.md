@@ -26,3 +26,9 @@ resistance-times-current scenario, not a validated electrochemical battery
 model. It does not estimate battery runtime, real ADC accuracy, analog
 performance, PCB behavior, physical sensor bias, safety, or hardware
 acceptance. Synthetic test values are not component specifications.
+
+## Python API
+
+Import the public configuration and result types from `sim.circuit`. The
+supply model is configured with `SupplyDropConfig(nominal_voltage_v,
+internal_resistance_ohm)`; `BatteryDropConfig` is not part of this package.
