@@ -2,7 +2,6 @@
 
 from .model import (
     AdcConfig,
-    BatteryDropConfig,
     CircuitFrame,
     CircuitSimulationConfig,
     CircuitSimulationResult,
@@ -17,7 +16,6 @@ from .model import (
 
 __all__ = [
     "AdcConfig",
-    "BatteryDropConfig",
     "CircuitFrame",
     "CircuitSimulationConfig",
     "CircuitSimulationResult",
