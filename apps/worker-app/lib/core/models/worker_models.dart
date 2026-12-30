@@ -85,7 +85,6 @@ class WorkerPrivacyPreferences {
   }
 }
 
-
 class WorkerDataRecipient {
   const WorkerDataRecipient({required this.service, required this.scope});
 
