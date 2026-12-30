@@ -53,6 +53,12 @@ class RunbookCoverageTests(unittest.TestCase):
             with self.subTest(runbook=filename):
                 for phrase in forbidden:
                     self.assertNotIn(phrase, content)
+        mqtt = (ROOT / "docs/operations/runbooks/mqtt-broker.md").read_text(encoding="utf-8").lower()
+        notifications = (
+            ROOT / "docs/operations/runbooks/notification-failure.md"
+        ).read_text(encoding="utf-8").lower()
+        self.assertIn("current production compose topology has no mqtt broker", mqtt)
+        self.assertIn("current deployment has no external notification provider", notifications)
 
     def test_postmortem_template_captures_timeline_impact_root_causes_and_actions(self) -> None:
         content = (ROOT / "docs/operations/postmortem-template.md").read_text(encoding="utf-8")
