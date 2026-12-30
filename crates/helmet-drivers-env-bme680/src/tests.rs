@@ -17,7 +17,7 @@ impl MonotonicClock for FakeClock {
         self.ticks.set(now + 1_000);
         now
     }
-    fn frequency_hz(&self) -> u64 {
+    fn frequency_hz(&self) -> u32 {
         1_000_000
     }
 }
