@@ -1,0 +1,201 @@
+name: Coverage
+run-name: Coverage / ${{ github.event.pull_request.number || github.ref_name }} / ${{ github.event.pull_request.head.sha || github.sha }} [gateway_request_id=${{ inputs.gateway_request_id }}]
+
+on:
+  workflow_dispatch:
+    inputs:
+      gateway_request_id:
+        description: Optional Gateway request ID used to correlate the dispatched baseline read-back run
+        required: false
+        type: string
+      baseline_run_id:
+        description: Exact successful main-branch Coverage run ID to use for a one-time read-back
+        required: false
+        type: string
+      baseline_source_sha:
+        description: Exact source SHA expected in the selected baseline artifact
+        required: false
+        type: string
+
+  pull_request:
+    paths:
+      - "crates/**/*.rs"
+      - "**/*.py"
+      - "requirements-trace.txt"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "tools/coverage_policy.py"
+      - "tests/test_coverage_policy.py"
+      - ".github/workflows/coverage.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "crates/**/*.rs"
+      - "**/*.py"
+      - "requirements-trace.txt"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "tools/coverage_policy.py"
+      - "tests/test_coverage_policy.py"
+      - ".github/workflows/coverage.yml"
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: coverage-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  coverage:
+    name: Rust workspace coverage and regression report
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CARGO_TERM_COLOR: always
+      SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - name: Checkout exact source revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up pinned Python runtime
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+
+      - name: Install repository-pinned Python test dependencies
+        run: python -m pip install --requirement requirements-trace.txt
+
+      - name: Install pinned Rust coverage toolchain
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.88.0 --profile minimal --component llvm-tools-preview
+          rustup default 1.88.0
+          rustup target add thumbv8m.main-none-eabihf --toolchain 1.88.0
+          cargo install cargo-llvm-cov --version 0.9.4 --locked
+          tool_version="$(cargo +1.88.0 llvm-cov --version); $(rustc +1.88.0 --version)"
+          echo "CARGO_LLVM_COV_VERSION=$tool_version" >> "$GITHUB_ENV"
+          echo "Coverage toolchain: $tool_version" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Read pinned Go toolchain version for SOPS and age tests
+        id: secrets-go-version
+        run: |
+          source deploy/secrets/tool-versions.env
+          echo "version=$GO_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Install Go for pinned SOPS and age test tools
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ steps.secrets-go-version.outputs.version }}
+          cache: false
+
+      - name: Install pinned age CLI for disaster-recovery encryption tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          source deploy/secrets/tool-versions.env
+          go install filippo.io/age/cmd/age@"${AGE_VERSION}"
+          go install filippo.io/age/cmd/age-keygen@"${AGE_VERSION}"
+          printf '%s\n' "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          test -x "$(go env GOPATH)/bin/age"
+          test -x "$(go env GOPATH)/bin/age-keygen"
+
+      - name: Collect Rust workspace line and branch coverage
+        run: |
+          set -euo pipefail
+          mkdir -p coverage
+          cargo +1.88.0 llvm-cov --workspace --lcov --output-path coverage/coverage.lcov
+
+      - name: Build Rust trace validator for Python regression tests
+        run: cargo +1.88.0 build -p helmet-py --locked
+
+      - name: Download and verify main-branch baseline
+        id: baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REQUESTED_BASELINE_RUN_ID: ${{ inputs.baseline_run_id }}
+          REQUESTED_BASELINE_SOURCE_SHA: ${{ inputs.baseline_source_sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/coverage-baseline"
+          baseline_run_id="$REQUESTED_BASELINE_RUN_ID"
+          expected_source_sha="$REQUESTED_BASELINE_SOURCE_SHA"
+          if [[ -n "$baseline_run_id" ]]; then
+            [[ "$baseline_run_id" =~ ^[0-9]+$ ]] || {
+              echo "baseline_run_id must be numeric." >&2
+              exit 1
+            }
+            [[ "$expected_source_sha" =~ ^[0-9a-f]{40}$ ]] || {
+              echo "baseline_source_sha must be a full lowercase 40-character SHA." >&2
+              exit 1
+            }
+            workflow_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/coverage.yml" --jq '.id')"
+            run_json="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$baseline_run_id")"
+            jq -e --argjson workflow_id "$workflow_id" --arg expected_source_sha "$expected_source_sha" '
+              .workflow_id == $workflow_id and
+              .head_branch == "main" and
+              .conclusion == "success" and
+              .head_sha == $expected_source_sha
+            ' <<< "$run_json" >/dev/null
+          else
+            baseline_run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/coverage.yml/runs?branch=main&status=completed&per_page=100" --jq '.workflow_runs | map(select(.conclusion == "success" and .id != (env.GITHUB_RUN_ID | tonumber))) | first | .id // empty')"
+          fi
+          if [[ -n "$baseline_run_id" ]]; then
+            gh run download "$baseline_run_id" --repo "$GITHUB_REPOSITORY" --name coverage-report --dir "$RUNNER_TEMP/coverage-baseline"
+            baseline="$RUNNER_TEMP/coverage-baseline/report.json"
+            [[ -f "$baseline" ]] || {
+              echo "Selected main-branch run has no coverage-report/report.json artifact." >&2
+              exit 1
+            }
+            baseline_source_sha="$(jq -r '.source_sha // empty' "$baseline")"
+            [[ "$baseline_source_sha" =~ ^[0-9a-f]{40}$ ]] || {
+              echo "Downloaded baseline report has no full source SHA." >&2
+              exit 1
+            }
+            if [[ -n "$expected_source_sha" && "$baseline_source_sha" != "$expected_source_sha" ]]; then
+              echo "Downloaded baseline source SHA does not match baseline_source_sha." >&2
+              exit 1
+            fi
+            echo "run_id=$baseline_run_id" >> "$GITHUB_OUTPUT"
+            echo "source_sha=$baseline_source_sha" >> "$GITHUB_OUTPUT"
+            {
+              printf 'Baseline run: %s\n' "$baseline_run_id"
+              printf 'Baseline source SHA: %s\n' "$baseline_source_sha"
+            } | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "run_id=" >> "$GITHUB_OUTPUT"
+            echo "source_sha=" >> "$GITHUB_OUTPUT"
+            echo "No previous successful main-branch coverage run was found; this run establishes the baseline." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Build core, workspace, per-module, and regression report
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BASELINE_RUN_ID: ${{ steps.baseline.outputs.run_id }}
+        run: |
+          set -euo pipefail
+          baseline="$RUNNER_TEMP/coverage-baseline/report.json"
+          if [[ -f "$baseline" ]]; then
+            python3 tools/coverage_policy.py --lcov coverage/coverage.lcov --source-root . --source-sha "$SOURCE_SHA" --tool-version "$CARGO_LLVM_COV_VERSION" --baseline "$baseline" --baseline-run-id "$BASELINE_RUN_ID" --json-out coverage/report.json --markdown-out coverage/report.md --python-tests
+          else
+            python3 tools/coverage_policy.py --lcov coverage/coverage.lcov --source-root . --source-sha "$SOURCE_SHA" --tool-version "$CARGO_LLVM_COV_VERSION" --json-out coverage/report.json --markdown-out coverage/report.md --python-tests
+          fi
+          cat coverage/report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report and raw LCOV
+        if: always() && hashFiles('coverage/report.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-report
+          path: |
+            coverage/report.json
+            coverage/report.md
+            coverage/coverage.lcov
+          retention-days: 90

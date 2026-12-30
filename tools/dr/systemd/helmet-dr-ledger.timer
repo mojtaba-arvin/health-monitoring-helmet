@@ -1,0 +1,12 @@
+[Unit]
+Description=Run Helmet recovery-ledger export every minute
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+Persistent=true
+AccuracySec=1s
+RandomizedDelaySec=5s
+Unit=helmet-dr-ledger.service
+
+[Install]
+WantedBy=timers.target

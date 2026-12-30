@@ -75,15 +75,31 @@ void main() {
     expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
   });
 
-  testWidgets('optional diagnostics sharing defaults off', (tester) async {
-    await tester.pumpWidget(WorkerApp(repository: DemoWorkerRepository()));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'privacy navigation explains data recipients and alert-only policy',
+    (tester) async {
+      await tester.pumpWidget(WorkerApp(repository: DemoWorkerRepository()));
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Privacy'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Privacy'));
+      await tester.pumpAndSettle();
 
-    final toggle = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
-    expect(toggle.value, isFalse);
-    expect(find.text('Demo preference · not persisted'), findsOneWidget);
-  });
+      expect(find.text('Privacy and data sharing'), findsOneWidget);
+      expect(find.text('Gateway'), findsOneWidget);
+      expect(find.text('Central'), findsOneWidget);
+      expect(
+        find.text('No external recipients are configured.'),
+        findsOneWidget,
+      );
+      await tester.dragUntilVisible(
+        find.text('Alert-only mode is active.'),
+        find.byType(ListView).first,
+        const Offset(0, -400),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Alert-only mode is active.'), findsOneWidget);
+      expect(find.text('Record optional diagnostics consent'), findsOneWidget);
+      expect(find.byType(SwitchListTile), findsNothing);
+    },
+  );
 }

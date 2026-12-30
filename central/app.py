@@ -301,6 +301,56 @@ def create_app(service: CentralService, *, max_body_bytes: int = MAX_BODY_BYTES,
                             "Support request delivery failed."
                         )
                         return _response(start_response, "200 OK", result, extra_headers=cors_headers)
+
+                    if method == "GET" and path == "/v1/worker/privacy-summary":
+                        return _response(start_response, "200 OK", incident_manager.get_worker_privacy_summary(token), extra_headers=cors_headers)
+                    if method == "GET" and path == "/v1/worker/privacy-consents":
+                        return _response(start_response, "200 OK", incident_manager.get_worker_privacy_consents(token), extra_headers=cors_headers)
+                    if method == "POST" and path == "/v1/worker/privacy-consents":
+                        try:
+                            payload = _read_json_body(environ, max_body_bytes)
+                        except OverflowError:
+                            return _response(start_response, "413 Payload Too Large", {"error": "worker_body_too_large"}, extra_headers=cors_headers)
+                        except ValueError:
+                            return _response(start_response, "400 Bad Request", {"error": "invalid_worker_request"}, extra_headers=cors_headers)
+                        result = incident_manager.create_worker_privacy_consent(token, payload)
+                        status = "200 OK" if result["idempotent_replay"] else "201 Created"
+                        return _response(start_response, status, result, extra_headers=cors_headers)
+                    consent_prefix = "/v1/worker/privacy-consents/"
+                    consent_suffix = "/revocation"
+                    if method == "POST" and path.startswith(consent_prefix) and path.endswith(consent_suffix):
+                        consent_id = path[len(consent_prefix):-len(consent_suffix)]
+                        if not consent_id or "/" in consent_id:
+                            return _response(start_response, "404 Not Found", {"error": "not_found"}, extra_headers=cors_headers)
+                        try:
+                            payload = _read_json_body(environ, max_body_bytes)
+                        except OverflowError:
+                            return _response(start_response, "413 Payload Too Large", {"error": "worker_body_too_large"}, extra_headers=cors_headers)
+                        except ValueError:
+                            return _response(start_response, "400 Bad Request", {"error": "invalid_worker_request"}, extra_headers=cors_headers)
+                        if payload:
+                            return _response(start_response, "400 Bad Request", {"error": "invalid_worker_request"}, extra_headers=cors_headers)
+                        result = incident_manager.revoke_worker_privacy_consent(token, consent_id)
+                        return _response(start_response, "200 OK", result, extra_headers=cors_headers)
+                    if method == "POST" and path == "/v1/worker/data-rights/erasure-requests":
+                        try:
+                            payload = _read_json_body(environ, max_body_bytes)
+                        except OverflowError:
+                            return _response(start_response, "413 Payload Too Large", {"error": "worker_body_too_large"}, extra_headers=cors_headers)
+                        except ValueError:
+                            return _response(start_response, "400 Bad Request", {"error": "invalid_worker_request"}, extra_headers=cors_headers)
+                        result = incident_manager.create_worker_data_erasure_request(
+                            token, payload, environ.get("HTTP_IDEMPOTENCY_KEY")
+                        )
+                        status = "200 OK" if result["idempotent_replay"] else "201 Created"
+                        return _response(start_response, status, result, extra_headers=cors_headers)
+                    erasure_prefix = "/v1/worker/data-rights/erasure-requests/"
+                    if method == "GET" and path.startswith(erasure_prefix):
+                        request_id = path[len(erasure_prefix):]
+                        if not request_id or "/" in request_id:
+                            return _response(start_response, "404 Not Found", {"error": "not_found"}, extra_headers=cors_headers)
+                        result = incident_manager.get_worker_data_erasure_request(token, request_id)
+                        return _response(start_response, "200 OK", result, extra_headers=cors_headers)
                     if method == "GET" and path == "/v1/worker/privacy-preferences":
                         return _response(start_response, "200 OK", incident_manager.get_worker_privacy_preferences(token), extra_headers=cors_headers)
                     if method in {"PUT", "POST"} and path == "/v1/worker/privacy-preferences":

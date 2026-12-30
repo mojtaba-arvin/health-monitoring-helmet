@@ -844,7 +844,8 @@
       "paths": [
         "gateway/device_lifecycle.py",
         "schemas/device-lifecycle.schema.json",
-        "tests/test_device_lifecycle.py"
+        "tests/test_device_lifecycle.py",
+        "gateway/provisioning.py"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -861,24 +862,26 @@
         "test_suspension_revokes_or_restricts_credentials_and_delivery",
         "test_retirement_revokes_identity_and_triggers_secure_wipe_contract",
         "test_bulk_update_respects_profile_compatibility_and_partial_acknowledgement",
-        "test_lifecycle_state_is_visible_in_fleet_dashboard"
+        "test_lifecycle_state_is_visible_in_fleet_dashboard",
+        "test_partial_key_wipe_never_marks_device_retired"
       ],
       "evidence_required": false,
       "human_gate": false,
       "research": false,
       "parallel_group": "AG",
       "issue": 1031,
-      "status": "planned",
+      "status": "verified",
       "description": "Complete source foundation 4.19 device lifecycle state transitions: provisioned, active, suspended, retired; safe QR/BLE/USB/factory-token enrollment workflows; fleet/bulk update interaction; and decommission credential wipe/revocation.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Complete source foundation 4.19 device lifecycle state transitions: provisioned, active, suspended, retired; safe QR/BLE/USB/factory-token enrollment workflows; fleet/bulk update interaction; and decommission credential wipe/revocation",
+      "next_action": "Verified in merged PR #1545 at main SHA 2de74abd83416cc7571e5d471faa8ac60984dabc. Exact-head T1 and Docs checks passed on PR head d3b9538e5a137c6dbd020861f625e6b1c3e5a22c; Main Guard run #52629882916 succeeded on the merge SHA. Software lifecycle implementation is complete; real-provider key destruction, physical radio, and HIL evidence are not claimed.",
       "external_prerequisites": [],
-      "parent_issue": 894
+      "parent_issue": 894,
+      "completed_by_pr": 1545
     },
     {
       "id": "M4-UX-PROGRESSIVE-DISCLOSURE",
@@ -976,13 +979,16 @@
       "paths": [
         "tools/coverage_policy.py",
         "tests/test_coverage_policy.py",
-        ".github/workflows/coverage.yml"
+        ".github/workflows/coverage.yml",
+        "docs/plan/tasks/m4-post-1090-platform-quality.json",
+        "requirements-trace.txt"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-PLAN-GRAPH-CI",
         "M4-S3-END-TO-END",
-        "M4-FND-MUTATION"
+        "M4-FND-MUTATION",
+        "M4-S11-OTEL"
       ],
       "acceptance": [
         "test_coverage_report_separates_core_from_whole_repository",
@@ -996,7 +1002,7 @@
       "research": false,
       "parallel_group": "AJ",
       "issue": 1036,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Complete source 4.8 coverage reporting with separate domain-core and repository-wide measures, per-module trend and regression reports. The source's 80% core/60% overall figures are candidate thresholds until measured and accepted by policy.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -1004,7 +1010,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Complete source 4.8 coverage reporting with separate domain-core and repository-wide measures, per-module trend and regression reports. The source's 80% core/60% overall figures are candidate thresholds until measured and accepted by policy",
+      "next_action": "Implementation is in PR #1549. Exact-head PR coverage run #52634237691 passed and uploaded coverage-report (SHA-256 20357f4882ab3129e49cf6d899069cca5e89056881386f5c7d20a60cb6004239). After merge, dispatch the main coverage workflow to upload the canonical baseline, then dispatch a second main run to read back and compare that artifact. Close parent #1036 only after the main baseline and read-back verification pass.",
       "external_prerequisites": [],
       "parent_issue": 894
     },

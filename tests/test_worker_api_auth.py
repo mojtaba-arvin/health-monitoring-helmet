@@ -229,6 +229,7 @@ class WorkerApiAuthTests(unittest.TestCase):
                 "acknowledge_local_status",
                 "request_support",
                 "manage_own_privacy_preferences",
+                "request_data_erasure",
             }),
         )
         with self.assertRaises(GatewayError):

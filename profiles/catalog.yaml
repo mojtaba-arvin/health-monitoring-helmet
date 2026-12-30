@@ -44,21 +44,21 @@
       "id": "hardware-sim-plan",
       "kind": "repository_document",
       "path": "docs/plan/tasks/m4-post-1090-hardware-sim.json",
-      "git_blob_sha": "91516f4e0ababaa8024f8fc7891e722eb3ba76c0",
+      "git_blob_sha": "37eff43deca03fcd53c5cd9cfe7d463dfab3678e",
       "purpose": "Planned GNSS, UWB, LoRa, LTE, MPU6050, BME680, and KiCad reference-design acceptance gates."
     },
     {
       "id": "requirements-plan",
       "kind": "repository_document",
       "path": "docs/plan/tasks/m4-requirements.json",
-      "git_blob_sha": "caa1057dfeb08f75dc8b8a1afcf6dda3c39797d5",
+      "git_blob_sha": "be81aa31f1c2b20203efcbadd99de90eee513a1e",
       "purpose": "M4 task ownership, dependencies and catalog scope."
     },
     {
       "id": "supported-matrix",
       "kind": "repository_document",
       "path": "docs/hardware/supported-matrix.yaml",
-      "git_blob_sha": "01f2738b2d8fa65567531a1c22080ce89bae81d3",
+      "git_blob_sha": "a2648efeaf77cabf467f606ef41ee7cf48fccc2c",
       "purpose": "Current built-in driver metadata and reference-profile evidence boundaries."
     },
     {

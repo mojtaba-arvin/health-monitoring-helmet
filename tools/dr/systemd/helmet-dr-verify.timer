@@ -1,0 +1,12 @@
+[Unit]
+Description=Run Helmet restore verification daily
+
+[Timer]
+OnCalendar=*-*-* 02:15:00
+Persistent=true
+AccuracySec=1s
+RandomizedDelaySec=60s
+Unit=helmet-dr-verify.service
+
+[Install]
+WantedBy=timers.target
