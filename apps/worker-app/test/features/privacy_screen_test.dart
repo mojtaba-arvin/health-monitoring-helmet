@@ -71,7 +71,10 @@ void main() {
     await _scrollToText(tester, 'Record optional diagnostics consent');
     await tester.tap(find.text('Record optional diagnostics consent'));
     await tester.pumpAndSettle();
-    await _scrollToText(tester, 'Optional diagnostics transmission is blocked.');
+    await _scrollToText(
+      tester,
+      'Optional diagnostics transmission is blocked.',
+    );
 
     expect(
       find.text('Optional diagnostics transmission is blocked.'),
@@ -137,7 +140,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('no network request'), findsOneWidget);
-      await _scrollToText(tester, 'Optional diagnostics transmission is blocked.');
+      await _scrollToText(
+        tester,
+        'Optional diagnostics transmission is blocked.',
+      );
       expect(
         find.text('Optional diagnostics transmission is blocked.'),
         findsOneWidget,
