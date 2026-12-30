@@ -67,8 +67,8 @@ class DemoHealthStatusRepository implements HealthStatusRepository {
           freshness: gap
               ? HealthFreshness.unknown
               : index < 2
-                  ? HealthFreshness.fresh
-                  : HealthFreshness.stale,
+              ? HealthFreshness.fresh
+              : HealthFreshness.stale,
           source: 'Synthetic history fixture',
         );
       }),
