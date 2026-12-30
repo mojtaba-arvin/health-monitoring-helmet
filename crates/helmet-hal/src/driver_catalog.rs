@@ -711,19 +711,34 @@ mod tests {
     #[test]
     fn built_in_catalog_marks_unverified_candidates_without_promoting_them() {
         let catalog = DriverCatalog::new(BUILTIN_DRIVER_CATALOG);
-        assert_eq!(BUILTIN_DRIVER_CATALOG.len(), 4);
+        assert_eq!(BUILTIN_DRIVER_CATALOG.len(), 5);
         assert_eq!(BUILTIN_DRIVER_CATALOG[0].driver_id, "adi.max86141.ppg");
         assert_eq!(
             BUILTIN_DRIVER_CATALOG[1].driver_id,
             "bosch.bme280.environment"
         );
-        assert_eq!(BUILTIN_DRIVER_CATALOG[2].driver_id, "tdk.icm42686.imu");
-        assert_eq!(BUILTIN_DRIVER_CATALOG[3].driver_id, "ublox.max-m10s.gnss");
-        assert!(BUILTIN_DRIVER_CATALOG[..3]
-            .iter()
-            .all(|manifest| manifest.conformance == DriverConformance::HostTested));
         assert_eq!(
-            BUILTIN_DRIVER_CATALOG[3].conformance,
+            BUILTIN_DRIVER_CATALOG[2].driver_id,
+            "bosch.bme680.environment"
+        );
+        assert_eq!(BUILTIN_DRIVER_CATALOG[3].driver_id, "tdk.icm42686.imu");
+        assert_eq!(BUILTIN_DRIVER_CATALOG[4].driver_id, "ublox.max-m10s.gnss");
+        for index in [0, 1, 3] {
+            assert_eq!(
+                BUILTIN_DRIVER_CATALOG[index].conformance,
+                DriverConformance::HostTested
+            );
+        }
+        assert_eq!(
+            BUILTIN_DRIVER_CATALOG[2].conformance,
+            DriverConformance::InterfaceContract
+        );
+        assert!(BUILTIN_DRIVER_CATALOG[2]
+            .known_limitations
+            .iter()
+            .any(|limitation| limitation.contains("physical status remains UNVERIFIED")));
+        assert_eq!(
+            BUILTIN_DRIVER_CATALOG[4].conformance,
             DriverConformance::Unverified
         );
         assert!(catalog.validate().is_ok());
