@@ -143,6 +143,35 @@ class DeviceCircuitProfile:
             raise ValueError("power must be PowerProfile")
 
 
+def _validate_simulation_window(seed: int, frame_count: int, timestamp_step_us: int) -> None:
+    if type(seed) is not int or not 0 <= seed <= _U64_MASK:
+        raise ValueError("seed must be an unsigned 64-bit integer")
+    if type(frame_count) is not int or not 1 <= frame_count <= 4096:
+        raise ValueError("frame_count must be between 1 and 4096")
+    if type(timestamp_step_us) is not int or timestamp_step_us <= 0:
+        raise ValueError("timestamp_step_us must be a positive integer")
+    if (frame_count - 1) * timestamp_step_us > _U64_MASK:
+        raise ValueError("fixture timestamps exceed unsigned 64-bit range")
+
+
+def _validate_device_profiles(
+    devices: tuple[DeviceCircuitProfile, ...],
+    frame_count: int,
+) -> None:
+    if not isinstance(devices, tuple) or not devices:
+        raise ValueError("at least one device profile is required")
+    if any(not isinstance(device, DeviceCircuitProfile) for device in devices):
+        raise ValueError("devices must contain DeviceCircuitProfile values")
+    identifiers = [device.device_id for device in devices]
+    if len(identifiers) != len(set(identifiers)):
+        raise ValueError("device_id values must be unique")
+    for device in devices:
+        if len(device.signal_voltage_v) != frame_count:
+            raise ValueError(f"{device.device_id} signal sequence must match frame_count")
+        if len(device.power_states) != frame_count:
+            raise ValueError(f"{device.device_id} power-state sequence must match frame_count")
+
+
 @dataclass(frozen=True)
 class CircuitSimulationConfig:
     seed: int
@@ -152,28 +181,10 @@ class CircuitSimulationConfig:
     devices: tuple[DeviceCircuitProfile, ...]
 
     def __post_init__(self) -> None:
-        if type(self.seed) is not int or not 0 <= self.seed <= _U64_MASK:
-            raise ValueError("seed must be an unsigned 64-bit integer")
-        if type(self.frame_count) is not int or not 1 <= self.frame_count <= 4096:
-            raise ValueError("frame_count must be between 1 and 4096")
-        if type(self.timestamp_step_us) is not int or self.timestamp_step_us <= 0:
-            raise ValueError("timestamp_step_us must be a positive integer")
-        if (self.frame_count - 1) * self.timestamp_step_us > _U64_MASK:
-            raise ValueError("fixture timestamps exceed unsigned 64-bit range")
+        _validate_simulation_window(self.seed, self.frame_count, self.timestamp_step_us)
         if not isinstance(self.supply, SupplyDropConfig):
             raise ValueError("supply must be SupplyDropConfig")
-        if not isinstance(self.devices, tuple) or not self.devices:
-            raise ValueError("at least one device profile is required")
-        if any(not isinstance(device, DeviceCircuitProfile) for device in self.devices):
-            raise ValueError("devices must contain DeviceCircuitProfile values")
-        identifiers = [device.device_id for device in self.devices]
-        if len(identifiers) != len(set(identifiers)):
-            raise ValueError("device_id values must be unique")
-        for device in self.devices:
-            if len(device.signal_voltage_v) != self.frame_count:
-                raise ValueError(f"{device.device_id} signal sequence must match frame_count")
-            if len(device.power_states) != self.frame_count:
-                raise ValueError(f"{device.device_id} power-state sequence must match frame_count")
+        _validate_device_profiles(self.devices, self.frame_count)
 
 
 @dataclass(frozen=True)
@@ -239,16 +250,9 @@ def _stream_seed(seed: int, device_id: str, stream: str) -> int:
     return int.from_bytes(hashlib.sha256(payload).digest()[:8], "big")
 
 
-def simulate_circuit(config: CircuitSimulationConfig) -> CircuitSimulationResult:
-    """Run deterministic ADC, bias, power-state, and supply-drop scenarios.
-
-    Unknown supply coupling is not treated as zero: the affected ADC result is
-    explicitly unavailable while the current and supply-drop calculation remains
-    available. Each device's bias and thermal-noise streams are independent.
-    """
-    if not isinstance(config, CircuitSimulationConfig):
-        raise ValueError("config must be CircuitSimulationConfig")
-
+def _prepare_device_streams(
+    config: CircuitSimulationConfig,
+) -> tuple[dict[str, float], dict[str, _XorShift64Star], tuple[tuple[str, str, int], ...]]:
     bias_generators = {
         device.device_id: _XorShift64Star(_stream_seed(config.seed, device.device_id, "bias"))
         for device in config.devices
@@ -266,85 +270,114 @@ def simulate_circuit(config: CircuitSimulationConfig) -> CircuitSimulationResult
         (device.device_id, device.source_revision, device.profile_revision)
         for device in config.devices
     )
+    return device_biases, noise_generators, profile_revisions
 
-    frames: list[CircuitFrame] = []
-    for sequence in range(config.frame_count):
-        currents = tuple(
-            device.power.current_for(device.power_states[sequence])
-            for device in config.devices
+
+def _simulate_device_frame(
+    device: DeviceCircuitProfile,
+    sequence: int,
+    current_ma: float,
+    supply_drop_v: float,
+    bias_v: float,
+    noise_generator: _XorShift64Star,
+) -> DeviceCircuitFrame:
+    signal_voltage_v = float(device.signal_voltage_v[sequence])
+    max_code = (1 << device.adc.resolution_bits) - 1
+    noise_stddev_v = (
+        device.adc.thermal_noise_stddev_lsb
+        * device.adc.reference_voltage_v
+        / max_code
+    )
+    thermal_noise_v = noise_generator.normal() * noise_stddev_v
+    coupling = device.adc.supply_coupling_v_per_v
+    if coupling is None:
+        supply_effect_v = None
+        adc_input_voltage_v = None
+        adc_code = None
+        saturated = False
+        status = "unknown_supply_coupling"
+    else:
+        supply_effect_v = supply_drop_v * coupling
+        adc_input_voltage_v = signal_voltage_v + bias_v + supply_effect_v + thermal_noise_v
+        unbounded_code = math.floor(
+            (adc_input_voltage_v / device.adc.reference_voltage_v) * max_code + 0.5
         )
-        total_current_ma = math.fsum(currents)
-        supply_drop_v = (total_current_ma / 1000.0) * config.supply.internal_resistance_ohm
-        supply_terminal_voltage_v = config.supply.nominal_voltage_v - supply_drop_v
-        if not math.isfinite(supply_terminal_voltage_v) or supply_terminal_voltage_v <= 0:
-            raise ValueError("declared load makes supply terminal voltage non-positive")
+        saturated = unbounded_code < 0 or unbounded_code > max_code
+        adc_code = min(max(unbounded_code, 0), max_code)
+        status = "saturated" if saturated else "valid"
 
-        device_frames: list[DeviceCircuitFrame] = []
-        for device in config.devices:
-            signal_voltage_v = float(device.signal_voltage_v[sequence])
-            bias_v = device_biases[device.device_id]
-            max_code = (1 << device.adc.resolution_bits) - 1
-            noise_stddev_v = (
-                device.adc.thermal_noise_stddev_lsb
-                * device.adc.reference_voltage_v
-                / max_code
-            )
-            thermal_noise_v = (
-                noise_generators[device.device_id].normal() * noise_stddev_v
-            )
+    return DeviceCircuitFrame(
+        device_id=device.device_id,
+        power_state=device.power_states[sequence],
+        current_ma=current_ma,
+        signal_voltage_v=signal_voltage_v,
+        sensor_bias_v=bias_v,
+        thermal_noise_v=thermal_noise_v,
+        supply_coupling_v_per_v=coupling,
+        supply_effect_v=supply_effect_v,
+        adc_input_voltage_v=adc_input_voltage_v,
+        adc_code=adc_code,
+        saturated=saturated,
+        status=status,
+    )
 
-            coupling = device.adc.supply_coupling_v_per_v
-            if coupling is None:
-                supply_effect_v = None
-                adc_input_voltage_v = None
-                adc_code = None
-                saturated = False
-                status = "unknown_supply_coupling"
-            else:
-                supply_effect_v = supply_drop_v * coupling
-                adc_input_voltage_v = (
-                    signal_voltage_v + bias_v + supply_effect_v + thermal_noise_v
-                )
-                unbounded_code = math.floor(
-                    (adc_input_voltage_v / device.adc.reference_voltage_v) * max_code + 0.5
-                )
-                saturated = unbounded_code < 0 or unbounded_code > max_code
-                adc_code = min(max(unbounded_code, 0), max_code)
-                status = "saturated" if saturated else "valid"
 
-            device_frames.append(
-                DeviceCircuitFrame(
-                    device_id=device.device_id,
-                    power_state=device.power_states[sequence],
-                    current_ma=device.power.current_for(device.power_states[sequence]),
-                    signal_voltage_v=signal_voltage_v,
-                    sensor_bias_v=bias_v,
-                    thermal_noise_v=thermal_noise_v,
-                    supply_coupling_v_per_v=coupling,
-                    supply_effect_v=supply_effect_v,
-                    adc_input_voltage_v=adc_input_voltage_v,
-                    adc_code=adc_code,
-                    saturated=saturated,
-                    status=status,
-                )
-            )
+def _simulate_frame(
+    config: CircuitSimulationConfig,
+    sequence: int,
+    device_biases: dict[str, float],
+    noise_generators: dict[str, _XorShift64Star],
+) -> CircuitFrame:
+    currents = tuple(
+        device.power.current_for(device.power_states[sequence])
+        for device in config.devices
+    )
+    total_current_ma = math.fsum(currents)
+    supply_drop_v = (total_current_ma / 1000.0) * config.supply.internal_resistance_ohm
+    supply_terminal_voltage_v = config.supply.nominal_voltage_v - supply_drop_v
+    if not math.isfinite(supply_terminal_voltage_v) or supply_terminal_voltage_v <= 0:
+        raise ValueError("declared load makes supply terminal voltage non-positive")
 
-        frames.append(
-            CircuitFrame(
-                sequence=sequence,
-                timestamp_us=sequence * config.timestamp_step_us,
-                total_current_ma=total_current_ma,
-                supply_drop_v=supply_drop_v,
-                supply_terminal_voltage_v=supply_terminal_voltage_v,
-                devices=tuple(device_frames),
-            )
+    device_frames = tuple(
+        _simulate_device_frame(
+            device,
+            sequence,
+            current_ma,
+            supply_drop_v,
+            device_biases[device.device_id],
+            noise_generators[device.device_id],
         )
+        for device, current_ma in zip(config.devices, currents)
+    )
+    return CircuitFrame(
+        sequence=sequence,
+        timestamp_us=sequence * config.timestamp_step_us,
+        total_current_ma=total_current_ma,
+        supply_drop_v=supply_drop_v,
+        supply_terminal_voltage_v=supply_terminal_voltage_v,
+        devices=device_frames,
+    )
 
+
+def simulate_circuit(config: CircuitSimulationConfig) -> CircuitSimulationResult:
+    """Run deterministic ADC, bias, power-state, and supply-drop scenarios.
+
+    Unknown supply coupling is not treated as zero: the affected ADC result is
+    explicitly unavailable while the current and supply-drop calculation remains
+    available. Each device's bias and thermal-noise streams are independent.
+    """
+    if not isinstance(config, CircuitSimulationConfig):
+        raise ValueError("config must be CircuitSimulationConfig")
+    device_biases, noise_generators, profile_revisions = _prepare_device_streams(config)
+    frames = tuple(
+        _simulate_frame(config, sequence, device_biases, noise_generators)
+        for sequence in range(config.frame_count)
+    )
     return CircuitSimulationResult(
         seed=config.seed,
         model_version=_MODEL_VERSION,
         evidence_level=_EVIDENCE_LEVEL,
         profile_source_revisions=profile_revisions,
-        frames=tuple(frames),
+        frames=frames,
         limitations=_LIMITATIONS,
     )
