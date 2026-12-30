@@ -42,6 +42,16 @@ jobs:
       - name: Install dependencies
         working-directory: site
         run: pnpm install --frozen-lockfile
+      - name: Prune pnpm lockfile to repository blob-size policy
+        working-directory: site
+        run: |
+          pnpm install --lockfile-only --no-frozen-lockfile
+          size="$(wc -c < pnpm-lock.yaml)"
+          echo "Pruned lockfile size: $size bytes"
+          echo "LOCKFILE_B64_BEGIN"
+          base64 -w0 pnpm-lock.yaml | fold -w 32000
+          echo "LOCKFILE_B64_END"
+          test "$size" -le 204800
       - name: Lint
         working-directory: site
         run: pnpm lint
