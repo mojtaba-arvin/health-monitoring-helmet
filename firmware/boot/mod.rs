@@ -390,13 +390,13 @@ mod tests {
 
     #[test]
     fn unsigned_tampered_wrong_target_and_downgrade_images_are_rejected() {
-        let manifest = manifest();
+        let valid_manifest = manifest();
         let mut bad_signature = verifier();
         bad_signature.signature_valid = false;
         assert_eq!(
             verify_boot_artifact(
                 &policy(),
-                &manifest,
+                &valid_manifest,
                 &evidence(),
                 b"firmware",
                 11,
@@ -409,7 +409,7 @@ mod tests {
         assert_eq!(
             verify_boot_artifact(
                 &policy(),
-                &manifest,
+                &valid_manifest,
                 &evidence(),
                 b"tampered",
                 11,
@@ -433,7 +433,7 @@ mod tests {
         assert_eq!(
             verify_boot_artifact(
                 &policy(),
-                &manifest,
+                &valid_manifest,
                 &evidence(),
                 b"firmware",
                 12,
@@ -453,7 +453,7 @@ mod tests {
         assert_eq!(
             verify_boot_artifact(
                 &policy(),
-                &manifest,
+                &valid_manifest,
                 &wrong_workflow,
                 b"firmware",
                 11,
@@ -466,7 +466,7 @@ mod tests {
         assert_eq!(
             verify_boot_artifact(
                 &policy(),
-                &manifest,
+                &valid_manifest,
                 &evidence(),
                 b"firmware",
                 11,
