@@ -56,7 +56,7 @@ HealthStatusSnapshot _snapshot({
         _metric(
           value: null,
           unit: '%',
-          source: 'No qualified SpO2 estimator',
+          source: 'No accepted calibration context; numeric SpO2 disabled',
           quality: 'UNVERIFIED',
           validity: HealthValueValidity.unverified,
           sampledAt: null,
@@ -86,7 +86,7 @@ HealthStatusSnapshot _snapshot({
           HeartRateHistorySample(
             timestamp: _now.subtract(const Duration(seconds: 30)),
             valueBpm: 71,
-            quality: 'Good',
+            quality: 'SIMULATED',
             validity: HealthValueValidity.valid,
             freshness: HealthFreshness.fresh,
             source: 'Synthetic history',
@@ -216,6 +216,31 @@ void main() {
       expect(find.text('72 bpm'), findsOneWidget);
       expect(find.text('No valid sample'), findsOneWidget);
       expect(find.text('Stale sample · value hidden'), findsOneWidget);
+      expect(find.text('75 bpm'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'test_unknown_freshness_hides_numeric_value_without_inventing_thresholds',
+    (tester) async {
+      await tester.pumpWidget(
+        _panel(
+          _snapshot(
+            heartRate: _metric(
+              value: 75,
+              unit: 'bpm',
+              freshness: HealthFreshness.unknown,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Freshness unknown · value hidden'), findsOneWidget);
+      expect(
+        find.text('Freshness: Unknown · no configured threshold · 30s ago'),
+        findsOneWidget,
+      );
       expect(find.text('75 bpm'), findsNothing);
     },
   );
