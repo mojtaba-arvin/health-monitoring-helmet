@@ -58,7 +58,7 @@
       "id": "supported-matrix",
       "kind": "repository_document",
       "path": "docs/hardware/supported-matrix.yaml",
-      "git_blob_sha": "5d36690c44fe660430dd48029186b46015509ff1",
+      "git_blob_sha": "abecdc53060d788400a3d6cd686bb45f69423a2c",
       "purpose": "Current built-in driver metadata and reference-profile evidence boundaries."
     },
     {
@@ -79,7 +79,7 @@
       "id": "container-support",
       "kind": "repository_document",
       "path": "docs/hardware/container-support-matrix.md",
-      "git_blob_sha": "4a6abbd06b2108dc8eb868cefae81c5bd840f3e9",
+      "git_blob_sha": "b4ad066d72abb08522cb322dd7ab3daf14d5f475",
       "purpose": "Container support narrative for built-in resolver metadata and the physical-acceptance boundary."
     },
     {
