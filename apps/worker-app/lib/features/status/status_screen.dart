@@ -2,11 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../../core/models/worker_models.dart';
 import '../../core/repository/worker_repository.dart';
+import '../health_status/demo_health_status_repository.dart';
+import '../health_status/health_status_panel.dart';
+import '../health_status/health_status_repository.dart';
 
 class StatusScreen extends StatelessWidget {
-  const StatusScreen({required this.repository, super.key});
+  const StatusScreen({
+    required this.repository,
+    this.healthStatusRepository,
+    super.key,
+  });
 
   final WorkerRepository repository;
+  final HealthStatusRepository? healthStatusRepository;
 
   String _stateLabel(WorkerDeviceState state) {
     return switch (state) {
@@ -69,9 +77,14 @@ class StatusScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
+            HealthStatusPanel(
+              repository: healthStatusRepository ??
+                  DemoHealthStatusRepository(),
+            ),
+            const SizedBox(height: 16),
             const Text(
-              'This screen shows device setup state only. It does not interpret '
-              'physiological data or certify that a physical helmet is safe.',
+              'Health values shown here are synthetic demonstration data. They '
+              'are not diagnostic and do not certify that a physical helmet is safe.',
             ),
           ],
         );
