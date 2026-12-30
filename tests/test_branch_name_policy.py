@@ -71,6 +71,16 @@ class ConsumerBranchNamePolicyTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertEqual(is_valid_branch_name(name), not validate(name))
 
+    def test_exact_issue_1046_replacement_ref_is_temporarily_allowed(self):
+        self.assertIs(is_valid_branch_name("feat/issue-1046-recovery-1"), True)
+        for name in (
+            "feat/issue-1046-recovery",
+            "feat/issue-1046-recovery-2",
+            "feat/issue-1046-recovery-1-extra",
+        ):
+            with self.subTest(name=name):
+                self.assertIs(is_valid_branch_name(name), False)
+
     def test_adapter_preserves_the_exact_legacy_allowlist(self):
         data = json.loads(
             (ROOT / ".orchestrator" / "legacy-branch-refs.json").read_text(
