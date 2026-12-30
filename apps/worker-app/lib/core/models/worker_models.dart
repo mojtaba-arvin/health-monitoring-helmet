@@ -84,3 +84,116 @@ class WorkerPrivacyPreferences {
     );
   }
 }
+
+
+class WorkerDataRecipient {
+  const WorkerDataRecipient({required this.service, required this.scope});
+
+  final String service;
+  final String scope;
+}
+
+class WorkerPrivacySummary {
+  const WorkerPrivacySummary({
+    required this.role,
+    required this.siteScope,
+    required this.deviceScope,
+    required this.incidentScope,
+    required this.dataRecipients,
+    required this.externalRecipients,
+    required this.alertOnlyMode,
+    required this.humanDataEnabled,
+    required this.optionalDiagnosticsConsentStatus,
+    required this.optionalDiagnosticsTransmissionAllowed,
+    required this.optionalDiagnosticsBlockReason,
+    required this.policyVersion,
+    required this.consentTextVersion,
+    required this.sourceLabel,
+    required this.persisted,
+  });
+
+  final String role;
+  final String siteScope;
+  final String deviceScope;
+  final String incidentScope;
+  final List<WorkerDataRecipient> dataRecipients;
+  final List<String> externalRecipients;
+  final bool alertOnlyMode;
+  final bool humanDataEnabled;
+  final String optionalDiagnosticsConsentStatus;
+  final bool optionalDiagnosticsTransmissionAllowed;
+  final String? optionalDiagnosticsBlockReason;
+  final String policyVersion;
+  final String consentTextVersion;
+  final String sourceLabel;
+  final bool persisted;
+}
+
+class WorkerPrivacyConsent {
+  const WorkerPrivacyConsent({
+    required this.consentId,
+    required this.purpose,
+    required this.policyVersion,
+    required this.consentTextVersion,
+    required this.scope,
+    required this.recipients,
+    required this.status,
+    this.effectiveAt,
+    this.expiresAt,
+    this.revokedAt,
+    this.idempotentReplay = false,
+    this.simulated = false,
+  });
+
+  final String consentId;
+  final String purpose;
+  final String policyVersion;
+  final String consentTextVersion;
+  final List<String> scope;
+  final List<String> recipients;
+  final String status;
+  final DateTime? effectiveAt;
+  final DateTime? expiresAt;
+  final DateTime? revokedAt;
+  final bool idempotentReplay;
+  final bool simulated;
+
+  WorkerPrivacyConsent copyWith({
+    String? status,
+    DateTime? revokedAt,
+    bool? idempotentReplay,
+  }) {
+    return WorkerPrivacyConsent(
+      consentId: consentId,
+      purpose: purpose,
+      policyVersion: policyVersion,
+      consentTextVersion: consentTextVersion,
+      scope: scope,
+      recipients: recipients,
+      status: status ?? this.status,
+      effectiveAt: effectiveAt,
+      expiresAt: expiresAt,
+      revokedAt: revokedAt ?? this.revokedAt,
+      idempotentReplay: idempotentReplay ?? this.idempotentReplay,
+      simulated: simulated,
+    );
+  }
+}
+
+class WorkerDataErasureRequest {
+  const WorkerDataErasureRequest({
+    required this.requestId,
+    required this.status,
+    required this.message,
+    this.createdAt,
+    this.idempotentReplay = false,
+    this.simulated = false,
+  });
+
+  final String requestId;
+  final String status;
+  final String message;
+  final DateTime? createdAt;
+  final bool idempotentReplay;
+  final bool simulated;
+}
