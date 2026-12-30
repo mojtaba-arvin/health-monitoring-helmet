@@ -27,7 +27,7 @@ class DemoHealthStatusRepository implements HealthStatusRepository {
       spo2: const HealthMetric(
         value: null,
         unit: '%',
-        source: 'No qualified SpO2 estimator',
+        source: 'No accepted calibration context; numeric SpO2 disabled',
         quality: 'UNVERIFIED',
         validity: HealthValueValidity.unverified,
         freshness: HealthFreshness.unknown,
@@ -60,7 +60,7 @@ class DemoHealthStatusRepository implements HealthStatusRepository {
         return HeartRateHistorySample(
           timestamp: reference.subtract(Duration(minutes: index)),
           valueBpm: gap ? null : 70 + (index % 3).toDouble(),
-          quality: gap ? 'No sample' : 'Good',
+          quality: gap ? 'No sample' : 'SIMULATED',
           validity: gap
               ? HealthValueValidity.unavailable
               : HealthValueValidity.valid,
