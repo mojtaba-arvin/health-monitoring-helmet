@@ -63,6 +63,13 @@ WorkerApiRepository _repository(_FakeTransport transport) {
       acknowledgeAlertTemplate: '/v1/worker/alerts/{alert_id}/acknowledgements',
       supportRequests: '/v1/worker/support-requests',
       privacyPreferences: '/v1/worker/privacy-preferences',
+      privacySummary: '/v1/worker/privacy-summary',
+      privacyConsents: '/v1/worker/privacy-consents',
+      privacyConsentRevocationTemplate:
+          '/v1/worker/privacy-consents/{consent_id}/revocation',
+      privacyErasureRequests: '/v1/worker/data-rights/erasure-requests',
+      privacyErasureRequestTemplate:
+          '/v1/worker/data-rights/erasure-requests/{request_id}',
     ),
     pairingController: _FakePairingController(),
   );
@@ -181,4 +188,132 @@ void main() {
     expect(pairing.connected, isFalse);
     expect(transport.requestedUris, isEmpty);
   });
+
+  test('maps worker privacy scope and versioned revocable consent receipts', () async {
+    final transport = _FakeTransport([
+      const WorkerApiResponse(
+        statusCode: 200,
+        body:
+            '{"role":"worker","site_scope":"One assigned site only","device_scope":"One assigned helmet only","incident_scope":"Assigned-device alerts only","data_recipients":[{"service":"gateway","scope":"Operational alerts only"},{"service":"central","scope":"Assigned-device status and requests"}],"external_recipients":[],"alert_only_mode":true,"human_data_enabled":false,"optional_diagnostics_consent_status":"not_recorded","optional_diagnostics_transmission_allowed":false,"optional_diagnostics_block_reason":"ALERT_ONLY_MODE","policy_version":"policy-v1","consent_text_version":"worker-privacy-v1"}',
+      ),
+      const WorkerApiResponse(
+        statusCode: 200,
+        body: '{"policy_version":"policy-v1","consents":[]}',
+      ),
+      const WorkerApiResponse(
+        statusCode: 201,
+        body:
+            '{"consent_id":"consent_0123456789abcdef0123456789abcdef","purpose":"optional_diagnostics","policy_version":"policy-v1","consent_text_version":"worker-privacy-v1","scope":["assigned_device_optional_diagnostics"],"recipients":["central"],"effective_at":1800000000,"expires_at":1802592000,"revoked_at":null,"status":"active","idempotent_replay":false}',
+      ),
+      const WorkerApiResponse(
+        statusCode: 200,
+        body:
+            '{"consent_id":"consent_0123456789abcdef0123456789abcdef","purpose":"optional_diagnostics","policy_version":"policy-v1","consent_text_version":"worker-privacy-v1","scope":["assigned_device_optional_diagnostics"],"recipients":["central"],"effective_at":1800000000,"expires_at":1802592000,"revoked_at":1800000100,"status":"revoked","idempotent_replay":false}',
+      ),
+    ]);
+    final repository = _repository(transport);
+
+    final summary = await repository.loadPrivacySummary();
+    expect(summary.role, 'worker');
+    expect(summary.siteScope, 'One assigned site only');
+    expect(summary.alertOnlyMode, isTrue);
+    expect(summary.humanDataEnabled, isFalse);
+    expect(summary.optionalDiagnosticsTransmissionAllowed, isFalse);
+    expect(summary.dataRecipients.map((item) => item.service), [
+      'gateway',
+      'central',
+    ]);
+    expect(summary.externalRecipients, isEmpty);
+
+    expect(await repository.loadPrivacyConsents(), isEmpty);
+    final created = await repository.grantOptionalDiagnosticsConsent();
+    expect(created.status, 'active');
+    expect(created.consentTextVersion, 'worker-privacy-v1');
+    expect(created.scope, ['assigned_device_optional_diagnostics']);
+    expect(created.recipients, ['central']);
+    expect(created.expiresAt, isNotNull);
+
+    final revoked = await repository.revokePrivacyConsent(created.consentId);
+    expect(revoked.status, 'revoked');
+    expect(revoked.revokedAt, isNotNull);
+    expect(transport.methods, ['GET', 'GET', 'POST', 'POST']);
+    expect(transport.requestedUris[0].path, '/v1/worker/privacy-summary');
+    expect(transport.requestedUris[1].path, '/v1/worker/privacy-consents');
+    expect(
+      transport.requestedUris[3].path,
+      '/v1/worker/privacy-consents/consent_0123456789abcdef0123456789abcdef/revocation',
+    );
+    expect(transport.bodies[2], '{"purpose":"optional_diagnostics"}');
+    expect(transport.bodies[3], '{}');
+  });
+
+  test('submits and reads back a worker-scoped erasure request without deletion', () async {
+    const requestId = 'wdreq_0123456789abcdef0123456789abcdef';
+    const message =
+        'Request received for privacy-operator review; no data has been deleted.';
+    final transport = _FakeTransport([
+      const WorkerApiResponse(
+        statusCode: 201,
+        body:
+            '{"request_id":"$requestId","status":"pending_review","created_at":1800000000,"message":"$message","idempotent_replay":false}',
+      ),
+      const WorkerApiResponse(
+        statusCode: 200,
+        body:
+            '{"request_id":"$requestId","status":"pending_review","created_at":1800000000,"message":"$message","idempotent_replay":false}',
+      ),
+    ]);
+    final repository = _repository(transport);
+
+    final created = await repository.requestDataErasure();
+    final readback = await repository.loadDataErasureRequest(created.requestId);
+
+    expect(created.requestId, requestId);
+    expect(created.status, 'pending_review');
+    expect(created.message, contains('no data has been deleted'));
+    expect(readback.status, 'pending_review');
+    expect(transport.methods, ['POST', 'GET']);
+    expect(
+      transport.requestedUris[0].path,
+      '/v1/worker/data-rights/erasure-requests',
+    );
+    expect(
+      transport.requestedUris[1].path,
+      '/v1/worker/data-rights/erasure-requests/$requestId',
+    );
+    expect(
+      transport.requestHeaders[0]['Idempotency-Key'],
+      matches(RegExp(r'^[a-f0-9]{32}$')),
+    );
+    expect(transport.bodies, ['{}', null]);
+    expect(
+      transport.requestedUris.any((uri) => uri.path.contains('/delete')),
+      isFalse,
+    );
+  });
+
+  test('reuses erasure idempotency key after a retryable failure', () async {
+    final transport = _FakeTransport([
+      const WorkerApiResponse(statusCode: 503, body: '{"error":"temporary"}'),
+      const WorkerApiResponse(
+        statusCode: 201,
+        body:
+            '{"request_id":"wdreq_0123456789abcdef0123456789abcdef","status":"pending_review","created_at":1800000000,"message":"Request received for privacy-operator review; no data has been deleted.","idempotent_replay":false}',
+      ),
+    ]);
+    final repository = _repository(transport);
+
+    await expectLater(
+      repository.requestDataErasure(),
+      throwsA(isA<WorkerApiException>()),
+    );
+    final result = await repository.requestDataErasure();
+
+    expect(result.status, 'pending_review');
+    expect(
+      transport.requestHeaders[0]['Idempotency-Key'],
+      transport.requestHeaders[1]['Idempotency-Key'],
+    );
+  });
+
 }
