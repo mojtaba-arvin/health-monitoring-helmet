@@ -120,6 +120,8 @@ jobs:
           fi
 
       - name: Build core, workspace, per-module, and regression report
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           baseline="$RUNNER_TEMP/coverage-baseline/report.json"
