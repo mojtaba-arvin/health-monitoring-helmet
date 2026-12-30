@@ -822,7 +822,9 @@
         "M4-S5-LOCATION-CONST-CLEANUP",
         "M4-S13-KICAD-CI",
         "M4-PLAN-RESP-READY",
-        "M4-S4-CI-MATRIX"
+        "M4-S4-CI-MATRIX",
+        "M4-S10-WORKER-PRIVACY-API",
+        "M4-FND-DEVICE-LIFECYCLE"
       ],
       "acceptance": [
         "test_bme680_chip_identity_and_interface_tuple_are_exact",
