@@ -129,6 +129,20 @@ class LatencyAndLossTransport:
         )
 
 
+def _replayed_event_ids(store: SQLiteStore) -> list[str]:
+    snapshot_sequence = store.latest_event_sequence(TENANT, DEVICE)
+    events, has_more = store.replay_page(
+        TENANT,
+        DEVICE,
+        after_sequence=0,
+        snapshot_sequence=snapshot_sequence,
+        limit=100,
+    )
+    if has_more:
+        raise AssertionError("chaos replay fixture unexpectedly exceeded one page")
+    return [str(event["event_id"]) for event in events]
+
+
 class ChaosRecoveryTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory()
@@ -150,7 +164,7 @@ class ChaosRecoveryTests(unittest.TestCase):
             store.delivery_metrics(TENANT)["pending"]["routine"]["events"],
             1,
         )
-        self.assertEqual(store.replay(TENANT, DEVICE)[0]["event_id"], "partition-event-1")
+        self.assertEqual(_replayed_event_ids(store)[0], "partition-event-1")
 
         self.clock.advance(0.5)
         self.assertEqual(delivery.deliver_once(TENANT)["status"], "idle")
@@ -163,7 +177,7 @@ class ChaosRecoveryTests(unittest.TestCase):
         metrics = store.delivery_metrics(TENANT)
         self.assertEqual(metrics["pending"]["routine"]["events"], 0)
         self.assertEqual(metrics["acknowledged_events_total"], 1)
-        self.assertEqual(store.replay(TENANT, DEVICE)[0]["event_id"], "partition-event-1")
+        self.assertEqual(_replayed_event_ids(store)[0], "partition-event-1")
 
     def test_latency_and_packet_loss_preserve_event_identity_and_ordering(self) -> None:
         store = _gateway_store(self.root / "latency.sqlite3", self.clock)
@@ -183,7 +197,7 @@ class ChaosRecoveryTests(unittest.TestCase):
         self.assertEqual(recovered["accepted"], 2)
         self.assertEqual(transport.calls, [expected, expected, expected])
         self.assertEqual(
-            [event["event_id"] for event in store.replay(TENANT, DEVICE)],
+            _replayed_event_ids(store),
             expected,
         )
         self.assertEqual(
@@ -208,12 +222,12 @@ class ChaosRecoveryTests(unittest.TestCase):
                 )
 
         self.assertEqual(
-            [event["event_id"] for event in gateway.replay(TENANT, DEVICE)],
+            _replayed_event_ids(gateway),
             ["gateway-event-1"],
         )
         gateway.append(TENANT, _gateway_event("gateway-event-2", 2), actor_role="device")
         self.assertEqual(
-            [event["event_id"] for event in gateway.replay(TENANT, DEVICE)],
+            _replayed_event_ids(gateway),
             ["gateway-event-1", "gateway-event-2"],
         )
 
