@@ -97,7 +97,7 @@ These are component-interface limits, not measurements or a selection for the cu
 
 ### 3.1 MAX86141 grounding and optical return
 
-The MAX86140/MAX86141 Rev. 5 Layout Guidelines recommend shorting VDD_ANA and VDD_DIG on the PCB; shorting GND_ANA, GND_DIG, and PGND to one PCB ground plane at the edge of the WLP grid; and placing the ground connection/via close to the AFE. The same section recommends shielding PD_IN with PD_GND to reduce parasitic capacitive coupling. Apply these as layout requirements when the candidate is actually routed. The current schematic has no connected nets, so no ground-plane topology or shielding implementation is claimed.
+The MAX86140/MAX86141 Rev. 5 Layout Guidelines recommend shorting VDD_ANA and VDD_DIG on the PCB; shorting GND_ANA, GND_DIG, and PGND to one PCB ground plane at the edge of the WLP grid; and placing the ground connection/via close to the AFE. The same section recommends shielding PD_IN with PD_GND to reduce parasitic capacitive coupling. Apply these as layout requirements when the candidate is actually routed. The specified arrangement is a single PCB ground plane. The PD_IN node must be fully shielded by the PD_GND node, as required by the cited layout guidance. The current schematic has no connected nets, so no ground-plane topology or shielding implementation is claimed.
 
 The separate names PGND, GND_ANA, GND_DIG, and PD_GND in the interface map are pin/signal names, not evidence that separate isolated planes have been designed. The data sheet also says to connect PD_GND to PCB GND at one point. Follow the cited manufacturer layout guidance rather than inventing a star point, split-plane geometry, or via count.
 
@@ -141,4 +141,4 @@ Do not infer a maximum trace length, impedance target, pull-up value, or bus-cap
 
 ## 6. Mandatory non-claims
 
-This guide is a source-backed design review, not a completed SI/PI analysis. Both reference designs remain candidate, pinout-only, unconnected, and unrouted. No trace geometry, controlled impedance, bus load, pull-up selection, measured rise/fall, EMC/EMI result, signal-integrity pass, fabrication release, HIL result, physical safety result, or clinical validity is claimed.
+This guide is a source-backed design review, not a completed SI/PI analysis. Both reference designs remain candidate, pinout-only, unconnected, and unrouted. No trace geometry, controlled impedance, bus load, pull-up selection, measured rise/fall, EMC/EMI result, signal-integrity pass, fabrication release, HIL result, physical safety result, or clinical validity is claimed. There is no physical validation result, no EMC/EMI result, no signal-integrity pass, no fabrication release, and no HIL result.
