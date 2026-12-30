@@ -68,6 +68,22 @@ class SupplyChainSecurityTests(unittest.TestCase):
         exception = {"vulnerability_id": "CVE-2026-1234", "package": "example", "severity": "HIGH", "expires_on": "2027-01-10", "issue": "https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/975", "rationale": "No vendor fix is available; isolate the affected optional component."}
         self.assertEqual(validate_grype_report(report, self.exceptions(exception), today=TODAY), [])
 
+    def test_busybox_httpd_cve_exception_is_exact_issue_backed_and_time_bounded(self):
+        document = json.loads((ROOT / "security" / "grype-image-exceptions.json").read_text(encoding="utf-8"))
+        exception = next(
+            item for item in document["exceptions"]
+            if item["vulnerability_id"] == "CVE-2026-157324" and item["package"] == "busybox"
+        )
+        self.assertEqual(exception["issue"], "https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/1560")
+        self.assertEqual(exception["expires_on"], "2027-01-19")
+        exceptions = self.exceptions(exception)
+        report = self.grype_report("High", "CVE-2026-157324", "busybox")
+        self.assertEqual(validate_grype_report(report, exceptions, today=TODAY), [])
+        wrong_package = self.grype_report("High", "CVE-2026-157324", "busybox-httpd")
+        self.assertTrue(any("requires a time-bounded" in error for error in validate_grype_report(wrong_package, exceptions, today=TODAY)))
+        fixed = self.grype_report("High", "CVE-2026-157324", "busybox", fixed=("1.38.0-r5",))
+        self.assertTrue(any("has a fix" in error for error in validate_grype_report(fixed, exceptions, today=TODAY)))
+
     def test_grype_rejects_unused_exceptions(self):
         exception = {"vulnerability_id": "CVE-2026-1234", "package": "example", "severity": "HIGH", "expires_on": "2026-12-19", "issue": "https://github.com/mojtaba-arvin/health-monitoring-helmet/issues/975", "rationale": "No vendor fix is available; isolate the affected optional component."}
         self.assertTrue(any("unused" in e for e in validate_grype_report(self.grype_report(), self.exceptions(exception), today=TODAY)))
