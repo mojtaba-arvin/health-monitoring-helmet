@@ -109,7 +109,7 @@ The two current component manifests declare rail voltages and source revisions, 
 Run the focused tests with:
 
 ```sh
-python -m unittest tests.test_power_budget
+python -m unittest discover -s tests -p test_power_budget.py
 ```
 
 KiCad ERC/DRC and BOM consistency remain covered by the existing reference-design workflow. A successful software report or KiCad CI run is not an electrical simulation or physical measurement. Unknown rail connectivity, component derating, startup/inrush current, regulator efficiency, battery capacity, temperature effects, layout parasitics, and board-level operating states remain explicitly unverified.
