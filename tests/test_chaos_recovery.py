@@ -57,7 +57,7 @@ def _gateway_event(event_id: str, sequence: int) -> Event:
         device_id=DEVICE,
         sequence=sequence,
         device_timestamp_ms=sequence * 100,
-        state="current",
+        state="normal",
         fault_code=None,
         source_class="synthetic",
         human_data=False,
