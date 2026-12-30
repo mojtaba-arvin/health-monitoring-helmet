@@ -91,6 +91,12 @@ void main() {
         find.text('No external recipients are configured.'),
         findsOneWidget,
       );
+      await tester.dragUntilVisible(
+        find.text('Alert-only mode is active.'),
+        find.byType(ListView).first,
+        const Offset(0, -400),
+      );
+      await tester.pumpAndSettle();
       expect(find.text('Alert-only mode is active.'), findsOneWidget);
       expect(find.text('Record optional diagnostics consent'), findsOneWidget);
       expect(find.byType(SwitchListTile), findsNothing);
