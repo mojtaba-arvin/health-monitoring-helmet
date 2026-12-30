@@ -34,7 +34,11 @@ class RunbookCoverageTests(unittest.TestCase):
     def test_runbooks_define_detection_triage_safe_action_recovery_and_validation(self) -> None:
         for filename in RUNBOOKS:
             content = (ROOT / "docs/operations/runbooks" / filename).read_text(encoding="utf-8")
-            headings = {line.removeprefix("## ").strip() for line in content.splitlines() if line.startswith("## ")}
+            headings = {
+                line.removeprefix("## ").strip()
+                for line in content.splitlines()
+                if line.startswith("## ")
+            }
             with self.subTest(runbook=filename):
                 for section in REQUIRED_SECTIONS:
                     self.assertIn(section, headings)
@@ -49,11 +53,15 @@ class RunbookCoverageTests(unittest.TestCase):
             "production mqtt broker is deployed",
         )
         for filename in RUNBOOKS:
-            content = (ROOT / "docs/operations/runbooks" / filename).read_text(encoding="utf-8").lower()
+            content = (
+                ROOT / "docs/operations/runbooks" / filename
+            ).read_text(encoding="utf-8").lower()
             with self.subTest(runbook=filename):
                 for phrase in forbidden:
                     self.assertNotIn(phrase, content)
-        mqtt = (ROOT / "docs/operations/runbooks/mqtt-broker.md").read_text(encoding="utf-8").lower()
+        mqtt = (
+            ROOT / "docs/operations/runbooks/mqtt-broker.md"
+        ).read_text(encoding="utf-8").lower()
         notifications = (
             ROOT / "docs/operations/runbooks/notification-failure.md"
         ).read_text(encoding="utf-8").lower()
@@ -62,7 +70,14 @@ class RunbookCoverageTests(unittest.TestCase):
 
     def test_postmortem_template_captures_timeline_impact_root_causes_and_actions(self) -> None:
         content = (ROOT / "docs/operations/postmortem-template.md").read_text(encoding="utf-8")
-        for heading in ("Incident summary", "Impact", "Timeline", "Root causes and contributing conditions", "Corrective actions"):
+        headings = (
+            "Incident summary",
+            "Impact",
+            "Timeline",
+            "Root causes and contributing conditions",
+            "Corrective actions",
+        )
+        for heading in headings:
             with self.subTest(heading=heading):
                 self.assertIn(f"## {heading}", content)
 
@@ -77,7 +92,8 @@ class RunbookCoverageTests(unittest.TestCase):
                 path_text, _, anchor = target.partition("#")
                 target_path = (source.parent / path_text).resolve()
                 with self.subTest(source=filename, target=target):
-                    self.assertTrue(ROOT.resolve() == target_path or ROOT.resolve() in target_path.parents)
+                    inside_root = ROOT.resolve() == target_path or ROOT.resolve() in target_path.parents
+                    self.assertTrue(inside_root)
                     self.assertTrue(target_path.is_file())
                     if anchor:
                         headings = {
