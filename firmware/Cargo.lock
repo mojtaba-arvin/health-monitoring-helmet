@@ -512,6 +512,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "helmet-bsp-contract"
+version = "0.1.0"
+dependencies = [
+ "helmet-hal",
+]
+
+[[package]]
 name = "helmet-core"
 version = "0.1.0"
 
@@ -537,6 +544,7 @@ dependencies = [
  "embassy-time-driver",
  "embassy-time-queue-utils",
  "embassy-usb-driver 0.3.0",
+ "helmet-bsp-contract",
  "helmet-core",
  "helmet-drivers-imu-icm42686",
  "helmet-hal",

@@ -4,6 +4,7 @@
 //! The crate binds the integrated radio capabilities to one exact MCU profile.
 //! It does not select a carrier board, initialize RF hardware, or claim HIL.
 
+use helmet_bsp_contract::SecureBootDescriptor;
 use helmet_hal::platform::{
     validate_profile, CapabilitySet, ComponentIdentity, DeviceDescriptor, HardwareProfile,
     PlatformCapability, ProfileRequirements, ProfileValidationError,
@@ -27,6 +28,9 @@ pub const TARGET_TRIPLE: &str = "thumbv7em-none-eabi";
 
 /// Current software-support maturity; promote only after exact-head target CI passes.
 pub const SUPPORT_MATURITY: &str = "UNVERIFIED";
+
+/// Secure-boot status remains unverified until target enforcement and trust-anchor evidence exist.
+pub const SECURE_BOOT: SecureBootDescriptor = SecureBootDescriptor::unverified();
 
 /// Physical assembly status. No carrier board or HIL evidence is selected here.
 pub const PHYSICAL_STATUS: &str = "UNVERIFIED";
@@ -413,6 +417,12 @@ mod tests {
             bandwidth_hz: 125_000,
             spreading_factor: 9,
         }
+    }
+
+    #[test]
+    fn secure_boot_is_not_claimed_without_target_evidence() {
+        assert_eq!(SECURE_BOOT.validate(), Ok(()));
+        assert!(!SECURE_BOOT.is_enabled());
     }
 
     #[test]

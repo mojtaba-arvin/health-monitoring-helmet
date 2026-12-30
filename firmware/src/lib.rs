@@ -1,4 +1,5 @@
 #![no_std]
+
 //! Software-only firmware contracts. No sensor thresholds or medical claims.
 
 /// Validated, vendor-neutral profile for the current simulator target.
@@ -9,6 +10,10 @@ pub mod power;
 
 /// Fail-closed signed firmware update and boot-recovery state machine.
 pub mod update;
+
+/// Evidence-gated secure-boot policy and protected-release verification.
+#[path = "../boot/mod.rs"]
+pub mod boot;
 
 /// Profile-driven power monitor orchestration and fresh-session recovery.
 pub mod power_management;
