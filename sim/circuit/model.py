@@ -126,7 +126,7 @@ class DeviceCircuitProfile:
             raise ValueError("profile_id must be a non-empty string")
         if type(self.profile_revision) is not int or self.profile_revision < 1:
             raise ValueError("profile_revision must be a positive integer")
-        _source_revision("profile source_revision", self.source_revision)
+        _source_revision("profile source revision", self.source_revision)
         if not isinstance(self.signal_voltage_v, tuple) or not self.signal_voltage_v:
             raise ValueError("signal_voltage_v must be a non-empty tuple")
         for value in self.signal_voltage_v:
