@@ -23,6 +23,7 @@ HealthMetric _metric({
   String source = 'Synthetic fixture',
   String quality = 'Good',
   HealthValueValidity validity = HealthValueValidity.valid,
+  HealthFreshness freshness = HealthFreshness.fresh,
   DateTime? sampledAt,
   int decimalPlaces = 0,
 }) {
@@ -32,6 +33,7 @@ HealthMetric _metric({
     source: source,
     quality: quality,
     validity: validity,
+    freshness: freshness,
     sampledAt: sampledAt ?? _now.subtract(const Duration(seconds: 30)),
     decimalPlaces: decimalPlaces,
   );
@@ -43,6 +45,7 @@ HealthStatusSnapshot _snapshot({
   HealthMetric? temperature,
   HealthMetric? battery,
   DateTime? lastDataAt,
+  HealthFreshness lastDataFreshness = HealthFreshness.fresh,
   List<HeartRateHistorySample>? history,
   String lastDataSource = 'Synthetic fixture',
 }) {
@@ -76,6 +79,7 @@ HealthStatusSnapshot _snapshot({
           sampledAt: _now.subtract(const Duration(seconds: 60)),
         ),
     lastDataAt: lastDataAt ?? _now.subtract(const Duration(seconds: 30)),
+    lastDataFreshness: lastDataFreshness,
     lastDataSource: lastDataSource,
     heartRateHistory: history ??
         [
@@ -84,6 +88,7 @@ HealthStatusSnapshot _snapshot({
             valueBpm: 71,
             quality: 'Good',
             validity: HealthValueValidity.valid,
+            freshness: HealthFreshness.fresh,
             source: 'Synthetic history',
           ),
         ],
@@ -182,6 +187,7 @@ void main() {
                 valueBpm: 72,
                 quality: 'Good',
                 validity: HealthValueValidity.valid,
+                freshness: HealthFreshness.fresh,
                 source: 'Synthetic history',
               ),
               HeartRateHistorySample(
@@ -189,6 +195,7 @@ void main() {
                 valueBpm: null,
                 quality: 'No sample',
                 validity: HealthValueValidity.unavailable,
+                freshness: HealthFreshness.unknown,
                 source: 'Synthetic history',
               ),
               HeartRateHistorySample(
@@ -196,6 +203,7 @@ void main() {
                 valueBpm: 75,
                 quality: 'Good',
                 validity: HealthValueValidity.valid,
+                freshness: HealthFreshness.stale,
                 source: 'Synthetic history',
               ),
             ],
@@ -235,6 +243,7 @@ void main() {
               value: 100,
               unit: '%',
               sampledAt: _now.subtract(const Duration(minutes: 5)),
+              freshness: HealthFreshness.stale,
               source: 'Stale battery source',
             ),
           ),
