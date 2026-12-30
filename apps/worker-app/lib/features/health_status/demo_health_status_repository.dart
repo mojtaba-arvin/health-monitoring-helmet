@@ -1,0 +1,67 @@
+import 'health_status_models.dart';
+import 'health_status_repository.dart';
+
+class DemoHealthStatusRepository implements HealthStatusRepository {
+  DemoHealthStatusRepository({DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
+
+  final DateTime Function() _clock;
+
+  @override
+  Future<HealthStatusSnapshot> loadSnapshot({DateTime? now}) async {
+    final reference = (now ?? _clock()).toUtc();
+    final source = 'Synthetic demo fixture';
+
+    return HealthStatusSnapshot(
+      heartRate: HealthMetric(
+        value: 72,
+        unit: 'bpm',
+        source: source,
+        quality: 'Good',
+        validity: HealthValueValidity.valid,
+        sampledAt: reference.subtract(const Duration(seconds: 30)),
+      ),
+      // The app intentionally suppresses numeric SpO2 until its complete
+      // measurement path has been independently qualified.
+      spo2: const HealthMetric(
+        value: null,
+        unit: '%',
+        source: 'No qualified SpO2 estimator',
+        quality: 'UNVERIFIED',
+        validity: HealthValueValidity.unverified,
+        sampledAt: null,
+      ),
+      temperature: HealthMetric(
+        value: 34.5,
+        unit: '°C',
+        source: 'Synthetic skin-temperature fixture',
+        quality: 'Simulated',
+        validity: HealthValueValidity.valid,
+        sampledAt: reference.subtract(const Duration(seconds: 45)),
+        decimalPlaces: 1,
+      ),
+      battery: HealthMetric(
+        value: 82,
+        unit: '%',
+        source: 'Synthetic device telemetry',
+        quality: 'Reported',
+        validity: HealthValueValidity.valid,
+        sampledAt: reference.subtract(const Duration(seconds: 60)),
+      ),
+      lastDataAt: reference.subtract(const Duration(seconds: 30)),
+      lastDataSource: source,
+      heartRateHistory: List<HeartRateHistorySample>.generate(10, (index) {
+        final gap = index == 4;
+        return HeartRateHistorySample(
+          timestamp: reference.subtract(Duration(minutes: index)),
+          valueBpm: gap ? null : 70 + (index % 3).toDouble(),
+          quality: gap ? 'No sample' : 'Good',
+          validity: gap
+              ? HealthValueValidity.unavailable
+              : HealthValueValidity.valid,
+          source: 'Synthetic history fixture',
+        );
+      }),
+    );
+  }
+}
