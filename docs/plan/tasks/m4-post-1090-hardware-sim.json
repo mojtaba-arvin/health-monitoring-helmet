@@ -793,7 +793,7 @@
         "contracts/sensors/bme680.md",
         "docs/hardware/supported-matrix.yaml",
         "docs/hardware/sensor-ecosystem-roadmap.md",
-        "docs/adr/0037-bme680-raw-gas-channel.md",
+        "docs/adr/0038-bme680-raw-gas-channel.md",
         "sim/environment/model.py",
         "sim/devices/model.py",
         "tests/test_bme680_driver.py",
