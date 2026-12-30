@@ -991,6 +991,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S12-SX1262",
             "M4-S13-BEHAVIORAL-MODELS",
             "M4-S13-FIDELITY",
+            "M4-S13-SIGNAL-INTEGRITY",
             "M4-S14-COMPOSE-PROFILES",
             "M4-S14-EXPERIMENT-MANAGER",
             "M4-S14-MOCK-TOOL",
@@ -1016,7 +1017,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S13-ESP32-BME680",
             "M4-S13-POWER-BUDGET",
             "M4-S13-REAL-COMPARISON",
-            "M4-S13-SIGNAL-INTEGRITY",
             "M4-UX-USABILITY-RUN",
         }
         expected_blocked = {"M4-FND-FEATURE-FLAGS"}
