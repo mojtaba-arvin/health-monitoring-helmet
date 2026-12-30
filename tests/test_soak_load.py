@@ -142,6 +142,8 @@ class BoundedLoadTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             runner.run_profile(self.profile, "https://example.com", DEVICE_TOKEN, SOURCE_SHA)
         with self.assertRaises(ValueError):
+            runner.run_profile(self.profile, "http://localhost.attacker.invalid:8765", DEVICE_TOKEN, SOURCE_SHA)
+        with self.assertRaises(ValueError):
             runner.run_profile(self.profile, "http://127.0.0.1:8765", "", SOURCE_SHA)
 
     def test_profile_rejects_invalid_seed_and_unbounded_duration(self) -> None:
