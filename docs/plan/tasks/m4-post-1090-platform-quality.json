@@ -987,7 +987,8 @@
         "M4-ENTRY",
         "M4-PLAN-GRAPH-CI",
         "M4-S3-END-TO-END",
-        "M4-FND-MUTATION"
+        "M4-FND-MUTATION",
+        "M4-S11-OTEL"
       ],
       "acceptance": [
         "test_coverage_report_separates_core_from_whole_repository",
