@@ -15,7 +15,7 @@ ROLE_PURPOSES = {
     "identity_admin": frozenset({"manage_identities"}),
     "worker": frozenset({
         "view_assigned_device_status", "acknowledge_local_status",
-        "request_support", "manage_own_privacy_preferences",
+        "request_support", "manage_own_privacy_preferences", "request_data_erasure",
     }),
 }
 

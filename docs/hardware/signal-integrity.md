@@ -44,7 +44,7 @@ Source: Analog Devices, *MAX86140/MAX86141 Data Sheet*, document 19-100051, Rev.
 
 The data sheet marks the SPI timing table as guaranteed by design, not production tested. It does not specify a board-level maximum trace length, controlled impedance, total SPI bus capacitance, or SCLK rise/fall-time limit for this candidate. Those values remain UNSET.
 
-**Pull-ups:** the typical application circuits show system-dependent pull-ups on INT and, depending on GPIO mode, GPIO1/GPIO2; the data sheet explicitly says resistor values must be based on the system design. This candidate maps INT/GPIO signals but selects no resistor or GPIO output mode. Record each applicable pull-up as UNSET until host input mode, reset state, rail, leakage, and measured load are designed. The source does not specify SPI-line pull-up values; do not invent them.
+**SPI pull-up values:** the typical application circuits show system-dependent pull-ups on INT and, depending on GPIO mode, GPIO1/GPIO2; the data sheet explicitly says resistor values must be based on the system design. This candidate maps INT/GPIO signals but selects no resistor or GPIO output mode. Record each applicable pull-up as UNSET until host input mode, reset state, rail, leakage, and measured load are designed. The source does not specify SPI-line pull-up values; do not invent them.
 
 ### 2.2 ICM-42686-P — four-wire SPI
 
