@@ -46,7 +46,7 @@ be opened. The write operation raises; it must not return an accepted result.
 **Recovery:** restore writable storage/database availability, retry the same
 event ID and sequence, and verify that the transaction commits exactly once.
 For host recovery, follow the SQLite online-backup and restore procedure in the
-[disaster-recovery operations guide](disaster-recovery.md#recovery-runbook).
+[disaster-recovery operations guide](disaster-recovery.md#6-recovery-runbook).
 
 **Verification:** no partial event, cursor, audit row, or Central acknowledgement
 is created during the injected failure; the same operation succeeds after the
