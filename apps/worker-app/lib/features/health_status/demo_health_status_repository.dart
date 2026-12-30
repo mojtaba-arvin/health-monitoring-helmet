@@ -59,7 +59,7 @@ class DemoHealthStatusRepository implements HealthStatusRepository {
         final gap = index == 4;
         return HeartRateHistorySample(
           timestamp: reference.subtract(Duration(minutes: index)),
-          valueBpm: gap ? null : 70 + (index % 3).toDouble(),
+          valueBpm: gap ? null : (70 + (index % 3)).toDouble(),
           quality: gap ? 'No sample' : 'SIMULATED',
           validity: gap
               ? HealthValueValidity.unavailable
