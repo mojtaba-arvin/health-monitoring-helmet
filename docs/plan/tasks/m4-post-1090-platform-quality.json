@@ -979,7 +979,9 @@
       "paths": [
         "tools/coverage_policy.py",
         "tests/test_coverage_policy.py",
-        ".github/workflows/coverage.yml"
+        ".github/workflows/coverage.yml",
+        "docs/plan/tasks/m4-post-1090-platform-quality.json",
+        "requirements-trace.txt"
       ],
       "depends_on": [
         "M4-ENTRY",
