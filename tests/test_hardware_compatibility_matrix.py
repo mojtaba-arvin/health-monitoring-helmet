@@ -40,7 +40,7 @@ class HardwareCompatibilityMatrixTests(unittest.TestCase):
         )
         self.assertEqual(
             [item["conformance"] for item in entries],
-            ["HOST_TESTED", "HOST_TESTED", "UNVERIFIED", "HOST_TESTED", "UNVERIFIED"],
+            ["HOST_TESTED", "HOST_TESTED", "INTERFACE_CONTRACT", "HOST_TESTED", "UNVERIFIED"],
         )
         self.assertTrue(all(item["image_state"] == "METADATA_ONLY" for item in entries))
         self.assertTrue(all(item["target_firmware_included"] is False for item in entries))
@@ -166,7 +166,7 @@ class HardwareCompatibilityMatrixTests(unittest.TestCase):
         bme680 = next(item for item in entries if item["driver_id"] == "bosch.bme680.environment")
         self.assertNotEqual(bme280["driver_id"], bme680["driver_id"])
         self.assertNotEqual(bme280["source_revision"], bme680["source_revision"])
-        self.assertEqual(bme680["conformance"], "UNVERIFIED")
+        self.assertEqual(bme680["conformance"], "INTERFACE_CONTRACT")
         self.assertEqual(bme680["image_state"], "METADATA_ONLY")
         self.assertFalse(bme680["target_firmware_included"])
         self.assertEqual(bme680["physical_status"], "UNVERIFIED")
