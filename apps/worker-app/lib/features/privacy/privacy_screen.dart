@@ -252,6 +252,10 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                     const Text(
                       'A consent receipt records your choice. It does not override alert-only mode or authorize raw human-data transmission.',
                     ),
+                    if (!summary.persisted)
+                      const Text(
+                        'Demo preferences are in memory only; no telemetry is sent.',
+                      ),
                     const SizedBox(height: 12),
                     if (activeConsent == null)
                       FilledButton(
