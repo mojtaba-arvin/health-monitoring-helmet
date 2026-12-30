@@ -868,7 +868,7 @@
       "research": false,
       "parallel_group": "C",
       "issue": 967,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Implement the simple Worker status screen: HR with quality, SpO2 explicitly UNVERIFIED/non-diagnostic, temperature, 10-minute HR history, battery, and last data time.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -876,7 +876,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the simple Worker status screen: HR with quality, SpO2 explicitly UNVERIFIED/non-diagnostic, temperature, 10-minute HR history, battery, and last data time",
+      "next_action": "PR #1585 is open. Complete Worker App CI, Flutter analysis, Android/iOS builds, exact-head T1/Docs checks, then let the authorized merge gate merge and verify Main Guard.",
       "external_prerequisites": [],
       "parent_issue": 905
     },
