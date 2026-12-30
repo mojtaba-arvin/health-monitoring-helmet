@@ -293,7 +293,9 @@
         "crates/helmet-bsp-*/",
         "schemas/secure-boot-policy.schema.json",
         "tests/test_secure_boot_policy.py",
-        "docs/security/secure-boot-policy.md"
+        "docs/security/secure-boot-policy.md",
+        "docs/plan/tasks/m4-requirements.json",
+        "profiles/catalog.yaml"
       ],
       "depends_on": [
         "M4-ENTRY",
