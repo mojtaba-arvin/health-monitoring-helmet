@@ -843,7 +843,8 @@
       "paths": [
         "gateway/device_lifecycle.py",
         "schemas/device-lifecycle.schema.json",
-        "tests/test_device_lifecycle.py"
+        "tests/test_device_lifecycle.py",
+        "gateway/provisioning.py"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -860,14 +861,15 @@
         "test_suspension_revokes_or_restricts_credentials_and_delivery",
         "test_retirement_revokes_identity_and_triggers_secure_wipe_contract",
         "test_bulk_update_respects_profile_compatibility_and_partial_acknowledgement",
-        "test_lifecycle_state_is_visible_in_fleet_dashboard"
+        "test_lifecycle_state_is_visible_in_fleet_dashboard",
+        "test_partial_key_wipe_never_marks_device_retired"
       ],
       "evidence_required": false,
       "human_gate": false,
       "research": false,
       "parallel_group": "AG",
       "issue": 1031,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Complete source foundation 4.19 device lifecycle state transitions: provisioned, active, suspended, retired; safe QR/BLE/USB/factory-token enrollment workflows; fleet/bulk update interaction; and decommission credential wipe/revocation.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -875,7 +877,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Complete source foundation 4.19 device lifecycle state transitions: provisioned, active, suspended, retired; safe QR/BLE/USB/factory-token enrollment workflows; fleet/bulk update interaction; and decommission credential wipe/revocation",
+      "next_action": "Implement the lifecycle adapter and read non-secret provisioning key-state evidence; add schema and tests; run exact-head CI.",
       "external_prerequisites": [],
       "parent_issue": 894
     },
