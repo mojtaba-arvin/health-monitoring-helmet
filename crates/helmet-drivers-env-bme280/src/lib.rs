@@ -761,6 +761,7 @@ where
             } else {
                 Some(raw_humidity)
             },
+            raw_gas_resistance: None,
             calibration_id: calibration.calibration_id,
             configuration_id: self.config.configuration_id,
         })

@@ -410,7 +410,6 @@
         "schemas/firmware-feature-flag-snapshot.schema.json",
         "tests/test_feature_flags.py",
         "docs/adr/0035-local-feature-flags.md",
-        "docs/adr/governance/review-register.json",
         "docs/architecture/feature-flags.md"
       ],
       "depends_on": [

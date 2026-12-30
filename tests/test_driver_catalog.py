@@ -104,5 +104,20 @@ class DriverCatalogTests(unittest.TestCase):
         self.assertIn("pub mod driver_catalog;", self.platform)
 
 
+    def test_bme680_driver_catalog_pins_source_revision_license_and_roles(self):
+        revision = "b9e3646ac883dc185683a9fc02da47739054d425"
+        source_url = "https://github.com/mojtaba-arvin/health-monitoring-helmet/tree/b9e3646ac883dc185683a9fc02da47739054d425/crates/helmet-drivers-env-bme680"
+        crate = (ROOT / "crates/helmet-drivers-env-bme680/Cargo.toml").read_text(encoding="utf-8")
+        self.assertIn('driver_id: "bosch.bme680.environment"', self.rust)
+        self.assertIn('model: "BME680"', self.rust)
+        self.assertIn(f'source_revision: "{revision}"', self.rust)
+        self.assertIn(f'source_url: "{source_url}"', self.rust)
+        self.assertIn('supported_roles: &["environmental"]', self.rust)
+        self.assertIn('license_spdx: "MPL-2.0"', self.rust)
+        self.assertIn("license.workspace = true", crate)
+        self.assertIn("bosch.bme680.environment@0.1.0", self.readme)
+        self.assertIn(revision, self.readme)
+
+
 if __name__ == "__main__":
     unittest.main()

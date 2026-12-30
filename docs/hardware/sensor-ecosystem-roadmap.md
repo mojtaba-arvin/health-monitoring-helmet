@@ -122,7 +122,7 @@ The following are **research candidates**, not supported or plug-and-play profil
 | ST LSM6DSOX | 6-axis accelerometer/gyroscope; I2C, SPI and I3C; 9 KB FIFO. Datasheet DS12814 Rev 4 (2024-06). https://www.st.com/resource/en/datasheet/lsm6dsox.pdf | High-value candidate for validating I3C and FIFO capability modeling; do not infer support for every I3C controller. | Existing project driver crate/host tests; physical board integration remains unverified. |
 | Analog Devices MAX30101 | Optical PPG front end; I2C; separate 1.8 V device and 5.0 V LED supplies. Datasheet Rev 3. https://www.analog.com/media/en/technical-documentation/data-sheets/MAX30101.pdf | Important example of optical/electrical/mechanical constraints: LED rail and optical stack belong in profile/BSP evidence, not just the I2C driver. | Upstream candidate only; do not confuse it with the existing MAX30102 adapter. |
 
-These facts guide adapter and profile design only. Manufacturer specifications do not establish the performance of a particular module, carrier, wiring, optical stack, calibration, or complete helmet assembly. The next implementation should begin with the BME280 environmental role because it exercises a new multi-channel family and both I2C/SPI while remaining bounded and independently testable. This does not make BME280 a mandatory product sensor.
+These facts guide adapter and profile design only. Manufacturer specifications do not establish the performance of a particular module, carrier, wiring, optical stack, calibration, or complete helmet assembly. The first environmental implementation was the BME280 because it exercises a multi-channel family and both I2C/SPI while remaining bounded and independently testable. Its driver is now DRIVER_IMPLEMENTED / HOST_CONFORMANT (host suite only); target build, simulator and physical HIL remain UNVERIFIED. Follow-on parts such as BME680 require distinct source-backed contracts and do not inherit BME280 support or physical evidence. Neither part is a mandatory product sensor.
 
 ## Adapter architecture
 
@@ -181,3 +181,33 @@ The upstream sources are rolling. A driver candidate becomes an implementation d
 - No unsupported sensor/board combination is labeled plug-and-play.
 - Physical M4 (#80, #195, #196, #81) and scientific M5 (#82–#88) remain unchanged.
 - Human data ingestion, physiological thresholds, diagnostic behavior, confirmed-fall classification and clinical claims remain disabled absent their existing approvals and evidence.
+
+
+## BME680 low-gas driver status — 2026-12-28
+
+Bosch lists software-reference ordering code `0 273 141 229` and alternate
+ordering code `0 273 141 312`; both use an 8-pin metal-lid LGA package
+(3.0 × 3.0 × 0.93 mm). These are datasheet reference codes only. No
+board-specific procurement/population is selected, and the BME680 remains
+`UNSET` / `UNVERIFIED` in both reference-design BOMs. The datasheet supply
+ranges are VDD 1.71–3.6 V and VDDIO 1.2–3.6 V; they do not establish board rail
+compatibility.
+
+The BME680 software slice is now implemented as
+`bosch.bme680.environment@0.1.0` at source revision
+`b9e3646ac883dc185683a9fc02da47739054d425`. The pinned manufacturer reference
+is Bosch Sensortec datasheet `BST-BME680-DS001-09 Rev 1.9 (2024-02)`.
+
+The project driver accepts chip ID `0x61` and low-gas variant ID `0x00` only.
+It supports bounded I2C (`0x76`/`0x77`) and four-wire SPI mode 0/3 register
+access, full calibration-image identity, forced-mode polling, and explicit
+reset/recovery faults. The HAL and simulator preserve raw T/P/H ADC fields,
+raw gas ADC/range, and the separate gas-valid/heater-stable flags. The software
+fixture uses synthetic calibration bytes and does not perform compensation,
+gas resistance conversion, BSEC, IAQ, VOC, or concentration estimation.
+
+**Evidence boundary:** the driver and deterministic fixture are software-only.
+Target compilation, a selected module/order code, board pin/power integration,
+physical calibration, accuracy, environmental safety, and physical HIL remain
+unverified. BME688/high-gas variant ID `0x01` is rejected. This entry does not
+authorize a hardware profile or a gas-safety claim.
