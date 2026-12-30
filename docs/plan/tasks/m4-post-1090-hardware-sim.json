@@ -842,7 +842,7 @@
       "research": true,
       "parallel_group": "A",
       "issue": 982,
-      "status": "planned",
+      "status": "in_progress",
       "description": "feat(drivers): implement bme680 environmental driver and mock",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -850,7 +850,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the bounded host-testable BME680 raw-data vertical slice; preserve raw calibration and gas flags, and keep board-specific physical selection unverified.",
+      "next_action": "Implementation is in PR #1542. The task graph serializes the shared ADR register and platform-quality plan paths after M4-S10-WORKER-PRIVACY-API and M4-FND-DEVICE-LIFECYCLE. Refresh against current main after those dependencies merge, resolve the shared profile/ADR/task-fragment files, then pass exact-head T1 and merge; keep physical-board support unverified.",
       "external_prerequisites": [],
       "parent_issue": 907
     }
