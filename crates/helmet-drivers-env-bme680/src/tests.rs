@@ -1,6 +1,8 @@
 use super::*;
 use core::cell::Cell;
 
+const COEFF3_LENGTH: usize = 5;
+
 struct FakeClock {
     ticks: Cell<u64>,
 }
