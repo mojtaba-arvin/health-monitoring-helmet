@@ -214,7 +214,8 @@
       "paths": [
         "docs/hardware/signal-integrity.md",
         "tests/test_signal_integrity_docs.py",
-        "docs/plan/tasks/m4-post-1090-hardware-sim.json"
+        "docs/plan/tasks/m4-post-1090-hardware-sim.json",
+        "profiles/catalog.yaml"
       ],
       "depends_on": [
         "M4-ENTRY",
