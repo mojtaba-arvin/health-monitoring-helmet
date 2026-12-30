@@ -16,4 +16,16 @@ abstract interface class WorkerRepository {
   Future<WorkerPrivacyPreferences> savePrivacyPreferences(
     WorkerPrivacyPreferences preferences,
   );
+
+  Future<WorkerPrivacySummary> loadPrivacySummary();
+
+  Future<List<WorkerPrivacyConsent>> loadPrivacyConsents();
+
+  Future<WorkerPrivacyConsent> grantOptionalDiagnosticsConsent();
+
+  Future<WorkerPrivacyConsent> revokePrivacyConsent(String consentId);
+
+  Future<WorkerDataErasureRequest> requestDataErasure();
+
+  Future<WorkerDataErasureRequest> loadDataErasureRequest(String requestId);
 }
