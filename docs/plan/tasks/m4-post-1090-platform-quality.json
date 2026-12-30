@@ -870,17 +870,18 @@
       "research": false,
       "parallel_group": "AG",
       "issue": 1031,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Complete source foundation 4.19 device lifecycle state transitions: provisioned, active, suspended, retired; safe QR/BLE/USB/factory-token enrollment workflows; fleet/bulk update interaction; and decommission credential wipe/revocation.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the lifecycle adapter and read non-secret provisioning key-state evidence; add schema and tests; run exact-head CI.",
+      "next_action": "Verified in merged PR #1545 at main SHA 2de74abd83416cc7571e5d471faa8ac60984dabc. Exact-head T1 and Docs checks passed on PR head d3b9538e5a137c6dbd020861f625e6b1c3e5a22c; Main Guard run #52629882916 succeeded on the merge SHA. Software lifecycle implementation is complete; real-provider key destruction, physical radio, and HIL evidence are not claimed.",
       "external_prerequisites": [],
-      "parent_issue": 894
+      "parent_issue": 894,
+      "completed_by_pr": 1545
     },
     {
       "id": "M4-UX-PROGRESSIVE-DISCLOSURE",
