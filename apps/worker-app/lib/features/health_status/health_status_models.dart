@@ -1,5 +1,7 @@
 enum HealthValueValidity { valid, invalid, unavailable, unverified }
 
+enum HealthFreshness { fresh, stale, unknown, invalid }
+
 class HealthMetric {
   const HealthMetric({
     required this.value,
@@ -7,6 +9,7 @@ class HealthMetric {
     required this.source,
     required this.quality,
     required this.validity,
+    required this.freshness,
     required this.sampledAt,
     this.decimalPlaces = 0,
   });
@@ -16,6 +19,7 @@ class HealthMetric {
   final String source;
   final String quality;
   final HealthValueValidity validity;
+  final HealthFreshness freshness;
   final DateTime? sampledAt;
   final int decimalPlaces;
 }
@@ -26,6 +30,7 @@ class HeartRateHistorySample {
     required this.valueBpm,
     required this.quality,
     required this.validity,
+    required this.freshness,
     required this.source,
   });
 
@@ -33,6 +38,7 @@ class HeartRateHistorySample {
   final double? valueBpm;
   final String quality;
   final HealthValueValidity validity;
+  final HealthFreshness freshness;
   final String source;
 }
 
@@ -43,6 +49,7 @@ class HealthStatusSnapshot {
     required this.temperature,
     required this.battery,
     required this.lastDataAt,
+    required this.lastDataFreshness,
     required this.lastDataSource,
     required this.heartRateHistory,
   });
@@ -52,6 +59,7 @@ class HealthStatusSnapshot {
   final HealthMetric temperature;
   final HealthMetric battery;
   final DateTime? lastDataAt;
+  final HealthFreshness lastDataFreshness;
   final String lastDataSource;
   final List<HeartRateHistorySample> heartRateHistory;
 }
