@@ -399,8 +399,8 @@ impl SpiBus for FakeSpiBus {
             address
         };
         if is_read {
-            for index in 1..tx.len() {
-                rx[index] = self.memory[logical_address as usize + index - 1];
+            for (index, byte) in rx.iter_mut().enumerate().take(tx.len()).skip(1) {
+                *byte = self.memory[logical_address as usize + index - 1];
             }
         } else {
             self.memory[logical_address as usize] = tx[1];

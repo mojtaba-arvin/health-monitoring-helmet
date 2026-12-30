@@ -35,7 +35,6 @@ const FIELD_LENGTH: usize = 17;
 const CALIBRATION_LENGTH: usize = 42;
 const COEFF1_LENGTH: usize = 23;
 const COEFF2_LENGTH: usize = 14;
-const COEFF3_LENGTH: usize = 5;
 const MAX_REGISTER_READ_BYTES: usize = COEFF1_LENGTH;
 const MAX_CONVERSION_TIMEOUT_US: u64 = 5_000_000;
 const MAX_POLL_ATTEMPTS: u16 = 5_000;
