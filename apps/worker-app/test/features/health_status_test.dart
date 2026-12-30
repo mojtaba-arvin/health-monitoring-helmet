@@ -209,6 +209,14 @@ void main() {
               freshness: HealthFreshness.stale,
               source: 'Synthetic history',
             ),
+            HeartRateHistorySample(
+              timestamp: _now.subtract(const Duration(minutes: 6)),
+              valueBpm: 73,
+              quality: 'Unknown freshness',
+              validity: HealthValueValidity.valid,
+              freshness: HealthFreshness.unknown,
+              source: 'Synthetic history',
+            ),
           ],
         ),
       ),
@@ -219,7 +227,9 @@ void main() {
     expect(find.text('72 bpm'), findsOneWidget);
     expect(find.text('No valid sample'), findsOneWidget);
     expect(find.text('Stale sample · value hidden'), findsOneWidget);
+    expect(find.text('Freshness unknown · value hidden'), findsOneWidget);
     expect(find.text('75 bpm'), findsNothing);
+    expect(find.text('73 bpm'), findsNothing);
   });
 
   testWidgets(
