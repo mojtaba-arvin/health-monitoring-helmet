@@ -35,7 +35,7 @@ The incident commander coordinates the response; the relevant service owner rema
 
 ## Severity and escalation
 
-These are proposed operational classifications, not a safety certification or an SLA. Response-time objectives remain unset until a measurement-backed ADR and an accountable owner ratify them.
+These are proposed operational classifications; they are not a safety certification and are not an SLA. Response-time objectives remain unset until a measurement-backed ADR and an accountable owner ratify them.
 
 | Severity | Software-operational trigger | Escalation path | Runbook |
 |---|---|---|---|
