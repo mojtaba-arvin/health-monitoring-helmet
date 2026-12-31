@@ -179,20 +179,19 @@ class OnCallDocumentationTests(unittest.TestCase):
         second_token = "simulated-responder-token-" + ("s" * 36)
         second_responder_id = "responder-simulated-e2e-next"
         with SimulatedHelmetScenario() as scenario:
+            drill_clock = [1000.0]
+            scenario.incidents._clock = lambda: drill_clock[0]
             event = scenario.make_worker_signal(event_id="synthetic-oncall-drill-001")
             status, _headers, response = scenario.post_gateway_event(event)
             self.assertIn(status, {200, 201, 202})
             self.assertIsInstance(response, dict)
             self.assertEqual(scenario.deliver_once()["status"], "completed")
             incident = scenario.incident_for_event(event["event_id"])
+            drill_clock[0] += scenario.incidents.acknowledgement_deadline_seconds + 1
+            self.assertEqual(scenario.incidents.escalate_due(), 1)
+            escalated = scenario.incident_for_event(event["event_id"])
+            self.assertEqual(escalated["state"], "escalated")
 
-            escalated = scenario.incidents.transition(
-                OPERATOR_TOKEN,
-                incident["id"],
-                action="escalate",
-                expected_version=incident["version"],
-                reason="Local on-call drill: acknowledgement deadline reached.",
-            )
             assigned = scenario.incidents.transition(
                 OPERATOR_TOKEN,
                 incident["id"],
