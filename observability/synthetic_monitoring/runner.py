@@ -93,16 +93,21 @@ def _loopback_dashboard_probe(scenario: Any, timeout_seconds: float) -> None:
         or parsed.fragment
     ):
         raise ProbeStageError("dashboard_must_be_loopback")
-    request = Request(origin.rstrip("/") + "/responder/", headers={"Accept": "text/html"})
-    try:
-        with build_opener(_NoRedirect).open(request, timeout=timeout_seconds) as response:
-            if response.status != 200:
-                raise ProbeStageError("dashboard_unavailable")
-            body = response.read(65_537)
-    except (OSError, URLError, TimeoutError) as exc:
-        raise ProbeStageError("dashboard_unavailable") from exc
-    if len(body) > 65_536 or b"Incident response" not in body:
-        raise ProbeStageError("dashboard_contract_invalid")
+    opener = build_opener(_NoRedirect)
+    for path, expected_content in (
+        ("/responder/", b"Incident response"),
+        ("/responder/app.js", b""),
+    ):
+        request = Request(origin.rstrip("/") + path, headers={"Accept": "*/*"})
+        try:
+            with opener.open(request, timeout=timeout_seconds) as response:
+                if response.status != 200:
+                    raise ProbeStageError("dashboard_unavailable")
+                body = response.read(65_537)
+        except (OSError, URLError, TimeoutError) as exc:
+            raise ProbeStageError("dashboard_unavailable") from exc
+        if len(body) > 65_536 or not body or (expected_content and expected_content not in body):
+            raise ProbeStageError("dashboard_contract_invalid")
 
 
 class _NoRedirect(HTTPRedirectHandler):
