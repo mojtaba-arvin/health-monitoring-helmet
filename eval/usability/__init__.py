@@ -1,6 +1,8 @@
 """Synthetic-only usability study preparation and scoring helpers."""
 
 from .protocol import (
+    MAX_ROLE_SAMPLE,
+    MIN_ROLE_SAMPLE,
     PROTOCOL_VERSION,
     ROLE_STRATA,
     SUS_VERSION,
@@ -11,6 +13,8 @@ from .protocol import (
 )
 
 __all__ = [
+    "MAX_ROLE_SAMPLE",
+    "MIN_ROLE_SAMPLE",
     "PROTOCOL_VERSION",
     "ROLE_STRATA",
     "SUS_VERSION",
