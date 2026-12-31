@@ -98,13 +98,18 @@ class OnCallDocumentationTests(unittest.TestCase):
         self.assertIn(handoff["to_role"], ROLES)
         self.assertIn(
             handoff["incident_state"],
-            {"open", "acknowledged", "assigned", "accepted", "escalated", "handoff", "resolved", "false_alarm"},
+            {
+                "open", "acknowledged", "assigned", "accepted",
+                "escalated", "handoff", "resolved", "false_alarm",
+            },
         )
         self.assertGreaterEqual(len(handoff["open_actions"]), 1)
         self.assertGreaterEqual(len(handoff["open_incidents"]), 1)
         for action in handoff["open_actions"]:
             with self.subTest(action=action["action_ref"]):
-                self.assertEqual(set(action), {"action_ref", "owner_role", "due_condition", "status"})
+                self.assertEqual(
+                    set(action), {"action_ref", "owner_role", "due_condition", "status"}
+                )
                 self.assertIn(action["owner_role"], ROLES)
                 self.assertIn(action["status"], {"open", "in_progress", "blocked", "done"})
         for incident in handoff["open_incidents"]:
