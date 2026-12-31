@@ -26,6 +26,7 @@ from typing import Any, Callable
 
 PROFILE_PATH = Path(__file__).with_name("profile.json")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+MAX_EVENTS = 1_000_000
 
 
 @dataclass(frozen=True)
@@ -90,6 +91,8 @@ def load_profile(name: str, path: Path | None = None) -> LoadProfile:
             raise ValueError(f"{key} must be an integer")
     if values["events_per_device"] < 1 or values["max_events"] < 1:
         raise ValueError("event bounds must be positive")
+    if values["max_events"] > MAX_EVENTS:
+        raise ValueError(f"max_events must not exceed {MAX_EVENTS}")
     if not 1 <= values["concurrency"] <= 100:
         raise ValueError("concurrency must be between 1 and 100")
     if not 1 <= values["timeout_seconds"] <= max_duration:
@@ -145,18 +148,21 @@ def post_event(base_url: str, token: str, payload: dict[str, Any]) -> dict[str, 
         },
         method="POST",
     )
+    started = time.monotonic()
     try:
         with urllib.request.urlopen(request, timeout=15) as response:
             return {
                 "status": response.status,
                 "body": response.read(65536),
                 "headers": dict(response.headers.items()),
+                "latency_ms": round((time.monotonic() - started) * 1000, 3),
             }
     except urllib.error.HTTPError as error:
         return {
             "status": error.code,
             "body": error.read(65536),
             "headers": dict(error.headers.items()) if error.headers else {},
+            "latency_ms": round((time.monotonic() - started) * 1000, 3),
         }
 
 
