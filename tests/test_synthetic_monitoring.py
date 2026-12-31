@@ -162,13 +162,11 @@ class SyntheticProbeTests(unittest.TestCase):
         ):
             with self.subTest(stage=expected_stage):
                 scenario = FakeScenario(failure=failure)
-                dashboard = (
-                    lambda _scenario, _timeout: (_ for _ in ()).throw(
-                        ProbeStageError("dashboard_unavailable")
-                    )
-                    if failure == "dashboard"
-                    else (lambda _scenario, _timeout: None)
-                )
+                if failure == "dashboard":
+                    def dashboard(_scenario, _timeout):
+                        raise ProbeStageError("dashboard_unavailable")
+                else:
+                    dashboard = lambda _scenario, _timeout: None
                 report = self.make_probe(scenario, dashboard_probe=dashboard).run()
                 sample = report["samples"][0]
                 self.assertEqual(report["status"], "failed")
