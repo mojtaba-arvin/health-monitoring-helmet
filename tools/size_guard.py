@@ -73,10 +73,13 @@ def _load_legacy_baseline(
     tracking_issue = payload["tracking_issue"]
     if type(tracking_issue) is not int or tracking_issue <= 0:
         raise ValueError("tracking_issue must be a positive Issue number")
+    raw_expiry = payload["expires_on"]
+    if not isinstance(raw_expiry, str) or not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", raw_expiry):
+        raise ValueError("expires_on must use YYYY-MM-DD format")
     try:
-        expires_on = date.fromisoformat(str(payload["expires_on"]))
+        expires_on = date.fromisoformat(raw_expiry)
     except ValueError as exc:
-        raise ValueError("expires_on must be an ISO calendar date") from exc
+        raise ValueError("expires_on must be a valid ISO calendar date") from exc
     if expires_on <= (today or date.today()):
         raise ValueError("legacy size baseline has expired")
     raw_exceptions = payload["exceptions"]
@@ -86,7 +89,9 @@ def _load_legacy_baseline(
     exceptions: dict[str, tuple[str, int]] = {}
     for item in raw_exceptions:
         if not isinstance(item, dict) or set(item) != _EXCEPTION_KEYS:
-            raise ValueError("each exception must contain exactly path, blob_sha, size_bytes, reason")
+            raise ValueError(
+                "each exception must contain exactly path, blob_sha, size_bytes, reason"
+            )
         path = item["path"]
         blob_sha = item["blob_sha"]
         size_bytes = item["size_bytes"]
@@ -142,7 +147,7 @@ def check_repository(repo_root: Path, *, today: date | None = None) -> int:
         if any(path.lower().endswith(suffix) for suffix in FORBIDDEN_SUFFIXES):
             violations.append(f"{path}: raw data/recording extension is forbidden")
             continue
-        if mode == b"120000":
+        if mode in {b"120000", b"160000"}:
             continue
         blob_sha = blob_sha_bytes.decode("ascii")
         size = int(
