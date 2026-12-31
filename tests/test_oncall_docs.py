@@ -190,7 +190,9 @@ class OnCallDocumentationTests(unittest.TestCase):
             self.assertIn(status, {200, 201, 202})
             self.assertIsInstance(response, dict)
             self.assertEqual(scenario.deliver_once()["status"], "completed")
-            self.assertEqual(scenario.incident_for_event(event["event_id"])["state"], "open")
+            initial = scenario.incident_for_event(event["event_id"])
+            self.assertEqual(initial["state"], "open")
+            incident_id = initial["id"]
             drill_clock[0] += scenario.incidents.acknowledgement_deadline_seconds + 1
             self.assertEqual(scenario.incidents.escalate_due(), 1)
             escalated = scenario.incident_for_event(event["event_id"])
@@ -198,7 +200,7 @@ class OnCallDocumentationTests(unittest.TestCase):
 
             assigned = scenario.incidents.transition(
                 OPERATOR_TOKEN,
-                incident["id"],
+                incident_id,
                 action="assign",
                 expected_version=escalated["version"],
                 reason="Local drill assigns the provisioned primary responder.",
@@ -206,7 +208,7 @@ class OnCallDocumentationTests(unittest.TestCase):
             )
             accepted = scenario.incidents.transition(
                 RESPONDER_TOKEN,
-                incident["id"],
+                incident_id,
                 action="accept",
                 expected_version=assigned["version"],
                 reason="Primary responder accepts the local drill.",
@@ -222,7 +224,7 @@ class OnCallDocumentationTests(unittest.TestCase):
             )
             handed_off = scenario.incidents.transition(
                 RESPONDER_TOKEN,
-                incident["id"],
+                incident_id,
                 action="handoff",
                 expected_version=accepted["version"],
                 reason="Transfer the open drill actions to the next provisioned responder.",
@@ -231,11 +233,11 @@ class OnCallDocumentationTests(unittest.TestCase):
             self.assertEqual(handed_off["state"], "handoff")
             old_responder_incidents = scenario.incidents.list_incidents(RESPONDER_TOKEN)
             next_responder_incidents = scenario.incidents.list_incidents(second_token)
-            self.assertFalse(any(item["id"] == incident["id"] for item in old_responder_incidents))
-            self.assertTrue(any(item["id"] == incident["id"] for item in next_responder_incidents))
+            self.assertFalse(any(item["id"] == incident_id for item in old_responder_incidents))
+            self.assertTrue(any(item["id"] == incident_id for item in next_responder_incidents))
             next_accepted = scenario.incidents.transition(
                 second_token,
-                incident["id"],
+                incident_id,
                 action="accept",
                 expected_version=handed_off["version"],
                 reason="Next responder accepts the handoff.",
