@@ -94,14 +94,22 @@ class OnCallDocumentationTests(unittest.TestCase):
         self.assertIs(schema["properties"]["contact_data_included"]["const"], False)
         self.assertFalse(handoff["external_paging_used"])
         self.assertFalse(handoff["contact_data_included"])
+        self.assertIn(handoff["from_role"], ROLES)
+        self.assertIn(handoff["to_role"], ROLES)
+        self.assertIn(
+            handoff["incident_state"],
+            {"open", "acknowledged", "assigned", "accepted", "escalated", "handoff", "resolved", "false_alarm"},
+        )
         self.assertGreaterEqual(len(handoff["open_actions"]), 1)
         self.assertGreaterEqual(len(handoff["open_incidents"]), 1)
         for action in handoff["open_actions"]:
             with self.subTest(action=action["action_ref"]):
+                self.assertEqual(set(action), {"action_ref", "owner_role", "due_condition", "status"})
                 self.assertIn(action["owner_role"], ROLES)
                 self.assertIn(action["status"], {"open", "in_progress", "blocked", "done"})
         for incident in handoff["open_incidents"]:
             with self.subTest(incident=incident["incident_ref"]):
+                self.assertEqual(set(incident), {"incident_ref", "service", "severity", "state"})
                 self.assertIn(
                     incident["service"],
                     {"gateway", "central", "ingest", "alerting", "storage", "deployment"},
