@@ -90,8 +90,8 @@ class OnCallDocumentationTests(unittest.TestCase):
         self.assertFalse(schema["additionalProperties"])
         self.assertEqual(set(schema["required"]), set(schema["properties"]))
         self.assertEqual(set(handoff), set(schema["properties"]))
-        self.assertTrue(schema["properties"]["external_paging_used"]["const"] is False)
-        self.assertTrue(schema["properties"]["contact_data_included"]["const"] is False)
+        self.assertIs(schema["properties"]["external_paging_used"]["const"], False)
+        self.assertIs(schema["properties"]["contact_data_included"]["const"], False)
         self.assertFalse(handoff["external_paging_used"])
         self.assertFalse(handoff["contact_data_included"])
         self.assertGreaterEqual(len(handoff["open_actions"]), 1)
@@ -102,11 +102,16 @@ class OnCallDocumentationTests(unittest.TestCase):
                 self.assertIn(action["status"], {"open", "in_progress", "blocked", "done"})
         for incident in handoff["open_incidents"]:
             with self.subTest(incident=incident["incident_ref"]):
-                self.assertIn(incident["service"], {"gateway", "central", "ingest", "alerting", "storage", "deployment"})
+                self.assertIn(
+                    incident["service"],
+                    {"gateway", "central", "ingest", "alerting", "storage", "deployment"},
+                )
                 self.assertIn(incident["severity"], {"SEV-1", "SEV-2", "SEV-3", "SEV-4"})
         self.assertIn("open_actions", schema["required"])
         self.assertIn("open_incidents", schema["required"])
-        self.assertTrue(all(ref.startswith(("docs/", "tests/")) for ref in handoff["evidence_refs"]))
+        self.assertTrue(
+            all(ref.startswith(("docs/", "tests/")) for ref in handoff["evidence_refs"])
+        )
 
     def test_rotation_schedule_template_has_coverage_and_conflict_checks(self) -> None:
         rotation = json.loads((DOCS / "rotation-template.json").read_text(encoding="utf-8"))
@@ -221,12 +226,10 @@ class OnCallDocumentationTests(unittest.TestCase):
                 assignee_id=second_responder_id,
             )
             self.assertEqual(handed_off["state"], "handoff")
-            self.assertFalse(
-                any(item["id"] == incident["id"] for item in scenario.incidents.list_incidents(RESPONDER_TOKEN))
-            )
-            self.assertTrue(
-                any(item["id"] == incident["id"] for item in scenario.incidents.list_incidents(second_token))
-            )
+            old_responder_incidents = scenario.incidents.list_incidents(RESPONDER_TOKEN)
+            next_responder_incidents = scenario.incidents.list_incidents(second_token)
+            self.assertFalse(any(item["id"] == incident["id"] for item in old_responder_incidents))
+            self.assertTrue(any(item["id"] == incident["id"] for item in next_responder_incidents))
             next_accepted = scenario.incidents.transition(
                 second_token,
                 incident["id"],
