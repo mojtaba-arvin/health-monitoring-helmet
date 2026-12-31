@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from dataclasses import replace
 from pathlib import Path
 
@@ -27,6 +28,32 @@ class BoundedLoadTests(unittest.TestCase):
         self.assertEqual(self.profile.max_events, 2000)
         self.assertLessEqual(self.profile.timeout_seconds, raw["max_duration_seconds"])
         self.assertRegex(self.profile.profile_sha256, r"^[0-9a-f]{64}$")
+
+    def test_post_event_records_measured_request_latency(self) -> None:
+        class FakeResponse:
+            status = 201
+            headers = {"X-Queue-Depth": "2"}
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self, _limit):
+                return b'{"ack":"durable-commit"}'
+
+        with patch.object(runner.urllib.request, "urlopen", return_value=FakeResponse()):
+            with patch.object(runner.time, "monotonic", side_effect=[10.0, 10.025]):
+                response = runner.post_event(
+                    "http://127.0.0.1:8765",
+                    DEVICE_TOKEN,
+                    {"event_id": "latency-fixture"},
+                )
+
+        self.assertEqual(response["status"], 201)
+        self.assertEqual(response["latency_ms"], 25.0)
+        self.assertEqual(response["headers"]["X-Queue-Depth"], "2")
 
     def test_soak_runner_records_exact_source_and_environment(self) -> None:
         samples = iter(
@@ -165,6 +192,11 @@ class BoundedLoadTests(unittest.TestCase):
             raw["profiles"]["ci"]["timeout_seconds"] = 86401
             path.write_text(json.dumps(raw), encoding="utf-8")
             with self.assertRaises(ValueError):
+                runner.load_profile("ci", path)
+            raw["profiles"]["ci"]["timeout_seconds"] = 120
+            raw["profiles"]["ci"]["max_events"] = runner.MAX_EVENTS + 1
+            path.write_text(json.dumps(raw), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "max_events"):
                 runner.load_profile("ci", path)
 
 
