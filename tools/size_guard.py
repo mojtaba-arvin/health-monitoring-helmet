@@ -74,7 +74,7 @@ def _load_legacy_baseline(
     if type(tracking_issue) is not int or tracking_issue <= 0:
         raise ValueError("tracking_issue must be a positive Issue number")
     raw_expiry = payload["expires_on"]
-    if not isinstance(raw_expiry, str) or not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", raw_expiry):
+    if not isinstance(raw_expiry, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw_expiry):
         raise ValueError("expires_on must use YYYY-MM-DD format")
     try:
         expires_on = date.fromisoformat(raw_expiry)
