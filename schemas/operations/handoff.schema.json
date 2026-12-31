@@ -1,0 +1,226 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mojtaba-arvin.github.io/health-monitoring-helmet/schemas/operations/handoff.schema.json",
+  "title": "Operational Incident Handoff Record",
+  "description": "Privacy-bounded role-based handoff record. It contains no personal contact data and records no external paging activity.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "incident_ref",
+    "service",
+    "severity",
+    "incident_state",
+    "from_role",
+    "to_role",
+    "handoff_reason",
+    "acknowledged_at",
+    "handed_off_at",
+    "open_actions",
+    "open_incidents",
+    "evidence_refs",
+    "external_paging_used",
+    "contact_data_included"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "incident_ref": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "service": {
+      "type": "string",
+      "enum": [
+        "gateway",
+        "central",
+        "ingest",
+        "alerting",
+        "storage",
+        "deployment"
+      ]
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "SEV-1",
+        "SEV-2",
+        "SEV-3",
+        "SEV-4"
+      ]
+    },
+    "incident_state": {
+      "type": "string",
+      "enum": [
+        "open",
+        "acknowledged",
+        "assigned",
+        "accepted",
+        "escalated",
+        "handoff",
+        "resolved",
+        "false_alarm"
+      ]
+    },
+    "from_role": {
+      "type": "string",
+      "enum": [
+        "incident_commander",
+        "gateway_service_owner",
+        "central_service_owner",
+        "telemetry_operations_responder",
+        "data_storage_owner",
+        "platform_pki_owner",
+        "operations_coordinator"
+      ]
+    },
+    "to_role": {
+      "type": "string",
+      "enum": [
+        "incident_commander",
+        "gateway_service_owner",
+        "central_service_owner",
+        "telemetry_operations_responder",
+        "data_storage_owner",
+        "platform_pki_owner",
+        "operations_coordinator"
+      ]
+    },
+    "handoff_reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "acknowledged_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "handed_off_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "open_actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "action_ref",
+          "owner_role",
+          "due_condition",
+          "status"
+        ],
+        "properties": {
+          "action_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "owner_role": {
+            "type": "string",
+            "enum": [
+              "incident_commander",
+              "gateway_service_owner",
+              "central_service_owner",
+              "telemetry_operations_responder",
+              "data_storage_owner",
+              "platform_pki_owner",
+              "operations_coordinator"
+            ]
+          },
+          "due_condition": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "in_progress",
+              "blocked",
+              "done"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "open_incidents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "incident_ref",
+          "service",
+          "severity",
+          "state"
+        ],
+        "properties": {
+          "incident_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "service": {
+            "type": "string",
+            "enum": [
+              "gateway",
+              "central",
+              "ingest",
+              "alerting",
+              "storage",
+              "deployment"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "SEV-1",
+              "SEV-2",
+              "SEV-3",
+              "SEV-4"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "acknowledged",
+              "assigned",
+              "accepted",
+              "escalated",
+              "handoff",
+              "resolved",
+              "false_alarm"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "evidence_refs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 240,
+        "pattern": "^(docs/|tests/)"
+      }
+    },
+    "external_paging_used": {
+      "type": "boolean",
+      "const": false
+    },
+    "contact_data_included": {
+      "type": "boolean",
+      "const": false
+    }
+  },
+  "additionalProperties": false
+}
