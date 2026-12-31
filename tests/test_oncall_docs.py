@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 import unittest
 from pathlib import Path
 
@@ -126,13 +125,16 @@ class OnCallDocumentationTests(unittest.TestCase):
                 "distinct_primary_secondary_roles",
             }.issubset(set(rotation["conflict_checks"]))
         )
+        self.assertEqual(rotation["coverage_pattern"], "24x7_template_only")
         slots = sorted(rotation["slots"], key=lambda item: item["start_minute"])
+        self.assertEqual(len(slots), 3)
         self.assertEqual(slots[0]["start_minute"], 0)
         self.assertEqual(slots[-1]["end_minute"], 1440)
         self.assertEqual(len({slot["slot_id"] for slot in slots}), len(slots))
         for previous, current in zip(slots, slots[1:]):
             with self.subTest(previous=previous["slot_id"], current=current["slot_id"]):
                 self.assertEqual(previous["end_minute"], current["start_minute"])
+        role_intervals: dict[str, list[tuple[int, int]]] = {}
         for slot in slots:
             with self.subTest(slot=slot["slot_id"]):
                 self.assertGreater(slot["end_minute"], slot["start_minute"])
@@ -141,6 +143,15 @@ class OnCallDocumentationTests(unittest.TestCase):
                 self.assertNotIn("assigned_to", slot)
                 self.assertNotIn("email", slot)
                 self.assertNotIn("phone", slot)
+                for role in (slot["primary_role"], slot["secondary_role"]):
+                    role_intervals.setdefault(role, []).append(
+                        (slot["start_minute"], slot["end_minute"])
+                    )
+        for role, intervals in role_intervals.items():
+            ordered = sorted(intervals)
+            for previous, current in zip(ordered, ordered[1:]):
+                with self.subTest(role=role):
+                    self.assertLessEqual(previous[1], current[0])
 
     def test_docs_do_not_claim_staffed_on_call_without_owner_attestation(self) -> None:
         content = (DOCS / "README.md").read_text(encoding="utf-8").lower()
