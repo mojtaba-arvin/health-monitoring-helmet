@@ -180,13 +180,17 @@ class OnCallDocumentationTests(unittest.TestCase):
         second_responder_id = "responder-simulated-e2e-next"
         with SimulatedHelmetScenario() as scenario:
             drill_clock = [1000.0]
-            scenario.incidents._clock = lambda: drill_clock[0]
+
+            def drill_now() -> float:
+                return drill_clock[0]
+
+            scenario.incidents._clock = drill_now
             event = scenario.make_worker_signal(event_id="synthetic-oncall-drill-001")
             status, _headers, response = scenario.post_gateway_event(event)
             self.assertIn(status, {200, 201, 202})
             self.assertIsInstance(response, dict)
             self.assertEqual(scenario.deliver_once()["status"], "completed")
-            incident = scenario.incident_for_event(event["event_id"])
+            self.assertEqual(scenario.incident_for_event(event["event_id"])["state"], "open")
             drill_clock[0] += scenario.incidents.acknowledgement_deadline_seconds + 1
             self.assertEqual(scenario.incidents.escalate_due(), 1)
             escalated = scenario.incident_for_event(event["event_id"])
