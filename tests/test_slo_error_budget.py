@@ -90,7 +90,7 @@ class SLOErrorBudgetTests(unittest.TestCase):
         self.assertNotEqual(
             critical_alert.measurement_source, dashboard.measurement_source
         )
-        self.assertIn("local alert", critical_alert.indicator.lower())
+        self.assertIn("local critical-alert", critical_alert.indicator.lower())
         self.assertIn("health probes", dashboard.indicator.lower())
 
     def test_error_budget_dashboard_displays_evidence_and_unverified_state(self) -> None:
