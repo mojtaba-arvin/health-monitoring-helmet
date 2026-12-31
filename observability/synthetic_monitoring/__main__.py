@@ -15,8 +15,12 @@ def _local_scenario():
     # The E2E scenario uses in-process services, temporary SQLite files, loopback
     # browser surfaces, and FakeNotificationAdapter. It has no hardware or provider
     # dependencies and never uses human or production data.
+    import sys
+    tests_path = str(Path(__file__).resolve().parents[2] / "tests")
+    if tests_path not in sys.path:
+        sys.path.insert(0, tests_path)
     try:
-        from tests.e2e.support.simulated_helmet import (
+        from e2e.support.simulated_helmet import (
             RESPONDER_TOKEN,
             SimulatedHelmetScenario,
         )
