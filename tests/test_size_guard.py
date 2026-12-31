@@ -150,7 +150,7 @@ class SizeGuardTests(unittest.TestCase):
             old_sha = self.blob_sha(repo, path)
             new_content = b"y" * (MAX_BLOB_BYTES + 1)
             self.stage(repo, path, new_content)
-            self.write_baseline([self.exception(path, old_sha, len(old_content))])
+            self.write_baseline(repo, [self.exception(path, old_sha, len(old_content))])
 
             result = self.run_guard(repo)
 
