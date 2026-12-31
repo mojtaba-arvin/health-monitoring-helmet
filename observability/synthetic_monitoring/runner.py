@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
+import math
 import re
 import subprocess
 import time
@@ -303,6 +304,38 @@ class SyntheticProbe:
             "stages": stages,
         }
 
+    @staticmethod
+    def _percentile(values: list[float], percentile: int) -> float | None:
+        if not values:
+            return None
+        ordered = sorted(values)
+        index = max(0, math.ceil((percentile / 100) * len(ordered)) - 1)
+        return round(ordered[index], 3)
+
+    @classmethod
+    def _stage_summary(cls, samples: list[dict[str, Any]]) -> dict[str, Any]:
+        summary: dict[str, Any] = {}
+        for name in ("simulator", "gateway", "central", "dashboard", "responder"):
+            observed = [
+                stage
+                for sample in samples
+                for stage in sample["stages"]
+                if stage["name"] == name
+            ]
+            durations = [float(stage["duration_ms"]) for stage in observed]
+            passed = sum(stage["status"] == "passed" for stage in observed)
+            attempted = len(observed)
+            summary[name] = {
+                "attempted": attempted,
+                "passed": passed,
+                "failed": attempted - passed,
+                "coverage_percent": round(attempted / len(samples) * 100, 2) if samples else 0.0,
+                "availability_percent": round(passed / attempted * 100, 2) if attempted else None,
+                "p50_duration_ms": cls._percentile(durations, 50),
+                "p95_duration_ms": cls._percentile(durations, 95),
+            }
+        return summary
+
     def run(self) -> dict[str, Any]:
         """Run no more than max_samples, sleeping only between bounded samples."""
         run_id = uuid.uuid4().hex
@@ -320,6 +353,7 @@ class SyntheticProbe:
             "started_at": started_at,
             "configuration": asdict(self.config),
             "sample_count": len(samples),
+            "stage_summary": self._stage_summary(samples),
             "samples": samples,
             "external_dispatch_enabled": False,
             "human_data_used": False,
