@@ -13,23 +13,23 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_REPOSITORY_URL = "https://github.com/mojtaba-arvin/health-monitoring-helmet"
 CONVENTIONAL = re.compile(
-    r"^(?P<type>[a-z]+)(?:\\((?P<scope>[^()\\r\\n]+)\\))?(?P<breaking>!)?:\\s+(?P<summary>.+)$"
+    r"^(?P<type>[a-z]+)(?:\((?P<scope>[^()\r\n]+)\))?(?P<breaking>!)?:\s+(?P<summary>.+)$"
 )
-PR_REFERENCE = re.compile(r"\\(#([1-9][0-9]*)\\)")
+PR_REFERENCE = re.compile(r"\(#([1-9][0-9]*)\)")
 ISSUE_REFERENCE = re.compile(
-    r"(?im)(?:^|\\b)(?:issue|issues|closes|closed|fixes|fixed|resolves|resolved|refs?)"
-    r"\\s*:\\s*#([1-9][0-9]*)\\b|\\b(?:closes|fixes|resolves)\\s+#([1-9][0-9]*)\\b"
+    r"(?im)(?:^|\b)(?:issue|issues|closes|closed|fixes|fixed|resolves|resolved|refs?)"
+    r"\s*:\s*#([1-9][0-9]*)\b|\b(?:closes|fixes|resolves)\s+#([1-9][0-9]*)\b"
 )
 SECRET_PATTERNS = (
-    re.compile(r"\\bgithub_pat_[A-Za-z0-9_]{20,}\\b"),
-    re.compile(r"\\bgh[pousr]_[A-Za-z0-9]{20,}\\b"),
-    re.compile(r"\\bAKIA[0-9A-Z]{16}\\b"),
+    re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b"),
+    re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"),
+    re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
     re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
-    re.compile(r"(?i)\\b(?:password|api[_ -]?key|access[_ -]?token)\\s*[:=]\\s*[^\\s]{12,}"),
+    re.compile(r"(?i)\b(?:password|api[_ -]?key|access[_ -]?token)\s*[:=]\s*[^\s]{12,}"),
 )
 PERSONAL_PATTERNS = (
-    re.compile(r"(?i)\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b"),
-    re.compile(r"(?<!\\w)\\+?\\d(?:[\\s().-]*\\d){9,}(?!\\w)"),
+    re.compile(r"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b"),
+    re.compile(r"(?<!\w)\+?\d(?:[\s().-]*\d){9,}(?!\w)"),
 )
 SENSITIVE_PATH_PARTS = {
     "private",
@@ -81,7 +81,7 @@ def _resolve_ref(root: Path, ref: str) -> str:
 
 
 def _is_sensitive_path(path: str) -> bool:
-    normalized = path.replace("\\\\", "/").lower()
+    normalized = path.replace("\\", "/").lower()
     parts = normalized.split("/")
     if any(part in SENSITIVE_PATH_PARTS for part in parts):
         return True
@@ -106,10 +106,10 @@ def _commit_records(root: Path, base_sha: str, head_sha: str) -> list[dict[str, 
     records: list[dict[str, Any]] = []
     current: dict[str, Any] | None = None
     for line in raw.splitlines():
-        if "\\x1f" in line:
+        if "\x1f" in line:
             if current is not None:
                 records.append(current)
-            commit_sha, subject = line.split("\\x1f", 1)
+            commit_sha, subject = line.split("\x1f", 1)
             current = {"sha": commit_sha, "subject": subject, "paths": []}
         elif line.strip() and current is not None:
             current["paths"].append(line.strip())
@@ -153,7 +153,7 @@ def generate_release_notes(
     """Build Markdown notes for one Git range without exposing sensitive commit data."""
     if not re.fullmatch(r"[0-9A-Za-z][0-9A-Za-z.+-]{0,63}", version):
         raise ReleaseNotesError("version must be a short non-empty release identifier")
-    if not re.fullmatch(r"https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository_url):
+    if not re.fullmatch(r"https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository_url):
         raise ReleaseNotesError("repository URL must be an HTTPS GitHub repository URL")
     base_sha = _resolve_ref(root, base_ref)
     head_sha = _resolve_ref(root, head_ref)
@@ -167,7 +167,7 @@ def generate_release_notes(
         paths = record["paths"]
         if any(_is_sensitive_path(path) for path in paths):
             continue
-        if _contains_sensitive_data(subject + "\\n" + body):
+        if _contains_sensitive_data(subject + "\n" + body):
             continue
         match = CONVENTIONAL.fullmatch(subject)
         if match is None:
@@ -177,7 +177,7 @@ def generate_release_notes(
         summary = match.group("summary").strip()
         if not summary:
             continue
-        refs = _linked_references(subject + "\\n" + body, repository_url)
+        refs = _linked_references(subject + "\n" + body, repository_url)
         if match.group("breaking"):
             summary = "BREAKING: " + summary
         grouped[scope][commit_type].append((summary, refs))
@@ -190,17 +190,19 @@ def generate_release_notes(
     ]
     if not grouped:
         lines.append("No privacy-safe Conventional Commits were found in this range.")
-        return "\\n".join(lines).rstrip() + "\\n"
+        return "\n".join(lines).rstrip() + "\n"
     for scope in sorted(grouped):
         lines.extend((f"## {scope}", ""))
-        for commit_type in sorted(grouped[scope], key=lambda item: (TYPE_LABELS.get(item, item), item)):
+        for commit_type in sorted(
+            grouped[scope], key=lambda item: (TYPE_LABELS.get(item, item), item)
+        ):
             label = TYPE_LABELS.get(commit_type, commit_type.title())
             lines.extend((f"### {label}", ""))
             for summary, refs in grouped[scope][commit_type]:
                 suffix = f" ({', '.join(refs)})" if refs else ""
                 lines.append(f"- {summary}{suffix}")
             lines.append("")
-    return "\\n".join(lines).rstrip() + "\\n"
+    return "\n".join(lines).rstrip() + "\n"
 
 
 def main(argv: list[str] | None = None) -> int:
