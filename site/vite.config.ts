@@ -1,10 +1,5 @@
 import { defineConfig } from 'vite'
-import viteReact from '@vitejs/plugin-react'
+import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-export default defineConfig({
-  base: '/',
-  resolve: { tsconfigPaths: true },
-  plugins: [tailwindcss(), viteReact()],
-  build: { outDir: 'dist', emptyOutDir: true },
-})
+export default defineConfig({ resolve: { tsconfigPaths: true }, plugins: [tailwindcss(), react()], build: { outDir: 'dist', emptyOutDir: true } })
