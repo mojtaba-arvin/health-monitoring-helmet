@@ -37,7 +37,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "PR #1587 is open at head 94aa53fa906611b5a356f19d3d3652175b9a34e1. Complete exact-head T1/Docs/Coverage checks, allow the authorized merge gate to merge, verify Main Guard, close Issue #979, and delete test/issue-979 through Gateway.",
+      "next_action": "Complete exact-head T1, Docs, Branch name enforcement, and Coverage checks; merge through the authorized gate, verify Main Guard, close Issue #979, and retire test/issue-979 through Gateway.",
       "external_prerequisites": [],
       "parent_issue": 906
     },
