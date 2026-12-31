@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "name": "health-monitoring-helmet-bounded-load-soak",
+  "seed": 979,
+  "device_count": 1000,
+  "max_duration_seconds": 86400,
+  "profiles": {
+    "ci": {
+      "events_per_device": 2,
+      "concurrency": 16,
+      "max_events": 2000,
+      "timeout_seconds": 120,
+      "max_retries": 2,
+      "retry_backoff_seconds": 0.05
+    },
+    "soak": {
+      "events_per_device": 1000,
+      "concurrency": 32,
+      "max_events": 1000000,
+      "timeout_seconds": 86400,
+      "max_retries": 3,
+      "retry_backoff_seconds": 0.25
+    }
+  },
+  "event": {
+    "source_class": "synthetic",
+    "human_data": false,
+    "state": "current",
+    "fault_code": null
+  },
+  "claims": {
+    "capacity_claim": false,
+    "production_slo_claim": false,
+    "safety_claim": false,
+    "clinical_claim": false
+  }
+}
