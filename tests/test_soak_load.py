@@ -157,6 +157,44 @@ class BoundedLoadTests(unittest.TestCase):
         self.assertEqual(len(accepted), 1)
         self.assertEqual(seen[0], seen[1])
 
+    def test_recovery_after_load_does_not_duplicate_or_drop_protected_events(self) -> None:
+        profile = replace(
+            self.profile,
+            device_count=3,
+            events_per_device=2,
+            max_events=6,
+        )
+        attempts_by_id: dict[str, int] = {}
+        accepted: list[str] = []
+
+        def recovering_post(_url, _token, payload):
+            event_id = str(payload["event_id"])
+            attempts_by_id[event_id] = attempts_by_id.get(event_id, 0) + 1
+            if payload["sequence"] == 1 and attempts_by_id[event_id] == 1:
+                return {"status": 503, "body": b"", "headers": {}}
+            accepted.append(event_id)
+            return {
+                "status": 201,
+                "body": b'{"ack":"durable-commit"}',
+                "headers": {},
+            }
+
+        report = runner.run_profile(
+            profile,
+            "http://127.0.0.1:8765",
+            DEVICE_TOKEN,
+            SOURCE_SHA,
+            post=recovering_post,
+            memory_sampler=lambda: {"value": None, "unit": None, "status": "unavailable"},
+            sleep=lambda _seconds: None,
+        )
+        self.assertEqual(6, report["workload"]["committed_events"])
+        self.assertEqual(9, report["workload"]["attempts"])
+        self.assertEqual(3, report["workload"]["retries"])
+        self.assertEqual(6, len(accepted))
+        self.assertEqual(6, len(set(accepted)))
+        self.assertEqual(3, sum(count - 1 for count in attempts_by_id.values()))
+
     def test_benchmark_results_are_not_claimed_when_run_is_not_executed(self) -> None:
         report = runner.not_run_report(
             self.profile, SOURCE_SHA, "No local service run was performed."
