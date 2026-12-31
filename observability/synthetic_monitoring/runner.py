@@ -250,7 +250,10 @@ class SyntheticProbe:
                     ):
                         raise ProbeStageError("central_synthetic_contract_failed")
                     found = scenario.incident_for_event(str(event["event_id"]))
-                    if found.get("source_class") != "synthetic" or found.get("human_data") is not False:
+                    if (
+                        found.get("source_class") != "synthetic"
+                        or found.get("human_data") is not False
+                    ):
                         raise ProbeStageError("central_incident_provenance_failed")
                     incident.update(found)
 
@@ -277,7 +280,10 @@ class SyntheticProbe:
                         item for item in visible
                         if item.get("id") == incident.get("id")
                     ]
-                    if len(matches) != 1 or matches[0].get("assigned_to") != assigned.get("assigned_to"):
+                    if (
+                        len(matches) != 1
+                        or matches[0].get("assigned_to") != assigned.get("assigned_to")
+                    ):
                         raise ProbeStageError("responder_visibility_failed")
 
                 self._stage("responder", responder_workflow, stages)
