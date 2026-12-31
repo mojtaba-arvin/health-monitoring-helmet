@@ -271,13 +271,13 @@ class SyntheticProbe:
                 self._stage("responder", responder_workflow, stages)
         except _StageFailure as exc:
             failed_stage = exc.stage
-        except ProbeStageError:
+        except ProbeStageError as exc:
             failed_stage = "setup"
             stages.append({
                 "name": "setup",
                 "status": "failed",
                 "duration_ms": 0.0,
-                "error_code": "synthetic_safety_contract_failed",
+                "error_code": exc.code,
             })
         except Exception:
             failed_stage = "setup"
