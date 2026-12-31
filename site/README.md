@@ -1,29 +1,16 @@
-# Salamatbaan website
+# سلامت‌بان — وب‌سایت معرفی محصول
 
-This directory contains the static public website and interactive demonstration for Salamatbaan.
+این پوشه وب‌سایت ایستای سلامت‌بان را نگهداری می‌کند. خروجی با Vite ساخته و مستقیماً از GitHub Pages منتشر می‌شود.
 
-## Local development
-
-Use Node.js 24 and pnpm 10.28.1:
+## توسعه و بررسی
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm dev
-```
-
-## Verification
-
-```sh
 pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build
 ```
 
-The production build is written to `dist/`. The build also creates `dist/404.html` from the application entry point so GitHub Pages can serve client-side routes such as `/demo` on direct navigation and refresh.
-
-## Publishing
-
-The repository's GitHub Actions Pages workflow builds this directory and deploys the artifact. The `public/CNAME` file binds the published site to `salamat.cv`; DNS remains managed by the domain owner.
-
-The website is a browser-only static application. It does not require Netlify Functions, Netlify image transforms, or a separately hosted application server.
+خروجی انتشار در `dist/` قرار می‌گیرد. فایل‌های ثابت، دامنه سفارشی و صفحه fallback نیز در همان خروجی قرار دارند. فرم تماس، پیام را در برنامه ایمیل کاربر آماده می‌کند و به سرویس فرم میزبانی وابسته نیست.

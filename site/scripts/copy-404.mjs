@@ -1,4 +1,8 @@
 import { copyFile } from 'node:fs/promises'
-import { URL } from 'node:url'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-await copyFile(new URL('../dist/index.html', import.meta.url), new URL('../dist/404.html', import.meta.url))
+const here = dirname(fileURLToPath(import.meta.url))
+const index = resolve(here, '../dist/index.html')
+const fallback = resolve(here, '../dist/404.html')
+await copyFile(index, fallback)

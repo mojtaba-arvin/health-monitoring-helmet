@@ -4,19 +4,23 @@ import {
   type ErrorComponentProps,
 } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
-import { useI18n } from '@/lib/i18n'
 
 export function NotFoundPage() {
-  const { t, lang } = useI18n()
   return (
     <main className="grid min-h-svh place-items-center px-6 py-16">
       <div className="max-w-md space-y-6 text-center">
-        <h1 className="text-3xl font-semibold">{t('error.missing')}</h1>
-        <p className="text-muted-foreground">{t('error.missingBody')}</p>
+        <p className="text-sm font-medium text-muted-foreground">404</p>
+        <h1 className="text-3xl font-semibold tracking-tight">
+          این صفحه پیدا نشد
+        </h1>
+        <p className="text-muted-foreground">
+          نشانی را بررسی کنید یا به صفحهٔ اصلی برگردید.
+          <span className="mt-1 block" lang="en" dir="ltr">
+            This page doesn’t exist.
+          </span>
+        </p>
         <Button asChild>
-          <Link to="/" search={{ lang }}>
-            {t('nav.home')}
-          </Link>
+          <Link to="/">صفحهٔ اصلی / Home</Link>
         </Button>
       </div>
     </main>
@@ -25,14 +29,18 @@ export function NotFoundPage() {
 
 export function RouteErrorPage({ reset }: ErrorComponentProps) {
   const router = useRouter()
-  const { t } = useI18n()
 
   return (
     <main className="grid min-h-svh place-items-center px-6 py-16">
       <div className="max-w-md space-y-6 text-center">
-        <h1 className="text-3xl font-semibold">{t('error.failed')}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">
+          صفحه بارگذاری نشد
+        </h1>
         <p role="alert" className="text-muted-foreground">
-          {t('error.failedBody')}
+          دوباره تلاش کنید یا به صفحهٔ اصلی برگردید.
+          <span className="mt-1 block" lang="en" dir="ltr">
+            This page couldn’t load. Please try again.
+          </span>
         </p>
         <div className="flex flex-wrap justify-center gap-3">
           <Button
@@ -41,10 +49,10 @@ export function RouteErrorPage({ reset }: ErrorComponentProps) {
               reset()
             }}
           >
-            {t('error.retry')}
+            تلاش دوباره / Try again
           </Button>
           <Button variant="outline" asChild>
-            <a href="/">{t('nav.home')}</a>
+            <a href="/">صفحهٔ اصلی / Home</a>
           </Button>
         </div>
       </div>
