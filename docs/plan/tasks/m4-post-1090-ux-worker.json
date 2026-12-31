@@ -726,7 +726,7 @@
       "research": true,
       "parallel_group": "I",
       "issue": 964,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Prepare Stage 5.7 usability evaluation for the Dashboard, Responder App and Worker App, including task completion time, error rate and SUS questionnaires with privacy-safe evidence capture.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -734,7 +734,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Prepare Stage 5.7 usability evaluation for the Dashboard, Responder App and Worker App, including task completion time, error rate and SUS questionnaires with privacy-safe evidence capture",
+      "next_action": "Complete exact-head Docs, Coverage, Branch name enforcement, and applicable CI checks; merge through the authorized gate, verify Main Guard, then close Issue #964 and retire test/issue-964 through Gateway.",
       "external_prerequisites": [],
       "parent_issue": 895
     },
