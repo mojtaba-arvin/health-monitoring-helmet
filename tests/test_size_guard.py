@@ -43,7 +43,7 @@ class SizeGuardTests(unittest.TestCase):
         )
         return result.stdout.strip()
 
-    def exception(self, path: str, sha: str, size: int) -> dict:
+    def exception(self, path: str, sha: str, size: int) -> dict[str, object]:
         return {
             "path": path,
             "blob_sha": sha,
@@ -54,7 +54,7 @@ class SizeGuardTests(unittest.TestCase):
     def write_baseline(
         self,
         root: Path,
-        exceptions: list[dict],
+        exceptions: list[dict[str, object]],
         expires_on: str = "2099-01-31",
     ) -> None:
         payload = {
