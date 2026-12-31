@@ -13,7 +13,7 @@ import time
 from typing import Any, Callable, ContextManager, Mapping
 from urllib.error import URLError
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 import uuid
 
 from central.notification_outbox import FakeNotificationAdapter
@@ -94,7 +94,7 @@ def _loopback_dashboard_probe(scenario: Any, timeout_seconds: float) -> None:
         raise ProbeStageError("dashboard_must_be_loopback")
     request = Request(origin.rstrip("/") + "/responder/", headers={"Accept": "text/html"})
     try:
-        with urlopen(request, timeout=timeout_seconds) as response:
+        with build_opener(_NoRedirect).open(request, timeout=timeout_seconds) as response:
             if response.status != 200:
                 raise ProbeStageError("dashboard_unavailable")
             body = response.read(65_537)
@@ -102,6 +102,11 @@ def _loopback_dashboard_probe(scenario: Any, timeout_seconds: float) -> None:
         raise ProbeStageError("dashboard_unavailable") from exc
     if len(body) > 65_536 or b"Incident response" not in body:
         raise ProbeStageError("dashboard_contract_invalid")
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, request, response, code, message, headers, new_url):
+        return None
 
 
 class _StageFailure(Exception):
