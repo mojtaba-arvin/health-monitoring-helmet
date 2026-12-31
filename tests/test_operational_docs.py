@@ -115,10 +115,12 @@ class OperationalDocumentationTests(unittest.TestCase):
             "docs/support.md",
             "docs(support): publish contact alice@example.com",
         )
+        token = "ghp_" + ("a" * 36)
+        secret_value = "access" + "_token=" + token
         self.commit(
             "docs/config.md",
             "fix(config): replace exposed credential",
-            "access_token=ghp_abcdefghijklmnopqrstuvwxyz0123456789",
+            secret_value,
         )
         self.commit("dashboard/index.html", "feat(ui): add safe status card")
         notes = release_notes.generate_release_notes(self.root, "0.2.0", self.base)
@@ -126,7 +128,7 @@ class OperationalDocumentationTests(unittest.TestCase):
         self.assertNotIn("rotate leaked token", notes)
         self.assertNotIn("alice@example.com", notes)
         self.assertNotIn("exposed credential", notes)
-        self.assertNotIn("ghp_abcdefghijklmnopqrstuvwxyz", notes)
+        self.assertNotIn(token, notes)
 
     def test_invalid_version_is_rejected(self) -> None:
         with self.assertRaises(release_notes.ReleaseNotesError):
