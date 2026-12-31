@@ -184,19 +184,27 @@ class SyntheticProbe:
                 scenario, responder_token = session
                 self._safe_scenario(scenario)
 
-                event = self._stage(
-                    "simulator",
-                    lambda: scenario.make_worker_signal(
-                        event_id=f"synthetic-probe-{self.config.seed}-{sample_number}"
-                    ),
-                    stages,
-                )
                 if (
-                    not isinstance(event, Mapping)
-                    or event.get("source_class") != "synthetic"
-                    or event.get("human_data") is not False
+                    not isinstance(responder_token, str)
+                    or not responder_token.startswith("simulated-responder-token-")
                 ):
-                    raise _StageFailure("simulator")
+                    raise ProbeStageError("synthetic_responder_identity_required")
+
+                def create_synthetic_event() -> Mapping[str, Any]:
+                    candidate = scenario.make_worker_signal(
+                        event_id=f"synthetic-probe-{self.config.seed}-{sample_number}"
+                    )
+                    if (
+                        not isinstance(candidate, Mapping)
+                        or not isinstance(candidate.get("event_id"), str)
+                        or not candidate["event_id"].startswith("synthetic-probe-")
+                        or candidate.get("source_class") != "synthetic"
+                        or candidate.get("human_data") is not False
+                    ):
+                        raise ProbeStageError("synthetic_event_contract_failed")
+                    return candidate
+
+                event = self._stage("simulator", create_synthetic_event, stages)
 
                 def send_to_gateway() -> None:
                     status, _headers, response = scenario.post_gateway_event(event)
