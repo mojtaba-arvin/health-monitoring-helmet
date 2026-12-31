@@ -259,7 +259,13 @@ class SyntheticProbe:
                     assigned = scenario.assign_to_responder(incident)
                     if not isinstance(assigned, Mapping) or not assigned.get("assigned_to"):
                         raise ProbeStageError("responder_assignment_failed")
-                    scenario.dispatch_notifications()
+                    delivery = scenario.dispatch_notifications()
+                    if (
+                        not isinstance(delivery, Mapping)
+                        or delivery.get("delivered", 0) < 1
+                        or delivery.get("failed", 0) != 0
+                    ):
+                        raise ProbeStageError("responder_notification_failed")
                     visible = scenario.incidents.list_incidents(responder_token)
                     matches = [
                         item for item in visible
