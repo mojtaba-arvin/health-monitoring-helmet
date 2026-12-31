@@ -148,6 +148,7 @@ class SyntheticProbeTests(unittest.TestCase):
         )
         self.assertEqual(scenario.last_event["source_class"], "synthetic")
         self.assertIs(scenario.last_event["human_data"], False)
+        self.assertEqual(scenario.dispatch_count, 1)
         rendered = json.dumps(report)
         self.assertNotIn("synthetic-device", rendered)
         self.assertNotIn("synthetic-probe-7-1", rendered)
