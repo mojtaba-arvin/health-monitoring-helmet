@@ -1,4 +1,5 @@
 import pathlib
+import subprocess
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -135,6 +136,34 @@ class Mpu6050DriverTests(unittest.TestCase):
         self.assertIn("official_software_org", profile)
         self.assertIn("DRIVER_LICENSE_PINNED", profile)
         self.assertIn("MPL-2.0", profile)
+
+    def test_mpu6050_no_std_driver_cross_compiles_for_stm32_target(self):
+        target = "thumbv8m.main-none-eabihf"
+        installed = subprocess.run(
+            ["rustup", "target", "list", "--installed"],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        if installed.returncode != 0 or target not in installed.stdout.splitlines():
+            self.skipTest("the STM32U5-class target is not installed in this environment")
+        result = subprocess.run(
+            [
+                "cargo",
+                "check",
+                "--locked",
+                "-p",
+                "helmet-drivers-imu-mpu6050",
+                "--target",
+                target,
+            ],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + "\n" + result.stderr)
 
     def test_driver_does_not_share_unlike_part_ranges_with_other_imus(self):
         self.assertIn("helmet-drivers-imu-mpu6050", self.manifest)
