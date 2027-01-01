@@ -933,7 +933,9 @@
       "tier": "T1",
       "paths": [
         "apps/worker-app/lib/features/sos/",
-        "tests/worker_app/test_sos.dart"
+        "apps/worker-app/test/features/sos_screen_test.dart",
+        "docs/adr/0039-worker-sos-location-boundary.md",
+        "docs/adr/governance/review-register.json"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -954,7 +956,7 @@
       "research": false,
       "parallel_group": "E",
       "issue": 969,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Add a large accessible manual SOS action with hold/drag confirmation, location provenance, clear send/queued/delivered/failure status, and idempotent Gateway submission.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -962,7 +964,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Add a large accessible manual SOS action with hold/drag confirmation, location provenance, clear send/queued/delivered/failure status, and idempotent Gateway submission",
+      "next_action": "Run exact-head Flutter and docs CI; reconcile the shared task registry after PR #1602 merges; then merge through the authorized gate.",
       "external_prerequisites": [],
       "parent_issue": 905
     },
