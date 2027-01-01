@@ -162,8 +162,6 @@
     "transport.reason.confidence_below_minimum": "The provider confidence is below the configured minimum.",
     "transport.reason.bandwidth_below_minimum": "The provider bandwidth is below the configured minimum.",
     "transport.reason.latency_above_maximum": "The provider latency is above the configured maximum.",
-    "transport.reason.payload_unsupported": "The provider does not support the required payload size.",
-    "tool.location": "Location uncertainty",
-    "tool.location.copy": "Inspect source, accuracy, freshness, and indoor floors"
+    "transport.reason.payload_unsupported": "The provider does not support the required payload size."
   }
 }
