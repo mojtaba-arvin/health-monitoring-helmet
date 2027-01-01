@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "fixtures": [
+    {
+      "dataset_id": "synthetic-demo",
+      "owner_id": "repository-fixtures",
+      "source_uri": "synthetic://repo-fixtures/synthetic-demo",
+      "source_version": "v1",
+      "sha256": "6654922c9ace35c8bf7c0062e32041939039581eb46b1f3f8ced849d684df263",
+      "relative_path": "datasets/synthetic-demo.csv",
+      "retention_days": 30
+    }
+  ]
+}
