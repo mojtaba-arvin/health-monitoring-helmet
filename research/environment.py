@@ -473,6 +473,8 @@ class ResearchWorkspace:
         operational = tuple(Path(path).expanduser().resolve() for path in operational_roots)
         if not operational:
             raise ResearchIsolationError("operational storage roots must be explicitly configured")
+        if any(not path.exists() or not path.is_dir() for path in operational):
+            raise ResearchIsolationError("operational storage roots must be existing directories")
         self.root = Path(root).expanduser().resolve()
         for path in operational:
             if (
