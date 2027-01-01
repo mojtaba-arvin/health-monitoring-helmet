@@ -984,7 +984,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Update this branch from current main through Gateway, run exact-head Worker App and repository CI, then merge through the authorized gate.",
+      "next_action": "Run exact-head Worker App CI, T1, and documentation checks; fix any failures; then merge through the authorized gate.",
       "external_prerequisites": [],
       "parent_issue": 905
     },
