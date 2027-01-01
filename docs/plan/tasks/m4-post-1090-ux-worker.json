@@ -986,8 +986,7 @@
         "apps/worker-app/lib/core/repository/",
         "apps/worker-app/test/features/privacy_screen_test.dart",
         "apps/worker-app/test/core/worker_api_repository_test.dart",
-        "apps/worker-app/test/app/worker_app_test.dart",
-        "apps/worker-app/README.md"
+        "apps/worker-app/test/app/worker_app_test.dart"
       ],
       "depends_on": [
         "M4-ENTRY",
