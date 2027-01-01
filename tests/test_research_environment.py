@@ -269,45 +269,51 @@ class ResearchEnvironmentTests(unittest.TestCase):
             )
             secret = b"test-research-secret-material-32-bytes-minimum"
             pseudonymizer = Pseudonymizer(secret)
-            row = {
-                "subject_id": "participant-007",
-                "name": "Example Participant",
-                "email": "participant@example.invalid",
-                "phone": "+1-555-0100",
-                "age_band": "adult",
-                "reading": 42.0,
-                "metadata": {"address": "private address", "quality": "synthetic"},
-            }
             exported_rows = workspace.export_rows(
                 dataset["dataset_id"],
                 dataset["source_version"],
-                [row],
                 principal=researcher,
                 secret=secret,
                 identifier_field="subject_id",
-                allowed_fields=("age_band", "reading", "metadata"),
+                allowed_fields=("age_band", "reading", "metadata_quality"),
             )
+            self.assertEqual(len(exported_rows), 2)
             exported = exported_rows[0]
-            serialized = json.dumps(exported, sort_keys=True)
-        self.assertIn("subject_pseudonym", exported)
-        self.assertTrue(exported["subject_pseudonym"].startswith("research_"))
-        for direct_value in (
-            "participant-007",
-            "Example Participant",
-            "participant@example.invalid",
-            "+1-555-0100",
-            "private address",
-        ):
-            self.assertNotIn(direct_value, serialized)
-        self.assertNotIn("address", exported["metadata"])
-        self.assertEqual(
-            pseudonymizer.pseudonymize("participant-007"),
-            pseudonymizer.pseudonymize("participant-007"),
-        )
-        self.assertNotEqual(
-            pseudonymizer.pseudonymize("participant-007"),
-            pseudonymizer.pseudonymize("participant-008"),
-        )
+            serialized = json.dumps(exported_rows, sort_keys=True)
+            self.assertIn("subject_pseudonym", exported)
+            self.assertTrue(exported["subject_pseudonym"].startswith("research_"))
+            self.assertNotIn("subject_id", exported)
+            self.assertEqual(exported["age_band"], "adult")
+            self.assertEqual(exported["reading"], "42.0")
+            for direct_value in (
+                "synthetic-subject-001",
+                "Synthetic Example 001",
+                "subject001@example.invalid",
+                "+1-555-0101",
+                "synthetic-subject-002",
+                "Synthetic Example 002",
+                "subject002@example.invalid",
+                "+1-555-0102",
+            ):
+                self.assertNotIn(direct_value, serialized)
+            self.assertEqual(
+                exported["subject_pseudonym"],
+                pseudonymizer.pseudonymize("synthetic-subject-001"),
+            )
+            self.assertNotEqual(
+                pseudonymizer.pseudonymize("synthetic-subject-001"),
+                pseudonymizer.pseudonymize("synthetic-subject-002"),
+            )
+            scrubbed = pseudonymizer.export_row(
+                {
+                    "subject_id": "synthetic-subject-001",
+                    "metadata": {"address": "private address", "quality": "synthetic"},
+                },
+                identifier_field="subject_id",
+                allowed_fields=("metadata",),
+            )
+            self.assertNotIn("address", scrubbed["metadata"])
+            self.assertNotIn("private address", json.dumps(scrubbed))
 
     def test_lineage_links_import_to_transform_experiment_and_result(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
