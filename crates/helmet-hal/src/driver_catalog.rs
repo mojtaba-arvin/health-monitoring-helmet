@@ -745,7 +745,7 @@ mod tests {
     #[test]
     fn built_in_catalog_marks_unverified_candidates_without_promoting_them() {
         let catalog = DriverCatalog::new(BUILTIN_DRIVER_CATALOG);
-        assert_eq!(BUILTIN_DRIVER_CATALOG.len(), 5);
+        assert_eq!(BUILTIN_DRIVER_CATALOG.len(), 6);
         assert_eq!(BUILTIN_DRIVER_CATALOG[0].driver_id, "adi.max86141.ppg");
         assert_eq!(
             BUILTIN_DRIVER_CATALOG[1].driver_id,
@@ -755,9 +755,13 @@ mod tests {
             BUILTIN_DRIVER_CATALOG[2].driver_id,
             "bosch.bme680.environment"
         );
-        assert_eq!(BUILTIN_DRIVER_CATALOG[3].driver_id, "tdk.icm42686.imu");
-        assert_eq!(BUILTIN_DRIVER_CATALOG[4].driver_id, "ublox.max-m10s.gnss");
-        for index in [0, 1, 3] {
+        assert_eq!(
+            BUILTIN_DRIVER_CATALOG[3].driver_id,
+            "invensense.mpu6050.imu"
+        );
+        assert_eq!(BUILTIN_DRIVER_CATALOG[4].driver_id, "tdk.icm42686.imu");
+        assert_eq!(BUILTIN_DRIVER_CATALOG[5].driver_id, "ublox.max-m10s.gnss");
+        for index in [0, 1, 4] {
             assert_eq!(
                 BUILTIN_DRIVER_CATALOG[index].conformance,
                 DriverConformance::HostTested
@@ -767,12 +771,20 @@ mod tests {
             BUILTIN_DRIVER_CATALOG[2].conformance,
             DriverConformance::InterfaceContract
         );
+        assert_eq!(
+            BUILTIN_DRIVER_CATALOG[3].conformance,
+            DriverConformance::InterfaceContract
+        );
+        assert!(BUILTIN_DRIVER_CATALOG[3]
+            .known_limitations
+            .iter()
+            .any(|limitation| limitation.contains("MPU-6050 I2C interface only")));
         assert!(BUILTIN_DRIVER_CATALOG[2]
             .known_limitations
             .iter()
             .any(|limitation| limitation.contains("physical status remains UNVERIFIED")));
         assert_eq!(
-            BUILTIN_DRIVER_CATALOG[4].conformance,
+            BUILTIN_DRIVER_CATALOG[5].conformance,
             DriverConformance::Unverified
         );
         assert!(catalog.validate().is_ok());
