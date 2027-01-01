@@ -172,18 +172,21 @@ void main() {
     expect(decision.explanation, contains('not running'));
   });
 
-  test('offline device preserves local alert without claiming remote delivery', () {
-    final decision = policy.evaluate(
-      const WorkerUrgentNotificationContext(
-        platform: WorkerNotificationPlatform.android,
-        permission: WorkerNotificationPermission.granted,
-        deviceOnline: false,
-      ),
-    );
+  test(
+    'offline device preserves local alert without claiming remote delivery',
+    () {
+      final decision = policy.evaluate(
+        const WorkerUrgentNotificationContext(
+          platform: WorkerNotificationPlatform.android,
+          permission: WorkerNotificationPermission.granted,
+          deviceOnline: false,
+        ),
+      );
 
-    expect(decision.postSystemNotification, isTrue);
-    expect(decision.preserveLocalAlert, isTrue);
-    expect(decision.remoteDeliveryClaimed, isFalse);
-    expect(decision.explanation, contains('Network is unavailable'));
-  });
+      expect(decision.postSystemNotification, isTrue);
+      expect(decision.preserveLocalAlert, isTrue);
+      expect(decision.remoteDeliveryClaimed, isFalse);
+      expect(decision.explanation, contains('Network is unavailable'));
+    },
+  );
 }
