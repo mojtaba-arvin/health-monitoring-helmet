@@ -140,6 +140,8 @@
   }
 
   function render() {
+    if (!snapshot) return;
+    floor.disabled = mode.value !== "indoor";
     const all = snapshot.points.concat(manualPoints);
     const sourceSet = visibleSources();
     liveNode.replaceChildren();
@@ -169,6 +171,10 @@
 
   form.addEventListener("submit", event => {
     event.preventDefault();
+    if (!snapshot) {
+      manualStatus.textContent = "The location snapshot is not loaded.";
+      return;
+    }
     const latitude = Number(document.querySelector("#override-latitude").value);
     const longitude = Number(document.querySelector("#override-longitude").value);
     const reason = document.querySelector("#override-reason").value.trim();
