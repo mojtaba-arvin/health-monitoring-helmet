@@ -8,7 +8,8 @@
       "source_version": "v1",
       "sha256": "8be01df7651f0f6bd65e6ee80187b94dbd6523495e54094f9d49ae8844f45a12",
       "relative_path": "datasets/synthetic-demo.csv",
-      "retention_days": 30
+      "retention_days": 30,
+      "purpose": "synthetic-research"
     }
   ]
 }
