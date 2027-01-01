@@ -2098,7 +2098,7 @@ mod tests {
         );
         assert_eq!(
             response["driver_catalog"]["entries"][3]["conformance"],
-            "INTERFACE_CONTRACT"
+            "HOST_TESTED"
         );
         assert_eq!(
             response["driver_catalog"]["entries"][4]["driver_id"],
