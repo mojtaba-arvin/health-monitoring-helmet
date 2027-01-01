@@ -1,6 +1,6 @@
 # On-call operating model
 
-> **Template only — not a staffed service.** This document defines role responsibilities and a handoff process. It does not assert that a person is assigned, that a 24/7 rota is staffed, or that an external paging provider is configured. Do not publish a live rota until an accountable owner attests the staffing and contact-maintenance arrangements.
+> **Template only — not a staffed service.** This document defines role responsibilities and a handoff process. It does not assert that a person is assigned, that a 24/7 rota is staffed, or that an external paging provider is configured. Do not publish a live rota until the required owner attestation confirms the staffing and contact-maintenance arrangements.
 
 ## Scope and operating boundary
 
@@ -18,7 +18,7 @@ The role names are responsibility labels, not personal contacts or claims that t
 | Central incident lifecycle | `central_service_owner` | operator | [Database failure](../runbooks/database-failure.md), [Gateway/Central partition](../runbooks/gateway-central-partition.md) | Incident API availability, database write failures, transaction conflicts |
 | Telemetry ingest | `telemetry_operations_responder` | responder | [MQTT broker](../runbooks/mqtt-broker.md) | Event age, ingest rejection counts, local integration-harness results |
 | Alerting and notification outbox | `incident_commander` | operator for escalation; responder for assigned work | [Notification failure](../runbooks/notification-failure.md) | Pending outbox count, delivery failures, responder acknowledgement state |
-| Data and storage | `data_storage_owner` | operator | [Disk saturation](../runbooks/disk-saturation.md), [Database failure](../runbooks/database-failure.md) | Free disk, database write/read failures, backup verification |
+| Storage and data retention | `data_storage_owner` | operator | [Disk saturation](../runbooks/disk-saturation.md), [Database failure](../runbooks/database-failure.md) | Free disk, database write/read failures, backup verification |
 | Deployment / PKI | `platform_pki_owner` | operator | [Certificate loss](../runbooks/certificate-loss.md) | Certificate expiry, TLS handshake failures, deployment readiness |
 
 The incident commander coordinates the response; the relevant service owner remains accountable for technical diagnosis and recovery. The operations coordinator maintains the approved private contact directory and reviews role-to-service mappings. Names, email addresses, phone numbers, bearer tokens, and private contact data must not be committed to this repository.
