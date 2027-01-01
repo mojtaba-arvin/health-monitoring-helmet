@@ -229,13 +229,11 @@ class _SosScreenState extends State<SosScreen> {
           ),
         ],
         const SizedBox(height: 12),
-        if (_demoNotSent)
-          const Text('Demo mode: no request is sent or delivered.')
-        else
-          const Text(
-            'The current Worker API records a request but has no responder '
-            'notification provider. Accepted does not mean delivered.',
-          ),
+        const Text(
+          'This app does not dispatch emergency services. If a server accepts '
+          'a support request, acceptance does not confirm responder '
+          'notification or delivery.',
+        ),
       ],
     );
   }
