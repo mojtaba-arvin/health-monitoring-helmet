@@ -850,17 +850,19 @@
       "research": true,
       "parallel_group": "A",
       "issue": 982,
-      "status": "in_progress",
+      "status": "verified",
       "description": "feat(drivers): implement bme680 environmental driver and mock",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Software dependencies #935, #994, #1543, #1031, #977, and #1036 are merged/verified and closed. Run exact-head T1, Firmware Matrix, KiCad, Docs, Responder E2E, Supply Chain, Container Image Security, and Coverage checks on the canonical branch before merge. Physical board, electrical, calibration, and HIL support remain unverified.",
+      "next_action": "Verified by canonical replacement PR #1577; T1, firmware matrix, browser E2E, source-dependencies, image and Docs checks passed. Physical HIL/calibration remains unclaimed.",
       "external_prerequisites": [],
-      "parent_issue": 907
+      "parent_issue": 907,
+      "completed_by_pr": 1577,
+      "completed_by_sha": "c7d5f1b43a20131a61e77719e0dc301e3ca0c059"
     }
   ]
 }

@@ -10,6 +10,7 @@ abstract interface class WorkerRepository {
   Future<WorkerAlertEscalation> recordP0Escalation(
     String alertId, {
     required DateTime occurredAtUtc,
+    required String recipient,
   });
 
   Future<SupportRequestResult> requestSupport();
