@@ -70,10 +70,12 @@ void main() {
       final first = await repository.recordP0Escalation(
         p0.id,
         occurredAtUtc: DateTime.utc(2027, 1, 1, 12),
+        recipient: LocalAlertEscalationPolicy.defaultRecipient,
       );
       final replay = await repository.recordP0Escalation(
         p0.id,
         occurredAtUtc: DateTime.utc(2027, 1, 1, 12, 1),
+        recipient: LocalAlertEscalationPolicy.defaultRecipient,
       );
 
       expect(first.idempotencyKey, 'p0-escalation:${p0.id}');
@@ -121,5 +123,72 @@ void main() {
     // The successful retry is the only transition that suppresses retries.
     tracker.markRecorded('synthetic-p0-1');
     expect(tracker.dueAlertIds([alert]), isEmpty);
+  });
+
+  test('test_escalation_policy_configures_delay_and_safety_manager_route', () {
+    var elapsed = Duration.zero;
+    const policy = LocalAlertEscalationPolicy(
+      acknowledgementWindow: Duration(seconds: 45),
+      recipient: 'site_safety_manager',
+    );
+    final tracker = LocalAlertEscalationTracker(
+      elapsed: () => elapsed,
+      policy: policy,
+    );
+    final alert = _p0();
+    tracker.observe([alert]);
+
+    elapsed = const Duration(seconds: 44);
+    expect(tracker.dueAlertIds([alert]), isEmpty);
+    elapsed = const Duration(seconds: 45);
+    expect(tracker.dueAlertIds([alert]), ['synthetic-p0-1']);
+    expect(policy.recipient, 'site_safety_manager');
+  });
+
+  test('test_worker_acknowledgement_is_timestamped_and_idempotent', () async {
+    final repository = DemoWorkerRepository();
+    final p0 = (await repository.loadAlerts()).singleWhere(
+      (alert) => alert.priority == WorkerAlertPriority.p0,
+    );
+
+    await repository.acknowledgeLocalAlert(p0.id);
+    final first = (await repository.loadAlerts()).singleWhere(
+      (alert) => alert.id == p0.id,
+    );
+    await repository.acknowledgeLocalAlert(p0.id);
+    final replay = (await repository.loadAlerts()).singleWhere(
+      (alert) => alert.id == p0.id,
+    );
+
+    expect(first.acknowledged, isTrue);
+    expect(first.acknowledgedAtUtc, isNotNull);
+    expect(replay.acknowledgedAtUtc, first.acknowledgedAtUtc);
+  });
+
+  test('test_late_acknowledgement_does_not_retract_recorded_escalation', () async {
+    final repository = DemoWorkerRepository();
+    final p0 = (await repository.loadAlerts()).singleWhere(
+      (alert) => alert.priority == WorkerAlertPriority.p0,
+    );
+    final event = await repository.recordP0Escalation(
+      p0.id,
+      occurredAtUtc: DateTime.utc(2027, 1, 1, 12),
+      recipient: LocalAlertEscalationPolicy.defaultRecipient,
+    );
+
+    await repository.acknowledgeLocalAlert(p0.id);
+    final replay = await repository.recordP0Escalation(
+      p0.id,
+      occurredAtUtc: DateTime.utc(2027, 1, 1, 12, 1),
+      recipient: LocalAlertEscalationPolicy.defaultRecipient,
+    );
+
+    expect(replay.id, event.id);
+    expect(replay.occurredAtUtc, event.occurredAtUtc);
+    expect(replay.recipient, 'site_safety_manager');
+    expect(
+      (await repository.loadAlerts()).singleWhere((alert) => alert.id == p0.id).acknowledged,
+      isTrue,
+    );
   });
 }
