@@ -317,6 +317,7 @@
           "type": "string",
           "enum": [
             "RESOLVER_METADATA_HOST_TESTED",
+            "RESOLVER_METADATA_INTERFACE_CONTRACT",
             "HOST_CRATE_ONLY",
             "NOT_IMPLEMENTED",
             "UNKNOWN"
