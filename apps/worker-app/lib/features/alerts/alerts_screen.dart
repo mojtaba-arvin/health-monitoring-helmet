@@ -217,7 +217,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
                         : Icons.notification_important_outlined,
                   ),
                   title: Text(alert.title),
-                  subtitle: Text(alert.detail + '\n' + alert.sourceLabel),
+                  subtitle: Text('${alert.detail}\n${alert.sourceLabel}'),
                   isThreeLine: true,
                   trailing: alert.acknowledged
                       ? const Icon(Icons.check_circle_outline)
@@ -238,11 +238,9 @@ class _AlertsScreenState extends State<AlertsScreen> {
                   leading: const Icon(Icons.forward_to_inbox_outlined),
                   title: const Text('Escalation event recorded'),
                   subtitle: Text(
-                    'Recipient: ' +
-                        event.recipient +
-                        ' · status: ' +
-                        event.status +
-                        '. This demo did not send or deliver a notification.',
+                    event.simulated
+                        ? 'Recipient: ${event.recipient} · status: ${event.status}. This demo did not send or deliver a notification.'
+                        : 'Recipient: ${event.recipient} · server status: ${event.status}. Delivery is not confirmed by this screen.',
                   ),
                 ),
               ),
