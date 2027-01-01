@@ -136,6 +136,9 @@ class TaskGraphTests(unittest.TestCase):
                 self.assertEqual(task["execution_readiness"], "COMPLETE")
                 self.assertEqual(task["completed_by_pr"], pr_number)
                 self.assertEqual(task["completed_by_sha"], merge_sha)
+        self.assertIn("UNKNOWN/UNVERIFIED", tasks[993]["next_action"])
+        self.assertIn("3f1797e0fce5ab4490ea61c171a6beacf720e0a8", tasks[983]["next_action"])
+        self.assertIn("HIL remain UNVERIFIED", tasks[983]["next_action"])
                 self.assertRegex(task["completed_by_sha"], r"^[0-9a-f]{40}$")
 
 
@@ -1444,7 +1447,7 @@ class TaskGraphTests(unittest.TestCase):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
                 self.assertEqual(tasks[issue_number]["execution_readiness"], "COMPLETE")
                 self.assertNotIn("completed_by_pr", tasks[issue_number])
-        expected = {926: 1357, 937: 937, 976: 1177, 1183: 1194, 1195: 1208, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204}
+        expected = {926: 1357, 937: 937, 976: 1177, 1183: 1194, 1195: 1208, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204, 969: 1603, 980: 1583, 993: 1562, 996: 1574, 1001: 1595, 1013: 1537, 1014: 1597, 1022: 1605, 1034: 1592, 1041: 1598, 1043: 1604, 983: 1612}
         for issue_number, pr_number in expected.items():
             with self.subTest(issue=issue_number):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
@@ -1499,7 +1502,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
-        for issue_number in (890, 910, 911, 913, 917, 918, 937, 943, 950, 961, 962, 963, 974, 975, 976, 1011, 1039, 1055, 1099, 1167, 1183, 1195, 1197, 1198, 1199, 1200):
+        for issue_number in (890, 910, 911, 913, 917, 918, 937, 943, 950, 961, 962, 963, 974, 975, 976, 1011, 1039, 1055, 1099, 1167, 1183, 1195, 1197, 1198, 1199, 1200, 969, 980, 993, 996, 1001, 1013, 1014, 1022, 1034, 1041, 1043, 983):
             with self.subTest(issue=issue_number):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
 
@@ -1507,7 +1510,7 @@ class TaskGraphTests(unittest.TestCase):
         plan_path = Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml"
         plan = load_plan(plan_path)
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
-        expected = {890: 1115, 910: 1134, 911: 1132, 950: 1481, 912: 1151, 917: 1193, 918: 1213, 937: 937, 943: 1211, 974: 1066, 975: 1102, 976: 1177, 1011: 1430, 1039: 1157, 1099: 1216, 1167: 1170, 1183: 1194, 1195: 1208, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204}
+        expected = {890: 1115, 910: 1134, 911: 1132, 950: 1481, 912: 1151, 917: 1193, 918: 1213, 937: 937, 943: 1211, 974: 1066, 975: 1102, 976: 1177, 1011: 1430, 1039: 1157, 1099: 1216, 1167: 1170, 1183: 1194, 1195: 1208, 1197: 1201, 1198: 1202, 1199: 1203, 1200: 1204, 969: 1603, 980: 1583, 993: 1562, 996: 1574, 1001: 1595, 1013: 1537, 1014: 1597, 1022: 1605, 1034: 1592, 1041: 1598, 1043: 1604, 983: 1612}
         for issue_number, pr_number in expected.items():
             with self.subTest(issue=issue_number):
                 self.assertEqual(tasks[issue_number]["status"], "verified")
@@ -1580,7 +1583,7 @@ class TaskGraphTests(unittest.TestCase):
     def test_recently_merged_m4_tasks_record_verified_completion_provenance(self):
         plan = load_plan(Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml")
         tasks = {task["issue"]: task for task in plan["tasks"] if task.get("issue") is not None}
-        expected_prs = {915: 1238, 921: 1219, 923: 1364, 924: 1411, 925: 1362, 946: 946, 965: 1251, 981: 1221, 1023: 1344, 1099: 1216, 1393: 1403, 1405: 1409}
+        expected_prs = {915: 1238, 921: 1219, 923: 1364, 924: 1411, 925: 1362, 946: 946, 965: 1251, 981: 1221, 1023: 1344, 1099: 1216, 1393: 1403, 1405: 1409, 969: 1603, 980: 1583, 993: 1562, 996: 1574, 1001: 1595, 1013: 1537, 1014: 1597, 1022: 1605, 1034: 1592, 1041: 1598, 1043: 1604, 983: 1612}
         for issue_number, pr_number in expected_prs.items():
             with self.subTest(issue=issue_number):
                 task = tasks[issue_number]
@@ -1653,6 +1656,18 @@ class TaskGraphTests(unittest.TestCase):
             1023: (1344, "9aecf710b858d78d89981d3665b64a3a61883e37"),
             1011: (1430, "81bead94c1ff8786f2b2a652bc9b1c26f79f64c1"),
             1405: (1409, "ff66cd65496eec166d0b17cb8689776820eb9497"),
+            969: (1603, "58768e970e576bf545c1a73bbf388f5a0881bbac"),
+            980: (1583, "2d303ffa5249fbdeee8dd3b8b7195d9cf63e0a10"),
+            993: (1562, "fea12800d406d125c8fef8b55eeb7d6e8bb8ffb3"),
+            996: (1574, "bf7686777fd503fc64bcbf8705b2266db401ed31"),
+            1001: (1595, "bf6d6f9a0a78697398695950b280a0bf72d685a5"),
+            1013: (1537, "7d0f5a38876d74eca368499e0a007f27bfbf0204"),
+            1014: (1597, "4f2eb2a6c04d8cdcefdb7530279c7088cad7f765"),
+            1022: (1605, "2bcad32227122268d26f5c703fb3e4fdc245560a"),
+            1034: (1592, "37d75fe91da9e0a363db7bd764a9539438a8f4ea"),
+            1041: (1598, "a4a3b15dce5510591baedbd627749ccd27a8b91f"),
+            1043: (1604, "8efbb2e37847bac5e1774acc7aee0831efe07dbd"),
+            983: (1612, "d309055313718c633266cac894b43a8688649c99"),
         }
         for issue_number, (pr_number, merge_sha) in expected.items():
             with self.subTest(issue=issue_number):
