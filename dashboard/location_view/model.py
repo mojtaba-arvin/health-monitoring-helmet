@@ -36,6 +36,11 @@ def validate_snapshot(snapshot: Any) -> dict[str, Any]:
         raise ValueError("generated_at_utc_us must be a positive integer")
     if not isinstance(snapshot["points"], list) or len(snapshot["points"]) > 64:
         raise ValueError("points must be a bounded list")
+    if snapshot["evidence_scope"] == "SOFTWARE_SIMULATION_ONLY" and any(
+        not isinstance(point, dict) or point.get("evidence_class") != "simulated"
+        for point in snapshot["points"]
+    ):
+        raise ValueError("software-only snapshot cannot contain physical evidence")
     seen: set[str] = set()
     for point in snapshot["points"]:
         if not isinstance(point, dict) or set(point) != {
