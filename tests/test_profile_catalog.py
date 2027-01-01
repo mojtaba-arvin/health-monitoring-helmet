@@ -116,8 +116,8 @@ class ProfileCatalogTests(unittest.TestCase):
             self.assertIn(component["datasheet_revision"]["state"], {"KNOWN", "UNKNOWN"})
             self.assertTrue(component["host_interfaces"])
             self.assertIn(component["driver"]["state"], {
-                "RESOLVER_METADATA_HOST_TESTED", "HOST_CRATE_ONLY",
-                "NOT_IMPLEMENTED", "UNKNOWN",
+                "RESOLVER_METADATA_HOST_TESTED", "RESOLVER_METADATA_INTERFACE_CONTRACT",
+                "HOST_CRATE_ONLY", "NOT_IMPLEMENTED", "UNKNOWN",
             })
             self.assertIn(component["evidence"]["driver_unit_tests"], {
                 "HOST_TESTED", "HOST_CRATE_ONLY", "NOT_IMPLEMENTED", "UNKNOWN",
