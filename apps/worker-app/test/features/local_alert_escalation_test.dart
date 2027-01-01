@@ -146,6 +146,26 @@ void main() {
     expect(policy.recipient, 'site_safety_manager');
   });
 
+
+  test('test_invalid_policy_cannot_disable_p0_escalation', () {
+    expect(
+      () => LocalAlertEscalationTracker(
+        elapsed: () => Duration.zero,
+        policy: const LocalAlertEscalationPolicy(
+          acknowledgementWindow: Duration.zero,
+        ),
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => LocalAlertEscalationTracker(
+        elapsed: () => Duration.zero,
+        policy: const LocalAlertEscalationPolicy(recipient: '   '),
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('test_worker_response_is_timestamped_and_idempotent', () async {
     final repository = DemoWorkerRepository();
     final p0 = (await repository.loadAlerts()).singleWhere(
