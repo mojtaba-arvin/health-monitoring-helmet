@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workerapp/app/worker_app.dart';
-import 'package:workerapp/core/models/worker_models.dart';
 import 'package:workerapp/core/repository/demo_worker_repository.dart';
 
 void main() {
@@ -91,7 +90,7 @@ void main() {
       expect(acknowledgementAction, findsOneWidget);
       final acknowledgementButton = find.ancestor(
         of: acknowledgementAction,
-        matching: find.byType(TextButton),
+        matching: find.byType(FilledButton),
       );
       expect(
         tester
@@ -122,20 +121,28 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text("I'm OK · acknowledge alert"));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Acknowledge locally'));
-    await tester.pumpAndSettle();
 
-    expect(find.text('Acknowledge locally'), findsOneWidget);
     expect(
       find.text(
         'Acknowledgement could not be recorded. The alert remains unacknowledged; follow the site safety procedure.',
       ),
       findsOneWidget,
     );
+    final p0Card = find.ancestor(
+      of: find.text('P0 · simulated fall alert'),
+      matching: find.byType(Card),
+    );
+    expect(
+      find.descendant(
+        of: p0Card,
+        matching: find.text('Acknowledge locally'),
+      ),
+      findsOneWidget,
+    );
     final alerts = await repository.loadAlerts();
     expect(
       alerts
-          .singleWhere((alert) => alert.priority == WorkerAlertPriority.p0)
+          .singleWhere((alert) => alert.id == 'demo-p0-fall-001')
           .acknowledged,
       isFalse,
     );
