@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import math
 import re
 import sqlite3
 import time
@@ -15,6 +16,7 @@ from urllib.parse import urlparse
 
 from gateway.consent.models import (
     ConsentPolicy,
+    ConsentDecision,
     ConsentRecord,
 )
 from gateway.consent.registry import ConsentEnforcer, ConsentRegistry
@@ -61,7 +63,10 @@ class ResearchPrincipal:
             raise ResearchPolicyError("EXPLICIT_DATASET_SCOPE_REQUIRED")
         if not self.purposes or "*" in self.purposes:
             raise ResearchPolicyError("EXPLICIT_PURPOSE_SCOPE_REQUIRED")
-        if any(not _SAFE_ID.fullmatch(item) for item in self.dataset_ids | self.purposes):
+        if any(
+            not isinstance(item, str) or not _SAFE_ID.fullmatch(item)
+            for item in self.dataset_ids | self.purposes
+        ):
             raise ResearchPolicyError("INVALID_SCOPE")
 
 
@@ -134,7 +139,8 @@ class Pseudonymizer:
             raise ResearchPolicyError("PSEUDONYMOUS_SUBJECT_FIELD_REQUIRED")
         allowed = frozenset(allowed_fields)
         if not allowed or any(
-            field.lower() in _DIRECT_IDENTIFIER_FIELDS for field in allowed
+            not isinstance(field, str) or field.lower() in _DIRECT_IDENTIFIER_FIELDS
+            for field in allowed
         ):
             raise ResearchPolicyError("SAFE_EXPORT_ALLOW_LIST_REQUIRED")
         pseudonym = self.pseudonymize(str(row[identifier_field]))
@@ -287,9 +293,16 @@ class ResearchCatalog:
             ).fetchone()
             if existing is not None:
                 db.rollback()
+                existing_record = json.loads(existing["record_json"])
                 if existing["sha256"] != record.sha256:
                     raise ResearchPolicyError("DATASET_VERSION_HASH_CONFLICT")
-                return json.loads(existing["record_json"])
+                for field in (
+                    "owner_id", "source_uri", "classification", "purpose",
+                    "relative_path", "retention_days", "consent_id", "subject_ref",
+                ):
+                    if existing_record[field] != record.as_dict()[field]:
+                        raise ResearchPolicyError("DATASET_VERSION_METADATA_CONFLICT")
+                return existing_record
             db.execute(
                 "INSERT INTO research_datasets(dataset_id, source_version, record_json, sha256, registered_at) "
                 "VALUES (?, ?, ?, ?, ?)",
@@ -460,7 +473,13 @@ class ResearchWorkspace:
         self.access_policy = ResearchAccessPolicy()
 
     def _dataset_path(self, relative_path: str) -> Path:
-        if not isinstance(relative_path, str) or not relative_path or Path(relative_path).is_absolute():
+        if (
+            not isinstance(relative_path, str)
+            or not relative_path
+            or "\\" in relative_path
+            or Path(relative_path).is_absolute()
+            or ".." in Path(relative_path).parts
+        ):
             raise ResearchPolicyError("DATASET_PATH_MUST_BE_RELATIVE")
         candidate = (self.root / relative_path).resolve()
         if not candidate.is_relative_to(self.root) or not candidate.is_file():
@@ -469,8 +488,10 @@ class ResearchWorkspace:
 
     @staticmethod
     def _validate_source_uri(source_uri: str) -> None:
+        if not isinstance(source_uri, str) or not source_uri.strip():
+            raise ResearchPolicyError("SOURCE_URI_REQUIRED")
         parsed = urlparse(source_uri)
-        if not isinstance(source_uri, str) or not parsed.scheme:
+        if not parsed.scheme:
             raise ResearchPolicyError("SOURCE_URI_REQUIRED")
 
     def _authorize_human_dataset(self, record: Mapping[str, Any]) -> None:
@@ -508,7 +529,7 @@ class ResearchWorkspace:
             raise ResearchPolicyError("INVALID_DATASET_PURPOSE")
         self._validate_source_uri(record["source_uri"])
         classification = record["classification"]
-        if classification not in _CLASSIFICATIONS:
+        if not isinstance(classification, str) or classification not in _CLASSIFICATIONS:
             raise ResearchPolicyError("INVALID_DATASET_CLASSIFICATION")
         self.access_policy.authorize(
             principal, action="register_dataset", dataset_id=dataset_id, purpose=purpose
@@ -553,6 +574,11 @@ class ResearchWorkspace:
         record = self.catalog.get_dataset(dataset_id, source_version)
         if record is None:
             raise ResearchPolicyError("DATASET_NOT_FOUND")
+        if (
+            self.catalog.dataset_status(dataset_id, source_version) in {"EXPIRED", "DELETED"}
+            or float(record["expires_at"]) <= float(self.clock())
+        ):
+            raise ResearchPolicyError("DATASET_EXPIRED")
         self.access_policy.authorize(
             principal, action="read_dataset", dataset_id=dataset_id, purpose=record["purpose"]
         )
@@ -579,9 +605,10 @@ class ResearchWorkspace:
         if record["classification"] != "synthetic":
             self._authorize_human_dataset(record)
         pseudonymizer = Pseudonymizer(secret)
+        safe_fields = tuple(allowed_fields)
         result = [
             pseudonymizer.export_row(
-                row, identifier_field=identifier_field, allowed_fields=allowed_fields
+                row, identifier_field=identifier_field, allowed_fields=safe_fields
             )
             for row in rows
         ]
@@ -592,7 +619,7 @@ class ResearchWorkspace:
 
     def authorize_human_data(
         self, *, dataset_id: str, subject_ref: str | None, consent_id: str | None
-    ):
+    ) -> ConsentDecision:
         return self.consent_enforcer.authorize(
             data_class="research_human_data",
             subject_ref=subject_ref,
@@ -609,7 +636,17 @@ class ResearchWorkspace:
         self.access_policy.authorize(
             principal, action="record_consent", dataset_id=dataset_id, purpose="research_human_data"
         )
-        return self.consent_registry.record_consent(record)  # type: ignore[arg-type]
+        normalized = (
+            record if isinstance(record, ConsentRecord)
+            else ConsentRecord.from_mapping(record)
+        )
+        if (
+            normalized.purpose != "research_human_data"
+            or dataset_id not in normalized.scope
+            or "research-environment" not in normalized.recipients
+        ):
+            raise ResearchPolicyError("CONSENT_SCOPE_MISMATCH")
+        return self.consent_registry.record_consent(normalized)
 
     def revoke_consent(
         self,
@@ -622,6 +659,15 @@ class ResearchWorkspace:
         self.access_policy.authorize(
             principal, action="revoke_consent", dataset_id=dataset_id, purpose="research_human_data"
         )
+        record = self.consent_registry.get(consent_id)
+        if (
+            record is None
+            or record.purpose != "research_human_data"
+            or dataset_id not in record.scope
+            or "research-environment" not in record.recipients
+            or record.subject_ref != subject_ref
+        ):
+            raise ResearchPolicyError("CONSENT_SCOPE_MISMATCH")
         return self.consent_registry.revoke(
             consent_id, subject_ref=subject_ref, revoked_at=float(self.clock())
         )
@@ -642,6 +688,11 @@ class ResearchWorkspace:
         record = self.catalog.get_dataset(dataset_id, source_version)
         if record is None:
             raise ResearchPolicyError("DATASET_NOT_FOUND")
+        if (
+            self.catalog.dataset_status(dataset_id, source_version) in {"EXPIRED", "DELETED"}
+            or float(record["expires_at"]) <= float(self.clock())
+        ):
+            raise ResearchPolicyError("DATASET_EXPIRED")
         self.access_policy.authorize(
             principal, action="record_lineage", dataset_id=dataset_id, purpose=record["purpose"]
         )
@@ -669,10 +720,15 @@ class ResearchWorkspace:
         self.access_policy.authorize(
             principal, action="read_lineage", dataset_id=dataset_id, purpose=record["purpose"]
         )
+        self.catalog.record_access(
+            principal, dataset_id=dataset_id, action="read_lineage", purpose=record["purpose"]
+        )
         return self.catalog.list_lineage(dataset_id, source_version)
 
     def expire_datasets(self, *, now: float | None = None) -> list[str]:
         timestamp = float(self.clock() if now is None else now)
+        if not math.isfinite(timestamp) or timestamp < 0:
+            raise ResearchPolicyError("INVALID_RETENTION_TIMESTAMP")
         expired: list[str] = []
         for record in self.catalog.list_datasets():
             if record["expires_at"] > timestamp:
