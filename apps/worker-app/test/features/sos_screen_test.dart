@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:workerapp/core/api/worker_api_client.dart';
 import 'package:workerapp/core/models/worker_models.dart';
 import 'package:workerapp/core/repository/demo_worker_repository.dart';
+import 'package:workerapp/core/repository/worker_api_repository.dart';
+import 'package:workerapp/core/repository/worker_repository.dart';
 import 'package:workerapp/core/security/worker_permissions.dart';
 import 'package:workerapp/features/sos/sos_location.dart';
 import 'package:workerapp/features/sos/sos_screen.dart';
@@ -41,8 +44,78 @@ const _accepted = SupportRequestResult(
       'Request accepted locally; no responder notification is configured.',
 );
 
+const _acceptedJson =
+    '{"delivered":false,"status":"accepted","message":"Request accepted locally; no responder notification is configured."}';
+
+class _FakeTokenProvider implements WorkerAccessTokenProvider {
+  @override
+  Future<String?> readAccessToken() async => 'synthetic-worker-token';
+}
+
+class _FakeTransport implements WorkerApiTransport {
+  _FakeTransport(this.responses);
+
+  final List<WorkerApiResponse> responses;
+  final List<String> methods = [];
+  final List<Uri> uris = [];
+  final List<Map<String, String>> requestHeaders = [];
+  final List<String?> bodies = [];
+
+  @override
+  Future<WorkerApiResponse> send({
+    required String method,
+    required Uri uri,
+    required Map<String, String> headers,
+    String? body,
+  }) async {
+    methods.add(method);
+    uris.add(uri);
+    requestHeaders.add(Map<String, String>.from(headers));
+    bodies.add(body);
+    if (responses.isEmpty) throw StateError('No fake response configured.');
+    return responses.removeAt(0);
+  }
+
+  @override
+  void close() {}
+}
+
+class _FakePairingController implements WorkerPairingController {
+  @override
+  Future<PairingResult> pairAssignedDevice() async => const PairingResult(
+    connected: false,
+    simulated: true,
+    message: 'Synthetic pairing only.',
+  );
+}
+
+WorkerApiRepository _apiRepository(_FakeTransport transport) {
+  return WorkerApiRepository(
+    client: WorkerApiClient(
+      baseUri: Uri.https('worker.example'),
+      tokenProvider: _FakeTokenProvider(),
+      transport: transport,
+    ),
+    routes: const WorkerApiRoutes(
+      deviceSnapshot: '/v1/worker/device',
+      alerts: '/v1/worker/alerts',
+      acknowledgeAlertTemplate: '/v1/worker/alerts/{alert_id}/acknowledgements',
+      supportRequests: '/v1/worker/support-requests',
+      privacyPreferences: '/v1/worker/privacy-preferences',
+      privacySummary: '/v1/worker/privacy-summary',
+      privacyConsents: '/v1/worker/privacy-consents',
+      privacyConsentRevocationTemplate:
+          '/v1/worker/privacy-consents/{consent_id}/revocation',
+      privacyErasureRequests: '/v1/worker/data-erasure-requests',
+      privacyErasureRequestTemplate:
+          '/v1/worker/data-erasure-requests/{request_id}',
+    ),
+    pairingController: _FakePairingController(),
+  );
+}
+
 Widget _screen({
-  required _ScriptedRepository repository,
+  required WorkerRepository repository,
   SosLocationProvider? locationProvider,
 }) {
   return MaterialApp(
@@ -124,12 +197,13 @@ void main() {
   );
 
   testWidgets(
-    'test_offline_sos_is_reported_not_sent_and_remains_retryable',
+    'test_sos_is_idempotent_under_retries_and_double_submit',
     (tester) async {
-      final repository = _ScriptedRepository([
-        StateError('offline'),
-        _accepted,
+      final transport = _FakeTransport([
+        const WorkerApiResponse(statusCode: 503, body: '{"error":"temporary"}'),
+        const WorkerApiResponse(statusCode: 201, body: _acceptedJson),
       ]);
+      final repository = _apiRepository(transport);
       final location = _FakeLocationProvider(null);
       await tester.pumpWidget(
         _screen(repository: repository, locationProvider: location),
@@ -138,7 +212,7 @@ void main() {
       await tester.longPress(find.byKey(const Key('sos-hold-button')));
       await tester.pumpAndSettle();
 
-      expect(repository.requestCount, 1);
+      expect(transport.methods, ['POST']);
       expect(find.textContaining('Not sent'), findsOneWidget);
       expect(find.textContaining('not queued or delivered'), findsOneWidget);
       expect(find.byKey(const Key('sos-retry-button')), findsOneWidget);
@@ -146,7 +220,11 @@ void main() {
       await tester.tap(find.byKey(const Key('sos-retry-button')));
       await tester.pumpAndSettle();
 
-      expect(repository.requestCount, 2);
+      expect(transport.methods, ['POST', 'POST']);
+      expect(
+        transport.requestHeaders[0]['Idempotency-Key'],
+        transport.requestHeaders[1]['Idempotency-Key'],
+      );
       expect(location.calls, 1);
       expect(find.textContaining('Accepted by the server'), findsOneWidget);
       expect(find.textContaining('Delivery is not confirmed'), findsOneWidget);
@@ -154,7 +232,24 @@ void main() {
 
       await tester.longPress(find.byKey(const Key('sos-hold-button')));
       await tester.pumpAndSettle();
-      expect(repository.requestCount, 2);
+      expect(transport.methods, ['POST', 'POST']);
+    },
+  );
+
+  testWidgets(
+    'test_offline_sos_is_reported_not_sent_and_remains_retryable',
+    (tester) async {
+      final transport = _FakeTransport([
+        const WorkerApiResponse(statusCode: 503, body: '{"error":"offline"}'),
+      ]);
+      await tester.pumpWidget(_screen(repository: _apiRepository(transport)));
+
+      await tester.longPress(find.byKey(const Key('sos-hold-button')));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Not sent'), findsOneWidget);
+      expect(find.textContaining('not queued or delivered'), findsOneWidget);
+      expect(find.byKey(const Key('sos-retry-button')), findsOneWidget);
     },
   );
 
