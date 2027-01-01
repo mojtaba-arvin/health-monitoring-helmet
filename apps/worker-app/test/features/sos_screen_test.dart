@@ -304,7 +304,10 @@ void main() {
 
       expect(find.textContaining('Accepted by the server'), findsOneWidget);
       expect(find.textContaining('Delivery is not confirmed'), findsOneWidget);
-      expect(find.textContaining('no responder notification'), findsOneWidget);
+      expect(
+        find.textContaining('no responder notification is configured'),
+        findsOneWidget,
+      );
     },
   );
 }
