@@ -38,7 +38,7 @@ def render_map_svg(points: list[dict[str, Any]], *, mode: str, floor_id: str | N
             geometry = feature["geometry"]
             rings = geometry["coordinates"] if geometry["type"] == "Polygon" else [geometry["coordinates"]]
             for ring in rings:
-                coordinates = " ".join(f"{float(x):.3f},{float(y):.3f}" for x, y in ring)
+                coordinates = " ".join(f"{50 + float(x) * 45:.3f},{550 - float(y) * 45:.3f}" for x, y in ring)
                 tag = "polygon" if geometry["type"] == "Polygon" else "polyline"
                 shapes.append(f'<{tag} points="{coordinates}" class="floorplan-shape"/>')
     for point in visible:
