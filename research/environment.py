@@ -451,9 +451,7 @@ class ResearchWorkspace:
         root: str | Path,
         *,
         operational_roots: Iterable[str | Path],
-        consent_policy: ConsentPolicy | None = None,
         clock: Callable[[], float] = time.time,
-        synthetic_fixture_manifest: str | Path | None = None,
     ) -> None:
         operational = tuple(Path(path).expanduser().resolve() for path in operational_roots)
         if not operational:
@@ -467,11 +465,7 @@ class ResearchWorkspace:
             ):
                 raise ResearchIsolationError("research root overlaps an operational storage root")
         self.operational_roots = operational
-        manifest_path = (
-            Path(synthetic_fixture_manifest).expanduser().resolve()
-            if synthetic_fixture_manifest is not None
-            else Path(__file__).with_name("synthetic-fixtures.json")
-        )
+        manifest_path = Path(__file__).with_name("synthetic-fixtures.json")
         try:
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
@@ -522,8 +516,9 @@ class ResearchWorkspace:
         self.catalog = ResearchCatalog(self.database_path, root=self.root, clock=clock)
         # Reuse the versioned consent contract, but only in the isolated research database.
         self.consent_registry = ConsentRegistry(self.database_path, clock=clock)
+        # Human-data activation is intentionally not configurable in this software-only phase.
         self.consent_enforcer = ConsentEnforcer(
-            policy=consent_policy or ConsentPolicy(),
+            policy=ConsentPolicy(),
             registry=self.consent_registry,
         )
         self.access_policy = ResearchAccessPolicy()
