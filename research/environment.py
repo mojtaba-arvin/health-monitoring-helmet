@@ -249,6 +249,10 @@ class ResearchCatalog:
                     purpose TEXT NOT NULL,
                     occurred_at REAL NOT NULL
                 );
+                CREATE UNIQUE INDEX IF NOT EXISTS research_one_import_per_dataset_version
+                    ON research_lineage_events(dataset_id, source_version) WHERE stage='import';
+                CREATE UNIQUE INDEX IF NOT EXISTS research_one_child_per_parent
+                    ON research_lineage_events(parent_event_id) WHERE parent_event_id IS NOT NULL;
                 CREATE TRIGGER IF NOT EXISTS research_datasets_no_update
                     BEFORE UPDATE ON research_datasets
                     BEGIN SELECT RAISE(ABORT, 'research dataset versions are immutable'); END;
@@ -303,6 +307,8 @@ class ResearchCatalog:
                 ):
                     if existing_record[field] != record.as_dict()[field]:
                         raise ResearchPolicyError("DATASET_VERSION_METADATA_CONFLICT")
+                if self.dataset_status(record.dataset_id, record.source_version) in {"EXPIRED", "DELETED"}:
+                    raise ResearchPolicyError("DATASET_VERSION_RETIRED")
                 return existing_record
             db.execute(
                 "INSERT INTO research_datasets(dataset_id, source_version, record_json, sha256, registered_at) "
@@ -397,9 +403,20 @@ class ResearchCatalog:
             raise ResearchPolicyError("DATASET_NOT_FOUND")
         with closing(self._connect()) as db:
             if stage == "import":
-                if parent_event_id is not None or input_sha256 != dataset["sha256"]:
+                existing_import = db.execute(
+                    "SELECT 1 FROM research_lineage_events WHERE dataset_id=? AND source_version=? AND stage='import'",
+                    (dataset_id, source_version),
+                ).fetchone()
+                if existing_import is not None or parent_event_id is not None or input_sha256 != dataset["sha256"]:
                     raise ResearchPolicyError("INVALID_IMPORT_LINEAGE")
             else:
+                latest = db.execute(
+                    "SELECT event_id FROM research_lineage_events WHERE dataset_id=? AND source_version=? "
+                    "ORDER BY created_at DESC, rowid DESC LIMIT 1",
+                    (dataset_id, source_version),
+                ).fetchone()
+                if latest is None or latest["event_id"] != parent_event_id:
+                    raise ResearchPolicyError("LINEAGE_PARENT_NOT_LATEST")
                 parent = db.execute(
                     "SELECT stage, output_sha256 FROM research_lineage_events WHERE event_id=? "
                     "AND dataset_id=? AND source_version=?",
@@ -588,6 +605,8 @@ class ResearchWorkspace:
             principal, action="register_dataset", dataset_id=dataset_id, purpose=purpose
         )
         if classification == "synthetic":
+            if record.get("consent_id") is not None or record.get("subject_ref") is not None:
+                raise ResearchPolicyError("SYNTHETIC_DATASET_CANNOT_CARRY_HUMAN_CONSENT")
             fixture = self.synthetic_fixtures.get(dataset_id)
             if fixture is None:
                 raise ResearchPolicyError("SYNTHETIC_FIXTURE_NOT_ALLOWLISTED")
