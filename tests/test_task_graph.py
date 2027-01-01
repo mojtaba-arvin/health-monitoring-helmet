@@ -970,7 +970,6 @@ class TaskGraphTests(unittest.TestCase):
             "M4-FND-SPARKPLUG",
             "M4-FND-STAGING-CD",
             "M4-FND-SYNTHETIC-MONITOR",
-            "M4-S10-LOCAL-ALERTS",
             "M4-S10-MOBILE-E2E",
             "M4-S10-SOS",
             "M4-S10-URGENT-NOTIFY-POLICY",
@@ -1009,6 +1008,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S11-SOAK-LOAD",
             "M4-S12-BME680",
             "M4-S10-WORKER-PRIVACY-API",
+            "M4-S10-LOCAL-ALERTS",
         }
         verified_tasks = {
             task_id: next(task for task in plan["tasks"] if task["id"] == task_id)
@@ -1032,6 +1032,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S11-SOAK-LOAD": 1587,
             "M4-S12-BME680": 1577,
             "M4-S10-WORKER-PRIVACY-API": 1553,
+            "M4-S10-LOCAL-ALERTS": 1602,
         }
         expected_completed_shas = {
             "M4-S5-FUSION": "108f8d5fcb18f80f5b2a45db7cd66fecb35d52b1",
@@ -1041,6 +1042,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S11-SOAK-LOAD": "2993d910f9d8cccc6a5b3581d3782ecca4cdbc83",
             "M4-S12-BME680": "c7d5f1b43a20131a61e77719e0dc301e3ca0c059",
             "M4-S10-WORKER-PRIVACY-API": "c5a8546acb5cbabfe0f3e2b4190c416dd9748859",
+            "M4-S10-LOCAL-ALERTS": "d39b65f23b1d026ff842320432c0954a2e747a21",
         }
         for task_id, pr_number in expected_completed_prs.items():
             self.assertEqual(pr_number, verified_tasks[task_id]["completed_by_pr"])
