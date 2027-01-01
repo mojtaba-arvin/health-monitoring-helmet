@@ -136,9 +136,6 @@ class TaskGraphTests(unittest.TestCase):
                 self.assertEqual(task["execution_readiness"], "COMPLETE")
                 self.assertEqual(task["completed_by_pr"], pr_number)
                 self.assertEqual(task["completed_by_sha"], merge_sha)
-        self.assertIn("UNKNOWN/UNVERIFIED", tasks[993]["next_action"])
-        self.assertIn("3f1797e0fce5ab4490ea61c171a6beacf720e0a8", tasks[983]["next_action"])
-        self.assertIn("HIL remain UNVERIFIED", tasks[983]["next_action"])
                 self.assertRegex(task["completed_by_sha"], r"^[0-9a-f]{40}$")
 
 
@@ -1676,6 +1673,9 @@ class TaskGraphTests(unittest.TestCase):
                 self.assertEqual(task["execution_readiness"], "COMPLETE")
                 self.assertEqual(task["completed_by_pr"], pr_number)
                 self.assertEqual(task["completed_by_sha"], merge_sha)
+        self.assertIn("UNKNOWN/UNVERIFIED", tasks[993]["next_action"])
+        self.assertIn("3f1797e0fce5ab4490ea61c171a6beacf720e0a8", tasks[983]["next_action"])
+        self.assertIn("HIL remain UNVERIFIED", tasks[983]["next_action"])
 
     def test_adr_governance_task_records_verified_completion_provenance(self):
         plan = load_plan(Path(__file__).resolve().parents[1] / "docs" / "plan" / "plan.yaml")
