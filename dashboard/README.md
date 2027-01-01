@@ -181,3 +181,10 @@ This path creates replayable software evidence only. It does not establish physi
 ## First-run setup
 
 Open `/setup-wizard` from the main Dashboard to create a local ephemeral simulation workspace or enter an existing site reference as unverified metadata. Load the versioned profile catalog with the local operator token, select an eligible software-only sensor profile, choose automatic or manual generic transport simulation, and start a deterministic preview. The site reference remains in browser memory and is never sent to the server; no site, tenant, Gateway, profile, or device record is created. The flow does not probe hardware or activate firmware. See [First-run Dashboard setup](../docs/product/first-run-setup.md) for the API, privacy, localization, and evidence boundaries.
+
+
+## Location uncertainty view
+
+Open `/location-view` from the main dashboard to inspect provider-neutral GNSS, UWB, BLE, Wi-Fi, fused, stale, and unknown location states. The view separates fresh positions from last-valid observations, displays provider-reported accuracy and confidence without treating confidence as a calibrated probability, and distinguishes SIMULATED from REAL evidence. Indoor floor plans are local, versioned SVG/GeoJSON fixtures; no remote map tiles or real site maps are loaded.
+
+The demonstration endpoint `GET /v1/location-view/snapshot` is loopback-only and serves a repository-pinned synthetic fixture. Manual coordinate overrides are browser-session annotations only: they are labelled MANUAL, have no provider accuracy/confidence, are not persisted, and are never sent to the Gateway. Missing or stale sources are never promoted to live positions. The view does not establish physical positioning accuracy, site coverage, safety, or field performance.
