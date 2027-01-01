@@ -238,7 +238,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
                       ? const Icon(Icons.check_circle_outline)
                       : TextButton(
                           onPressed: () => _acknowledge(alert.id),
-                          child: const Text("I'm OK"),
+                          child: const Text('Acknowledge locally'),
                         ),
                 ),
               ),
