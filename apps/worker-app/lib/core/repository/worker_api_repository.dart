@@ -124,15 +124,11 @@ class WorkerApiRepository implements WorkerRepository {
       '{alert_id}',
       Uri.encodeComponent(alertId),
     );
-    final payload = await client.postJson(
-      path,
-      {
-        'event_type': 'p0_unacknowledged',
-        'recipient': 'site_safety_manager',
-        'occurred_at_utc': occurredAtUtc.toUtc().toIso8601String(),
-      },
-      idempotencyKey: idempotencyKey,
-    );
+    final payload = await client.postJson(path, {
+      'event_type': 'p0_unacknowledged',
+      'recipient': 'site_safety_manager',
+      'occurred_at_utc': occurredAtUtc.toUtc().toIso8601String(),
+    }, idempotencyKey: idempotencyKey);
     return WorkerAlertEscalation(
       id: _requiredString(payload, 'id'),
       alertId: alertId,
@@ -318,7 +314,9 @@ class WorkerApiRepository implements WorkerRepository {
     );
   }
 
-  WorkerDataErasureRequest _erasureRequestFromPayload(Map<String, dynamic> payload) {
+  WorkerDataErasureRequest _erasureRequestFromPayload(
+    Map<String, dynamic> payload,
+  ) {
     return WorkerDataErasureRequest(
       requestId: _requiredString(payload, 'request_id'),
       status: _requiredString(payload, 'status'),
@@ -332,7 +330,10 @@ class WorkerApiRepository implements WorkerRepository {
     final value = payload[key];
     if (value == null) return null;
     if (value is num) {
-      return DateTime.fromMillisecondsSinceEpoch((value * 1000).round(), isUtc: true);
+      return DateTime.fromMillisecondsSinceEpoch(
+        (value * 1000).round(),
+        isUtc: true,
+      );
     }
     if (value is String) {
       final parsed = DateTime.tryParse(value);
@@ -364,8 +365,10 @@ class WorkerApiRepository implements WorkerRepository {
 
   String _newIdempotencyKey() {
     final random = Random.secure();
-    return List<int>.generate(16, (_) => random.nextInt(256))
-        .map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
+    return List<int>.generate(
+      16,
+      (_) => random.nextInt(256),
+    ).map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
   }
 
   String _requiredString(Map<String, dynamic> payload, String key) {
