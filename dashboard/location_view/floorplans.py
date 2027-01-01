@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import xml.etree.ElementTree as ET
 from typing import Any
 
@@ -36,6 +37,12 @@ def validate_svg_floorplan(source: str) -> str:
                 raise ValueError("unsupported SVG attribute")
             if name == "xmlns" and value != "http://www.w3.org/2000/svg":
                 raise ValueError("unsupported SVG namespace")
+            if name in {"width", "height", "x", "y", "x1", "y1", "x2", "y2", "cx", "cy", "r", "stroke-width"} and not re.fullmatch(r"-?[0-9]+(?:\.[0-9]+)?", value):
+                raise ValueError("SVG numeric attributes must be finite numeric values")
+            if name in {"viewBox", "points"} and not re.fullmatch(r"[0-9.\s,-]+", value):
+                raise ValueError("SVG coordinate attributes are invalid")
+            if name == "d" and not re.fullmatch(r"[MmLlHhVvCcSsQqTtAaZz0-9.,\s+-]+", value):
+                raise ValueError("SVG path data is invalid")
             if name in {"fill", "stroke"} and not (
                 value in {"none", "currentColor", "black", "white", "gray", "lightgray"}
                 or (value.startswith("#") and len(value) in {4, 7} and all(c in "0123456789abcdefABCDEF" for c in value[1:]))
@@ -103,7 +110,7 @@ def geojson_to_svg(payload: Any) -> str:
             tag = "polygon" if geometry["type"] == "Polygon" else "polyline"
             shapes.append(f'<{tag} points="{points}" fill="none" stroke="currentColor" stroke-width="0.08"/>')
     return (
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" '
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 12" '
         f'role="img" aria-label="Synthetic floor plan {floor_id}">'
         + "".join(shapes) + "</svg>"
     )
