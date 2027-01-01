@@ -961,7 +961,8 @@
         "M4-S10-BLE-PAIRING",
         "M4-S5-LOCATION-CONTRACT",
         "M4-S7-SIM-GATEWAY-CLIENT",
-        "M4-S10-LOCAL-ALERTS"
+        "M4-S10-LOCAL-ALERTS",
+        "M4-S10-WORKER-PRIVACY-API"
       ],
       "acceptance": [
         "test_sos_requires_hold_confirmation_before_request",
