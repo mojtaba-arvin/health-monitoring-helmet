@@ -34,7 +34,9 @@ def validate_svg_floorplan(source: str) -> str:
             name = raw_name.split("}")[-1]
             if name not in _ALLOWED_ATTRS or name.lower().startswith("on"):
                 raise ValueError("unsupported SVG attribute")
-            if name == "xmlns" and value != "http://www.w3.org/2000/svg":\n                raise ValueError("unsupported SVG namespace")\n            if name in {"fill", "stroke"} and not (
+            if name == "xmlns" and value != "http://www.w3.org/2000/svg":
+                raise ValueError("unsupported SVG namespace")
+            if name in {"fill", "stroke"} and not (
                 value in {"none", "currentColor", "black", "white", "gray", "lightgray"}
                 or (value.startswith("#") and len(value) in {4, 7} and all(c in "0123456789abcdefABCDEF" for c in value[1:]))
             ):
