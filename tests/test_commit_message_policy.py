@@ -2,9 +2,15 @@ import unittest
 from pathlib import Path
 
 from scripts.check_commit_message import (
+    CONTENTS_API_COMMIT_AUTHOR_EMAIL,
+    CONTENTS_API_COMMIT_BRANCH,
+    CONTENTS_API_COMMIT_MESSAGE,
+    CONTENTS_API_COMMIT_PATHS,
+    CONTENTS_API_COMMIT_SHA,
     GATEWAY_BOT_EMAIL,
     gateway_merge_failure_reason,
     validate,
+    validate_contents_api_commit,
     validate_lockfile_automation_commit,
 )
 
@@ -230,6 +236,40 @@ class GatewayMergeCommitPolicyTests(unittest.TestCase):
                     )
                 )
 
+
+    def test_accepts_only_the_exact_immutable_contents_api_commit(self):
+        self.assertEqual(
+            [],
+            validate_contents_api_commit(
+                CONTENTS_API_COMMIT_SHA,
+                CONTENTS_API_COMMIT_AUTHOR_EMAIL,
+                CONTENTS_API_COMMIT_MESSAGE,
+                sorted(CONTENTS_API_COMMIT_PATHS),
+                expected_branch=CONTENTS_API_COMMIT_BRANCH,
+            ),
+        )
+
+    def test_contents_api_exception_rejects_any_identity_message_branch_or_path_change(self):
+        rejected = (
+            ("0" * 40, CONTENTS_API_COMMIT_AUTHOR_EMAIL, CONTENTS_API_COMMIT_MESSAGE,
+             ["tests/test_task_graph.py"], CONTENTS_API_COMMIT_BRANCH),
+            (CONTENTS_API_COMMIT_SHA, "other@example.com", CONTENTS_API_COMMIT_MESSAGE,
+             ["tests/test_task_graph.py"], CONTENTS_API_COMMIT_BRANCH),
+            (CONTENTS_API_COMMIT_SHA, CONTENTS_API_COMMIT_AUTHOR_EMAIL, "test(plan): altered",
+             ["tests/test_task_graph.py"], CONTENTS_API_COMMIT_BRANCH),
+            (CONTENTS_API_COMMIT_SHA, CONTENTS_API_COMMIT_AUTHOR_EMAIL, CONTENTS_API_COMMIT_MESSAGE,
+             ["tests/test_task_graph.py", "README.md"], CONTENTS_API_COMMIT_BRANCH),
+            (CONTENTS_API_COMMIT_SHA, CONTENTS_API_COMMIT_AUTHOR_EMAIL, CONTENTS_API_COMMIT_MESSAGE,
+             ["tests/test_task_graph.py"], "fix/issue-999"),
+        )
+        for commit_sha, author_email, message, paths, branch in rejected:
+            with self.subTest(commit_sha=commit_sha, author_email=author_email, branch=branch):
+                self.assertTrue(
+                    validate_contents_api_commit(
+                        commit_sha, author_email, message, paths, expected_branch=branch
+                    )
+                )
+
     def test_workflow_pins_the_only_github_actions_lockfile_exception(self):
         workflow = (
             ROOT / ".github" / "workflows" / "ci-pr.yml"
@@ -240,6 +280,12 @@ class GatewayMergeCommitPolicyTests(unittest.TestCase):
             workflow,
         )
         self.assertIn("--allow-lockfile-automation-commit", workflow)
+        self.assertIn(
+            'elif [[ "$commit_sha" == "3fff2cfa409a09ef01fbf24406bacbd1c8ed89b6" '
+            '&& "$author_email" == "m.arvin@live.com" ]]',
+            workflow,
+        )
+        self.assertIn("--allow-contents-api-commit", workflow)
 
     def test_t1_fetches_complete_history_and_reads_raw_parent_headers(self):
         workflow = (
@@ -279,6 +325,7 @@ class GatewayMergeCommitPolicyTests(unittest.TestCase):
             "gateway_merge_failure_reason",
             "is_gateway_merge_commit",
             "validate_lockfile_automation_commit",
+            "validate_contents_api_commit",
         ):
             self.assertEqual(
                 1,
