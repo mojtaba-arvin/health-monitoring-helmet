@@ -126,6 +126,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "helmet-drivers-imu-mpu6050"
+version = "0.1.0"
+dependencies = [
+ "helmet-core",
+ "helmet-hal",
+]
+
+[[package]]
 name = "helmet-drivers-imu-lsm6dsox"
 version = "0.1.0"
 dependencies = [

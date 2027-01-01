@@ -34,13 +34,21 @@ class HardwareCompatibilityMatrixTests(unittest.TestCase):
                 ("adi.max86141.ppg", "0.1.0"),
                 ("bosch.bme280.environment", "0.1.0"),
                 ("bosch.bme680.environment", "0.1.0"),
+                ("invensense.mpu6050.imu", "0.1.0"),
                 ("tdk.icm42686.imu", "0.1.0"),
                 ("ublox.max-m10s.gnss", "0.1.0"),
             ],
         )
         self.assertEqual(
             [item["conformance"] for item in entries],
-            ["HOST_TESTED", "HOST_TESTED", "INTERFACE_CONTRACT", "HOST_TESTED", "UNVERIFIED"],
+            [
+                "HOST_TESTED",
+                "HOST_TESTED",
+                "INTERFACE_CONTRACT",
+                "INTERFACE_CONTRACT",
+                "HOST_TESTED",
+                "UNVERIFIED",
+            ],
         )
         self.assertTrue(all(item["image_state"] == "METADATA_ONLY" for item in entries))
         self.assertTrue(all(item["target_firmware_included"] is False for item in entries))
