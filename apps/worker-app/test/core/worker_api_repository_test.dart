@@ -205,25 +205,22 @@ void main() {
     );
   });
 
-  test(
-    'test_offline_acknowledgement_does_not_report_success',
-    () async {
-      final transport = _FakeTransport([
-        const WorkerApiResponse(statusCode: 503, body: '{"error":"offline"}'),
-      ]);
-      final repository = _repository(transport);
+  test('test_offline_acknowledgement_does_not_report_success', () async {
+    final transport = _FakeTransport([
+      const WorkerApiResponse(statusCode: 503, body: '{"error":"offline"}'),
+    ]);
+    final repository = _repository(transport);
 
-      await expectLater(
-        repository.acknowledgeLocalAlert('p0-offline-1'),
-        throwsA(isA<WorkerApiException>()),
-      );
-      expect(transport.methods, ['POST']);
-      expect(
-        transport.requestedUris.single.path,
-        '/v1/worker/alerts/p0-offline-1/acknowledgements',
-      );
-    },
-  );
+    await expectLater(
+      repository.acknowledgeLocalAlert('p0-offline-1'),
+      throwsA(isA<WorkerApiException>()),
+    );
+    expect(transport.methods, ['POST']);
+    expect(
+      transport.requestedUris.single.path,
+      '/v1/worker/alerts/p0-offline-1/acknowledgements',
+    );
+  });
 
   test('maps a fresh assigned device to the ready state', () async {
     final transport = _FakeTransport([
