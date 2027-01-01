@@ -254,13 +254,15 @@ pub struct Driver<T, C> {
     status: InputStatus,
     sequence: u64,
     last_timestamp_us: Option<u64>,
+    startup_deadline_us: Option<u64>,
+    configured: bool,
 }
 impl<T: RegisterIo, C: MonotonicClock> Driver<T, C> {
     /// Construct a driver with an exact profile-bound configuration.
     pub const fn new(transport: T, clock: C, configuration: Configuration) -> Self {
-        Self { transport, clock, configuration, initialized: false, status: InputStatus::Missing, sequence: 0, last_timestamp_us: None }
+        Self { transport, clock, configuration, initialized: false, status: InputStatus::Missing, sequence: 0, last_timestamp_us: None, startup_deadline_us: None, configured: false }
     }
-    /// Read and validate WHO_AM_I, then configure ranges, DLPF and FIFO.
+    /// Read and validate WHO_AM_I, wake the device, and defer configuration until startup settles.
     pub fn initialize(&mut self) -> Result<(), DriverFault> {
         let mut identity = [0u8; 1];
         self.transport.read_registers(REG_WHO_AM_I, &mut identity)?;
