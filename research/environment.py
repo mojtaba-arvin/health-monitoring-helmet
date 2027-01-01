@@ -743,13 +743,10 @@ class ResearchWorkspace:
         return self.catalog.list_lineage(dataset_id, source_version)
 
     def list_access_events(
-        self, dataset_id: str, source_version: str, *, principal: ResearchPrincipal
+        self, dataset_id: str, *, purpose: str, principal: ResearchPrincipal
     ) -> list[dict[str, Any]]:
-        record = self.catalog.get_dataset(dataset_id, source_version)
-        if record is None:
-            raise ResearchPolicyError("DATASET_NOT_FOUND")
         self.access_policy.authorize(
-            principal, action="read_access_audit", dataset_id=dataset_id, purpose=record["purpose"]
+            principal, action="read_access_audit", dataset_id=dataset_id, purpose=purpose
         )
         return self.catalog.list_access_events(dataset_id)
 
