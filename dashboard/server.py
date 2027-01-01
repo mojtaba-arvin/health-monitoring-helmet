@@ -46,6 +46,7 @@ from gateway.profile_registry import (
 from gateway.identity import IdentityManager
 from gateway.service import GatewayService, Principal
 from gateway.store import GatewayError, SQLiteStore
+from dashboard.location_view import load_demo_snapshot
 from dashboard.profile_simulation import (
     build_catalog_profile,
     catalog_profile_options,
@@ -103,6 +104,13 @@ ASSETS = {
     "/accessibility.css": ROOT / "accessibility.css",
     "/i18n/en.json": ROOT / "i18n" / "en.json",
     "/i18n/fa.json": ROOT / "i18n" / "fa.json",
+    "/location-view.js": ROOT / "location_view" / "location_view.js",
+    "/location-view.css": ROOT / "location_view" / "location_view.css",
+    "/location-view/demo_snapshot.json": ROOT / "location_view" / "fixtures" / "demo_snapshot.json",
+    "/location-view/floorplans/floor-1.svg": ROOT / "location_view" / "floorplans" / "floor-1.svg",
+    "/location-view/floorplans/floor-2.svg": ROOT / "location_view" / "floorplans" / "floor-2.svg",
+    "/location-view/floorplans/floor-1.geojson": ROOT / "location_view" / "floorplans" / "floor-1.geojson",
+    "/location-view/floorplans/floor-2.geojson": ROOT / "location_view" / "floorplans" / "floor-2.geojson",
     "/trace-fixtures/manifest.json": ROOT / "trace-fixtures" / "manifest.json",
     "/trace-fixtures/synthetic-demo.json": ROOT / "trace-fixtures" / "synthetic-demo.json",
     "/responder/": ROOT / "responder" / "index.html",
@@ -119,6 +127,8 @@ DIAGNOSTICS_TEMPLATE = ROOT / "templates" / "device_diagnostics.html"
 TELEMETRY_TEMPLATE = ROOT / "templates" / "telemetry_view.html"
 TRACE_IMPORT_TEMPLATE = ROOT / "templates" / "trace_import.html"
 DATA_IMPORT_TEMPLATE = ROOT / "templates" / "data_import.html"
+LOCATION_VIEW_TEMPLATE = ROOT / "location_view" / "index.html"
+LOCATION_VIEW_SNAPSHOT = ROOT / "location_view" / "fixtures" / "demo_snapshot.json"
 HARDWARE_CATALOG = ROOT.parent / "docs" / "hardware" / "supported-matrix.yaml"
 SECURITY_HEADERS = [
     ("Cache-Control", "no-store"),
@@ -2312,6 +2322,34 @@ def create_app(
                     {"error": "versioned hardware catalog is invalid"},
                 )
             return _json_response(start_response, "200 OK", catalog)
+        if method == "GET" and path == "/location-view":
+            try:
+                content = LOCATION_VIEW_TEMPLATE.read_bytes()
+            except OSError:
+                return _json_response(
+                    start_response, "404 Not Found", {"error": "location view page not found"},
+                )
+            start_response("200 OK", [
+                ("Content-Type", "text/html; charset=utf-8"),
+                ("Content-Length", str(len(content))),
+                *SECURITY_HEADERS,
+            ])
+            return [content]
+        if path == "/v1/location-view/snapshot":
+            if method != "GET":
+                return _json_response(start_response, "405 Method Not Allowed", {"error": "method not allowed"})
+            remote = environ.get("REMOTE_ADDR", "127.0.0.1")
+            try:
+                loopback_request = ipaddress.ip_address(remote).is_loopback
+            except ValueError:
+                loopback_request = False
+            if not loopback_request:
+                return _json_response(start_response, "403 Forbidden", {"error": "location view is loopback-only"})
+            try:
+                snapshot = load_demo_snapshot(LOCATION_VIEW_SNAPSHOT)
+            except (OSError, ValueError, UnicodeError):
+                return _json_response(start_response, "503 Service Unavailable", {"error": "location snapshot is unavailable or invalid"})
+            return _json_response(start_response, "200 OK", snapshot)
         if method == "GET" and path == "/device-inventory":
             try:
                 content = DEVICE_TEMPLATE.read_bytes()
@@ -2541,7 +2579,7 @@ def create_app(
             status_code = response_status.get("status_code", 500)
             request_path = str(environ.get("PATH_INFO", ""))
             if request_path.startswith("/v1/") or request_path in {
-                "/", "/device-inventory", "/device-diagnostics", "/responder/",
+                "/", "/device-inventory", "/device-diagnostics", "/location-view", "/responder/",
             }:
                 log_event(
                     logging.getLogger(__name__), logging.INFO if status_code < 500 else logging.WARNING,
