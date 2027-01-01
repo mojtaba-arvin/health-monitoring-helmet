@@ -136,12 +136,14 @@
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
       "next_action": "Verified by merged PR #1553; exact-head T1, Docs, image, image-smoke, browser E2E and commit identity checks passed. Worker deletion remains privacy-operator reviewed.",
       "external_prerequisites": [],
-      "parent_issue": 894
+      "parent_issue": 894,
+      "completed_by_pr": 1553,
+      "completed_by_sha": "c5a8546acb5cbabfe0f3e2b4190c416dd9748859"
     }
   ]
 }
