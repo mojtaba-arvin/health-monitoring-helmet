@@ -270,6 +270,40 @@ pub const BUILTIN_DRIVER_CATALOG: &[DriverManifest] = &[
         ],
     },
     DriverManifest {
+        driver_id: "invensense.mpu6050.imu",
+        version: DriverVersion::new(0, 1, 0),
+        vendor: "TDK InvenSense",
+        model: "MPU-6050",
+        source_url: "https://github.com/mojtaba-arvin/health-monitoring-helmet/tree/fed5aea3b9cee2cf63ffba55e8410bdc6b501388/crates/helmet-drivers-imu-mpu6050",
+        source_revision: "fed5aea3b9cee2cf63ffba55e8410bdc6b501388",
+        supported_roles: &["imu"],
+        supported_interfaces: &[Interface::I2c],
+        required_capabilities: CapabilitySet::EMPTY,
+        minimum_bus_frequency_hz: Some(100_000),
+        profile_schema: ProfileSchemaRange { minimum: 1, maximum: 1 },
+        firmware_compatibility: VersionRange {
+            minimum: DriverVersion::new(0, 1, 0),
+            maximum: DriverVersion::new(0, 1, 0),
+        },
+        toolchain_compatibility: VersionRange {
+            minimum: DriverVersion::new(1, 83, 0),
+            maximum: DriverVersion::new(1, 88, 0),
+        },
+        license_spdx: "MPL-2.0",
+        firmware_blobs: &[],
+        source_redistribution_allowed: true,
+        firmware_redistribution_allowed: true,
+        dependencies: &[],
+        conformance: DriverConformance::InterfaceContract,
+        known_limitations: &[
+            "MPU-6050 I2C interface only; MPU-6000 SPI capability is not attributed to this part.",
+            "Raw signed counts only; no orientation, fall classification, or physiological inference.",
+            "No board, pin map, supply rail, mounting transform, or calibration is selected.",
+            "Host tests do not establish target firmware inclusion, electrical compatibility, physical support, or HIL.",
+            "The manufacturer marks MPU-6050 obsolete; the listed alternate is not asserted interchangeable.",
+        ],
+    },
+    DriverManifest {
         driver_id: "tdk.icm42686.imu",
         version: DriverVersion::new(0, 1, 0),
         vendor: "TDK InvenSense",
@@ -711,7 +745,7 @@ mod tests {
     #[test]
     fn built_in_catalog_marks_unverified_candidates_without_promoting_them() {
         let catalog = DriverCatalog::new(BUILTIN_DRIVER_CATALOG);
-        assert_eq!(BUILTIN_DRIVER_CATALOG.len(), 5);
+        assert_eq!(BUILTIN_DRIVER_CATALOG.len(), 6);
         assert_eq!(BUILTIN_DRIVER_CATALOG[0].driver_id, "adi.max86141.ppg");
         assert_eq!(
             BUILTIN_DRIVER_CATALOG[1].driver_id,
@@ -721,9 +755,13 @@ mod tests {
             BUILTIN_DRIVER_CATALOG[2].driver_id,
             "bosch.bme680.environment"
         );
-        assert_eq!(BUILTIN_DRIVER_CATALOG[3].driver_id, "tdk.icm42686.imu");
-        assert_eq!(BUILTIN_DRIVER_CATALOG[4].driver_id, "ublox.max-m10s.gnss");
-        for index in [0, 1, 3] {
+        assert_eq!(
+            BUILTIN_DRIVER_CATALOG[3].driver_id,
+            "invensense.mpu6050.imu"
+        );
+        assert_eq!(BUILTIN_DRIVER_CATALOG[4].driver_id, "tdk.icm42686.imu");
+        assert_eq!(BUILTIN_DRIVER_CATALOG[5].driver_id, "ublox.max-m10s.gnss");
+        for index in [0, 1, 4] {
             assert_eq!(
                 BUILTIN_DRIVER_CATALOG[index].conformance,
                 DriverConformance::HostTested
@@ -733,12 +771,20 @@ mod tests {
             BUILTIN_DRIVER_CATALOG[2].conformance,
             DriverConformance::InterfaceContract
         );
+        assert_eq!(
+            BUILTIN_DRIVER_CATALOG[3].conformance,
+            DriverConformance::InterfaceContract
+        );
+        assert!(BUILTIN_DRIVER_CATALOG[3]
+            .known_limitations
+            .iter()
+            .any(|limitation| limitation.contains("MPU-6050 I2C interface only")));
         assert!(BUILTIN_DRIVER_CATALOG[2]
             .known_limitations
             .iter()
             .any(|limitation| limitation.contains("physical status remains UNVERIFIED")));
         assert_eq!(
-            BUILTIN_DRIVER_CATALOG[4].conformance,
+            BUILTIN_DRIVER_CATALOG[5].conformance,
             DriverConformance::Unverified
         );
         assert!(catalog.validate().is_ok());
