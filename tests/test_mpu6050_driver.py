@@ -62,7 +62,7 @@ class Mpu6050DriverTests(unittest.TestCase):
         profile = (ROOT / "profiles/catalog.yaml").read_text(encoding="utf-8")
         self.assertIn("invensense.mpu6050.imu", catalog)
         self.assertIn("invensense.mpu6050.imu", matrix)
-        self.assertIn("RESOLVER_METADATA_INTERFACE_CONTRACT", profile)
+        self.assertIn("RESOLVER_METADATA_HOST_TESTED", profile)
         self.assertIn("RM-MPU-6000A-00 Rev 4.2", profile)
         self.assertIn("physical_status", profile)
         self.assertIn("NO_SEPARATE_ERRATA_IDENTIFIED", profile)

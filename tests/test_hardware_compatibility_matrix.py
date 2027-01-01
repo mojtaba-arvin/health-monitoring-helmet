@@ -45,7 +45,7 @@ class HardwareCompatibilityMatrixTests(unittest.TestCase):
                 "HOST_TESTED",
                 "HOST_TESTED",
                 "INTERFACE_CONTRACT",
-                "INTERFACE_CONTRACT",
+                "HOST_TESTED",
                 "HOST_TESTED",
                 "UNVERIFIED",
             ],
