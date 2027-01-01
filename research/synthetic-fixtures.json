@@ -6,7 +6,7 @@
       "owner_id": "repository-fixtures",
       "source_uri": "synthetic://repo-fixtures/synthetic-demo",
       "source_version": "v1",
-      "sha256": "6654922c9ace35c8bf7c0062e32041939039581eb46b1f3f8ced849d684df263",
+      "sha256": "8be01df7651f0f6bd65e6ee80187b94dbd6523495e54094f9d49ae8844f45a12",
       "relative_path": "datasets/synthetic-demo.csv",
       "retention_days": 30
     }
