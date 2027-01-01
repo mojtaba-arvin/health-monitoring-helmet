@@ -4,7 +4,8 @@ The research workspace is a separate metadata and dataset boundary. It must be c
 
 ## Default policy
 
-- Only `synthetic` datasets can be registered or exported by default.
+- Only repository fixtures pinned by `research/synthetic-fixtures.json` (exact owner, source URI/version, SHA-256, path, and finite retention) can be registered as `synthetic`; caller-supplied classification alone is never trusted.
+- Exports read only the hash-verified registered file inside the workspace; callers cannot inject arbitrary row collections.
 - `human` and `deidentified` datasets are treated as human-data operations and fail closed.
 - The existing `gateway.consent` model/registry is reused only against the dedicated research database. It does not read or share operational Gateway data.
 - The default consent policy remains alert-only with human-data activation disabled. Ethics, privacy/legal, data-rights, controller, retention approval, and an active scoped consent receipt are all required before a human-data operation can be authorized.
