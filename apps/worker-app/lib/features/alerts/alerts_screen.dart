@@ -38,6 +38,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
   bool _processing = false;
   bool _p0DialogShown = false;
   String? _escalationFailure;
+  String? _acknowledgementFailure;
 
   @override
   void initState() {
@@ -194,7 +195,21 @@ class _AlertsScreenState extends State<AlertsScreen> {
 
   Future<void> _acknowledge(String alertId) async {
     if (!widget.policy.allows(WorkerPermission.acknowledgeLocalStatus)) return;
-    await widget.repository.acknowledgeLocalAlert(alertId);
+    try {
+      await widget.repository.acknowledgeLocalAlert(alertId);
+    } on Object {
+      if (mounted) {
+        setState(() {
+          _acknowledgementFailure =
+              'Acknowledgement could not be recorded. The alert remains unacknowledged; follow the site safety procedure.';
+        });
+      }
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _acknowledgementFailure = null;
+    });
     await _reload();
   }
 
@@ -246,6 +261,11 @@ class _AlertsScreenState extends State<AlertsScreen> {
                           child: const Text('Acknowledge locally'),
                         ),
                 ),
+              ),
+            if (_acknowledgementFailure != null)
+              ListTile(
+                leading: const Icon(Icons.error_outline),
+                title: Text(_acknowledgementFailure!),
               ),
             if (_escalationFailure != null)
               ListTile(

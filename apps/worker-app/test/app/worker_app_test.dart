@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workerapp/app/worker_app.dart';
 import 'package:workerapp/core/repository/demo_worker_repository.dart';
@@ -61,7 +62,25 @@ void main() {
     expect(find.text('Connected over BLE'), findsOneWidget);
   });
 
-  testWidgets('worker acknowledges an alert locally only', (tester) async {
+  testWidgets('test_worker_app_receives_simulated_local_alert', (
+    tester,
+  ) async {
+    await tester.pumpWidget(WorkerApp(repository: DemoWorkerRepository()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Alerts'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Urgent worker alert'), findsOneWidget);
+    expect(find.byIcon(Icons.warning_amber_rounded), findsWidgets);
+    expect(find.text("I'm OK · acknowledge alert"), findsOneWidget);
+  });
+
+  testWidgets(
+    'test_p0_notification_includes_accessible_acknowledgement_action',
+    (tester) async {
+    final semantics = tester.ensureSemantics();
+    addTearDown(semantics.dispose);
     await tester.pumpWidget(WorkerApp(repository: DemoWorkerRepository()));
     await tester.pumpAndSettle();
 
@@ -69,7 +88,13 @@ void main() {
     await tester.tap(find.text('Alerts'));
     await tester.pumpAndSettle();
     expect(find.text('Urgent worker alert'), findsOneWidget);
-    await tester.tap(find.text("I'm OK · acknowledge alert"));
+    final acknowledgementAction = find.text("I'm OK · acknowledge alert");
+    expect(acknowledgementAction, findsOneWidget);
+    expect(
+      tester.getSemantics(acknowledgementAction).hasAction(SemanticsAction.tap),
+      isTrue,
+    );
+    await tester.tap(acknowledgementAction);
     await tester.pumpAndSettle();
     expect(find.text('Acknowledge locally'), findsOneWidget);
     await tester.tap(find.text('Acknowledge locally'));
@@ -78,6 +103,37 @@ void main() {
     expect(find.text('Acknowledge locally'), findsNothing);
     expect(find.byIcon(Icons.check_circle_outline), findsNWidgets(2));
   });
+
+  testWidgets(
+    'test_phone_network_loss_does_not_clear_helmet_local_alert_state',
+    (tester) async {
+      final repository = _OfflineAckRepository();
+      await tester.pumpWidget(WorkerApp(repository: repository));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Alerts'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text("I'm OK · acknowledge alert"));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Acknowledge locally'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Acknowledge locally'), findsOneWidget);
+      expect(
+        find.text(
+          'Acknowledgement could not be recorded. The alert remains unacknowledged; follow the site safety procedure.',
+        ),
+        findsOneWidget,
+      );
+      final alerts = await repository.loadAlerts();
+      expect(
+        alerts
+            .singleWhere((alert) => alert.priority == WorkerAlertPriority.p0)
+            .acknowledged,
+        isFalse,
+      );
+    },
+  );
 
   testWidgets(
     'privacy navigation explains data recipients and alert-only policy',
@@ -106,4 +162,11 @@ void main() {
       expect(find.byType(SwitchListTile), findsNothing);
     },
   );
+}
+
+class _OfflineAckRepository extends DemoWorkerRepository {
+  @override
+  Future<void> acknowledgeLocalAlert(String alertId) async {
+    throw StateError('simulated network loss');
+  }
 }

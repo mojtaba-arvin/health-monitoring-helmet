@@ -32,7 +32,7 @@ void main() {
     },
   );
 
-  test('test_acknowledgement_before_deadline_cancels_pending_escalation', () {
+  test('test_acknowledgement_before_deadline_cancels_escalation_idempotently', () {
     var elapsed = Duration.zero;
     final tracker = LocalAlertEscalationTracker(elapsed: () => elapsed);
     final alert = _p0();
@@ -87,7 +87,7 @@ void main() {
     },
   );
 
-  test('test_acknowledged_p0_cannot_be_escalated', () async {
+  test('test_reordered_acknowledgement_before_escalation_does_not_emit_event', () async {
     final repository = DemoWorkerRepository();
     final alerts = await repository.loadAlerts();
     final p0 = alerts.singleWhere(
@@ -126,7 +126,7 @@ void main() {
     expect(tracker.dueAlertIds([alert]), isEmpty);
   });
 
-  test('test_escalation_policy_configures_delay_and_safety_manager_route', () {
+  test('test_escalation_delay_and_destination_are_policy_configured_and_auditable', () {
     var elapsed = Duration.zero;
     const policy = LocalAlertEscalationPolicy(
       acknowledgementWindow: Duration(seconds: 45),
@@ -146,7 +146,7 @@ void main() {
     expect(policy.recipient, 'site_safety_manager');
   });
 
-  test('test_worker_acknowledgement_is_timestamped_and_idempotent', () async {
+  test('test_worker_response_is_timestamped_and_idempotent', () async {
     final repository = DemoWorkerRepository();
     final p0 = (await repository.loadAlerts()).singleWhere(
       (alert) => alert.priority == WorkerAlertPriority.p0,
