@@ -33,6 +33,8 @@ pub const FIFO_CAPACITY_BYTES: usize = 1_024;
 pub const FIFO_PACKET_BYTES: usize = 12;
 /// Number of complete six-axis FIFO packets that fit in the device FIFO.
 pub const FIFO_PACKET_CAPACITY: usize = FIFO_CAPACITY_BYTES / FIFO_PACKET_BYTES;
+/// Minimum sensor wake/startup interval before register configuration is applied.
+pub const STARTUP_GUARD_US: u64 = 30_000;
 /// Number of bytes in the direct accelerometer/temperature/gyro output frame.
 pub const OUTPUT_FRAME_BYTES: usize = 14;
 
@@ -263,23 +265,46 @@ impl<T: RegisterIo, C: MonotonicClock> Driver<T, C> {
         let mut identity = [0u8; 1];
         self.transport.read_registers(REG_WHO_AM_I, &mut identity)?;
         if identity[0] != WHO_AM_I { self.status = InputStatus::DeviceFault; return Err(DriverFault::WrongDevice); }
+        let now = self.clock_micros()?;
         self.transport.write_register(REG_PWR_MGMT_1, 0x01)?;
+        self.initialized = true;
+        self.configured = false;
+        self.startup_deadline_us = Some(now.saturating_add(STARTUP_GUARD_US));
+        self.status = InputStatus::Missing;
+        self.sequence = 0;
+        self.last_timestamp_us = None;
+        Ok(())
+    }
+    /// Re-enter the sensor startup sequence after a bus/device fault.
+    pub fn recover(&mut self) -> Result<(), DriverFault> {
+        self.initialize()
+    }
+    fn clock_micros(&self) -> Result<u64, DriverFault> {
+        let frequency = self.clock.frequency_hz();
+        if frequency == 0 { return Err(DriverFault::InvalidClock); }
+        let value = self.clock.now_ticks() as u128 * 1_000_000u128 / frequency as u128;
+        if value > u64::MAX as u128 { return Err(DriverFault::InvalidClock); }
+        Ok(value as u64)
+    }
+    fn ensure_configured(&mut self) -> Result<bool, DriverFault> {
+        if !self.initialized { return Err(DriverFault::InvalidConfiguration); }
+        if self.configured { return Ok(true); }
+        let now = self.clock_micros()?;
+        if self.startup_deadline_us.is_some_and(|deadline| now < deadline) { return Ok(false); }
         self.transport.write_register(REG_CONFIG, self.configuration.dlpf.register_bits())?;
         self.transport.write_register(REG_SMPLRT_DIV, self.configuration.sample_rate_divider)?;
         self.transport.write_register(REG_GYRO_CONFIG, self.configuration.gyro_config_register())?;
         self.transport.write_register(REG_ACCEL_CONFIG, self.configuration.accel_config_register())?;
         self.transport.write_register(REG_USER_CTRL, USER_CTRL_FIFO_RESET)?;
         self.transport.write_register(REG_FIFO_EN, FIFO_ENABLE_ACCEL_AND_GYRO)?;
+        self.transport.write_register(REG_INT_ENABLE, INT_FIFO_OVERFLOW | INT_DATA_READY)?;
         self.transport.write_register(REG_USER_CTRL, USER_CTRL_FIFO_ENABLE)?;
-        self.initialized = true;
+        self.configured = true;
         self.status = InputStatus::Valid;
-        self.sequence = 0;
-        self.last_timestamp_us = None;
-        Ok(())
+        Ok(true)
     }
-    /// Read FIFO count and return one complete six-axis packet when available.
-    pub fn read_fifo_packet(&mut self) -> Result<Option<([i16; 3], [i16; 3])>, DriverFault> {
-        if !self.initialized { return Err(DriverFault::InvalidConfiguration); }
+    fn next_fifo_packet(&mut self) -> Result<Option<([i16; 3], [i16; 3])>, DriverFault> {
+        if !self.ensure_configured()? { return Ok(None); }
         let mut status = [0u8; 1];
         self.transport.read_registers(REG_INT_STATUS, &mut status)?;
         if status[0] & INT_FIFO_OVERFLOW != 0 { self.status = InputStatus::FifoOverrun; return Err(DriverFault::FifoOverflow); }
@@ -292,26 +317,31 @@ impl<T: RegisterIo, C: MonotonicClock> Driver<T, C> {
         self.transport.read_registers(REG_FIFO_R_W, &mut packet)?;
         Ok(Some(decode_fifo_packet(&packet)?))
     }
+    /// Read FIFO count and return one complete six-axis packet when available.
+    pub fn read_fifo_packet(&mut self) -> Result<Option<([i16; 3], [i16; 3])>, DriverFault> {
+        self.next_fifo_packet()
+    }
     fn read_sample(&mut self) -> SampleRead<ImuSample> {
         if !self.initialized { self.status = InputStatus::Missing; return SampleRead::Unavailable(self.status); }
-        let mut interrupt = [0u8; 1];
-        if self.transport.read_registers(REG_INT_STATUS, &mut interrupt).is_err() {
-            self.status = InputStatus::TransportFault; return SampleRead::Unavailable(self.status);
-        }
-        if interrupt[0] & INT_FIFO_OVERFLOW != 0 {
-            self.status = InputStatus::FifoOverrun; return SampleRead::Unavailable(self.status);
-        }
-        if interrupt[0] & INT_DATA_READY == 0 { self.status = InputStatus::Missing; return SampleRead::Unavailable(self.status); }
-        let mut frame = [0u8; OUTPUT_FRAME_BYTES];
-        if self.transport.read_registers(REG_ACCEL_XOUT_H, &mut frame).is_err() {
-            self.status = InputStatus::TransportFault; return SampleRead::Unavailable(self.status);
-        }
-        let Ok((acceleration_counts, angular_rate_counts)) = decode_output_frame(&frame) else {
-            self.status = InputStatus::Invalid; return SampleRead::Unavailable(self.status);
+        let packet = match self.next_fifo_packet() {
+            Ok(Some(packet)) => packet,
+            Ok(None) => { self.status = InputStatus::Missing; return SampleRead::Unavailable(self.status); }
+            Err(DriverFault::FifoOverflow | DriverFault::InvalidFifoCount) => {
+                self.status = InputStatus::FifoOverrun; return SampleRead::Unavailable(self.status);
+            }
+            Err(DriverFault::WrongDevice) => {
+                self.status = InputStatus::DeviceFault; return SampleRead::Unavailable(self.status);
+            }
+            Err(DriverFault::InvalidClock) => {
+                self.status = InputStatus::DeviceFault; return SampleRead::Unavailable(self.status);
+            }
+            Err(_) => { self.status = InputStatus::TransportFault; return SampleRead::Unavailable(self.status); }
         };
-        let frequency = self.clock.frequency_hz();
-        if frequency == 0 { self.status = InputStatus::DeviceFault; return SampleRead::Unavailable(self.status); }
-        let timestamp = ((self.clock.now_ticks() as u128 * 1_000_000u128) / frequency as u128) as u64;
+        let (acceleration_counts, angular_rate_counts) = packet;
+        let timestamp = match self.clock_micros() {
+            Ok(value) => value,
+            Err(_) => { self.status = InputStatus::DeviceFault; return SampleRead::Unavailable(self.status); }
+        };
         if self.last_timestamp_us.is_some_and(|last| timestamp <= last) {
             self.status = InputStatus::Stale; return SampleRead::Unavailable(self.status);
         }
