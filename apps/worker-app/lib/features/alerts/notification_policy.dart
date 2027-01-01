@@ -73,9 +73,9 @@ class WorkerUrgentNotificationPolicy {
     final permissionProvisional =
         context.permission == WorkerNotificationPermission.provisional;
     final canPost = permissionGranted || permissionProvisional;
-    final focusActive =
-        context.focusRestriction != WorkerFocusRestriction.none;
-    final fullScreen = context.platform == WorkerNotificationPlatform.android &&
+    final focusActive = context.focusRestriction != WorkerFocusRestriction.none;
+    final fullScreen =
+        context.platform == WorkerNotificationPlatform.android &&
         permissionGranted &&
         context.fullScreenIntentAuthorized &&
         !focusActive;
@@ -101,10 +101,10 @@ class WorkerUrgentNotificationPolicy {
       postSystemNotification: canPost,
       highPriority: canPost,
       fullScreenIntent: fullScreen,
-      playSound: permissionGranted &&
-          context.preferences.soundEnabled &&
-          !focusActive,
-      vibrate: permissionGranted &&
+      playSound:
+          permissionGranted && context.preferences.soundEnabled && !focusActive,
+      vibrate:
+          permissionGranted &&
           context.preferences.vibrationEnabled &&
           !focusActive,
       showInAppAlert: true,
