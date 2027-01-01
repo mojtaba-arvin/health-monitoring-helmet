@@ -152,17 +152,19 @@
       "research": false,
       "parallel_group": "G",
       "issue": 996,
-      "status": "planned",
+      "status": "verified",
       "description": "Implement the Stage 13.2 deterministic behavioral circuit models: ADC quantization/thermal noise, configurable sensor bias, power consumption by active/sleep/transmit state, battery voltage drop, and its modeled effect on ADC readings.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the Stage 13.2 deterministic behavioral circuit models: ADC quantization/thermal noise, configurable sensor bias, power consumption by active/sleep/transmit state, battery voltage drop, and its modeled effect on ADC readings",
+      "next_action": "Verified deterministic behavioral circuit models in merged PR #1574; ADC and power behavior are synthetic models, not measured component, calibration, board, or physical-runtime evidence.",
       "external_prerequisites": [],
-      "parent_issue": 908
+      "parent_issue": 908,
+      "completed_by_pr": 1574,
+      "completed_by_sha": "bf7686777fd503fc64bcbf8705b2266db401ed31"
     },
     {
       "id": "M4-S13-EMC",
@@ -279,17 +281,19 @@
       "research": false,
       "parallel_group": "D",
       "issue": 993,
-      "status": "planned",
+      "status": "verified",
       "description": "Implement the Stage 13 power-budget calculator and documentation for a profile's supply rails and operating states, with exact component-source references and uncertainty/sensitivity ranges.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": false,
-      "execution_readiness": "WAITING_DEPENDENCY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Wait for the upstream Stage 13 reference-design packages and their shared KiCad CI gate to complete before starting this downstream work.",
+      "next_action": "Verified software-only power-budget calculator in merged PR #1562; unsupported currents and physical runtime remain UNKNOWN/UNVERIFIED, with no board-level power or runtime claim.",
       "external_prerequisites": [],
-      "parent_issue": 908
+      "parent_issue": 908,
+      "completed_by_pr": 1562,
+      "completed_by_sha": "fea12800d406d125c8fef8b55eeb7d6e8bb8ffb3"
     },
     {
       "id": "M4-S13-KICAD-CI",
@@ -803,11 +807,11 @@
       "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "No remaining driver implementation work. Exact-head Rust/Python conformance, the pinned STM32 target crate cross-check, and resolver/catalog/security checks passed; target firmware inclusion, board pairing, calibration, physical support and HIL remain UNVERIFIED.",
+      "next_action": "Verified software adapter and metadata reconciliation in merged PR #1612 (merge SHA d309055313718c633266cac894b43a8688649c99); implementation checkpoint 3f1797e0fce5ab4490ea61c171a6beacf720e0a8 is retained. Target firmware inclusion, board pairing, calibration, physical support, and HIL remain UNVERIFIED.",
       "external_prerequisites": [],
       "parent_issue": 907,
       "completed_by_pr": 1612,
-      "completed_by_sha": "3f1797e0fce5ab4490ea61c171a6beacf720e0a8"
+      "completed_by_sha": "d309055313718c633266cac894b43a8688649c99"
     },
     {
       "id": "M4-S12-BME680",

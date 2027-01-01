@@ -982,17 +982,19 @@
       "research": false,
       "parallel_group": "E",
       "issue": 969,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Add a large accessible manual SOS action with hold confirmation, optional local-only position provenance, honest support-request status, and idempotent retry.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Run exact-head Worker App CI, T1, and documentation checks; fix any failures; then merge through the authorized gate.",
+      "next_action": "Verified software workflow in merged PR #1603; manual SOS remains worker-initiated and does not imply emergency dispatch, real-location verification, staffed response, or clinical/safety validation.",
       "external_prerequisites": [],
-      "parent_issue": 905
+      "parent_issue": 905,
+      "completed_by_pr": 1603,
+      "completed_by_sha": "58768e970e576bf545c1a73bbf388f5a0881bbac"
     },
     {
       "id": "M4-S10-PRIVACY",

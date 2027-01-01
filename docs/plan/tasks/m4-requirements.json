@@ -125,17 +125,19 @@
       "research": false,
       "parallel_group": "Z",
       "issue": 1041,
-      "status": "planned",
+      "status": "verified",
       "description": "A repository-owned operational model defines service ownership, escalation severity, response handoff, shift coverage, contact-maintenance responsibility, and incident commander responsibilities without embedding personal contact data or assuming that a staffed rotation already exists.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Define the on-call operating model, rotation template, escalation paths, and simulated handoff drill",
+      "next_action": "Verified on-call governance, rotation template, escalation paths, and simulated handoff in merged PR #1598; no staffed rotation or live incident coverage is asserted.",
       "external_prerequisites": [],
-      "parent_issue": 894
+      "parent_issue": 894,
+      "completed_by_pr": 1598,
+      "completed_by_sha": "a4a3b15dce5510591baedbd627749ccd27a8b91f"
     },
     {
       "id": "M4-FND-STAGING-CD",
@@ -810,17 +812,19 @@
       "research": false,
       "parallel_group": "AH",
       "issue": 1034,
-      "status": "planned",
+      "status": "verified",
       "description": "Complete foundation 4.6 and Stage 11.1 by defining measurable service-level indicators/objectives and error-budget burn policies for local ingest, alert delivery, streaming, data durability and service availability.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Complete foundation 4.6 and Stage 11.1 by defining measurable service-level indicators/objectives and error-budget burn policies for local ingest, alert delivery, streaming, data durability and service availability",
+      "next_action": "Verified SLI/SLO and error-budget policy in merged PR #1592; proposed numeric objectives remain nonbinding until ratified, and production SLO attainment is not claimed.",
       "external_prerequisites": [],
-      "parent_issue": 894
+      "parent_issue": 894,
+      "completed_by_pr": 1592,
+      "completed_by_sha": "37d75fe91da9e0a363db7bd764a9539438a8f4ea"
     },
     {
       "id": "M4-S14-DIATAXIS",
@@ -897,17 +901,19 @@
       "research": false,
       "parallel_group": "B",
       "issue": 1001,
-      "status": "planned",
+      "status": "verified",
       "description": "Complete Stage 14.1 operational documentation: incident runbooks, blameless postmortem template, and release-note generation from Conventional Commit metadata.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Complete Stage 14.1 operational documentation: incident runbooks, blameless postmortem template, and release-note generation from Conventional Commit metadata",
+      "next_action": "Verified operational documentation and release-note generation in merged PR #1595; this does not assert a staffed production operations function.",
       "external_prerequisites": [],
-      "parent_issue": 909
+      "parent_issue": 909,
+      "completed_by_pr": 1595,
+      "completed_by_sha": "bf6d6f9a0a78697398695950b280a0bf72d685a5"
     },
     {
       "id": "M4-FND-API-VERSIONS",
@@ -1482,17 +1488,19 @@
       "research": false,
       "parallel_group": "O",
       "issue": 1013,
-      "status": "planned",
+      "status": "verified",
       "description": "Complete foundation 4.7 operational metrics and dashboards with a local Prometheus-compatible exporter and Grafana dashboards for ingest rate, latency histograms, online/offline devices, outbox depth, schema errors and synthetic/real alert feedback counts.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Complete foundation 4.7 operational metrics and dashboards with a local Prometheus-compatible exporter and Grafana dashboards for ingest rate, latency histograms, online/offline devices, outbox depth, schema errors and synthetic/real alert feedback counts",
+      "next_action": "Verified local operational metrics exporter and dashboards in merged PR #1537; no production telemetry or numeric SLO attainment is asserted.",
       "external_prerequisites": [],
-      "parent_issue": 894
+      "parent_issue": 894,
+      "completed_by_pr": 1537,
+      "completed_by_sha": "7d0f5a38876d74eca368499e0a007f27bfbf0204"
     },
     {
       "id": "M4-S11-RESILIENCE",
@@ -1570,17 +1578,19 @@
       "research": false,
       "parallel_group": "I",
       "issue": 980,
-      "status": "planned",
+      "status": "verified",
       "description": "Provide actionable operational runbooks for MQTT outage, disk saturation, database failure, certificate loss, Gateway/Central partition, and notification failure, plus a blameless postmortem template.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Provide actionable operational runbooks for MQTT outage, disk saturation, database failure, certificate loss, Gateway/Central partition, and notification failure, plus a blameless postmortem template",
+      "next_action": "Verified repository-owned operational runbooks and postmortem template in merged PR #1583; no staffed on-call rotation or production incident-response service is asserted.",
       "external_prerequisites": [],
-      "parent_issue": 906
+      "parent_issue": 906,
+      "completed_by_pr": 1583,
+      "completed_by_sha": "2d303ffa5249fbdeee8dd3b8b7195d9cf63e0a10"
     },
     {
       "id": "M4-FND-API-EVOLUTION",
@@ -1695,6 +1705,7 @@
       "area": "evidence",
       "tier": "T1",
       "paths": [
+        "docs/adr/0040-isolated-synthetic-first-research-environment.md",
         "research/",
         "schemas/research-dataset.schema.json",
         "tests/test_research_environment.py"
@@ -1704,7 +1715,6 @@
         "M4-S14-IMPORT-WIZARD",
         "M4-DATA-LIFECYCLE",
         "M4-IDENTITY-AUDIT",
-        "M5-ETHICS",
         "M5-DATA-FLOW-PREP"
       ],
       "acceptance": [
@@ -1721,7 +1731,7 @@
       "research": true,
       "parallel_group": "D",
       "issue": 1003,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Create the separate Research Environment required by the source: isolated local workspace, dataset catalog/owner/source/retention, pseudonymization, versioned consent records, scoped researcher access, lineage and lifecycle controls.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -1729,8 +1739,10 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Create the separate Research Environment required by the source: isolated local workspace, dataset catalog/owner/source/retention, pseudonymization, versioned consent records, scoped researcher access, lineage and lifecycle controls",
-      "external_prerequisites": [],
+      "next_action": "Complete the allowlisted synthetic-only workspace, pinned dataset catalog, isolated consent registry, scoped access, pseudonymized export, finite retention, and linked lineage; keep human-data operations disabled.",
+      "external_prerequisites": [
+        "M5-ETHICS (#83), privacy/legal, data-rights, controller and retention approvals are required only before any human-data activation; they do not block the synthetic-only workspace implementation."
+      ],
       "parent_issue": 909
     },
     {
