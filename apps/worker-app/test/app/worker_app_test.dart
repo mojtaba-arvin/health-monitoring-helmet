@@ -42,6 +42,8 @@ void main() {
         ),
         findsOneWidget,
       );
+      expect(find.text('Demo only · not sent'), findsOneWidget);
+      expect(find.text('SOS request submitted'), findsNothing);
     },
   );
 
