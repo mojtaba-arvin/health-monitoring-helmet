@@ -148,9 +148,10 @@ class _SosScreenState extends State<SosScreen> {
         Text('Need help?', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 8),
         const Text(
-          'Press and hold to submit a worker-scoped support request. This does '
-          'not dispatch emergency services or confirm that a responder was '
-          'notified. Position details, when available, stay on this device.',
+          'Press and hold to submit a worker-scoped support request. In demo '
+          'mode, this does not contact anyone. Live mode does not dispatch '
+          'emergency services or confirm responder notification. Position '
+          'details, when available, stay on this device.',
         ),
         const SizedBox(height: 20),
         Semantics(
