@@ -912,17 +912,19 @@
       "research": false,
       "parallel_group": "D",
       "issue": 968,
-      "status": "planned",
+      "status": "verified",
       "description": "Sync the app's local notifications with helmet alert state; show a full-screen notification for authorized P0 events, record worker acknowledgment/I'm OK response, and expose configurable escalation state without implying emergency response guarantees.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the complete local P0 alert, acknowledgment, and 30-second Safety Manager escalation path",
+      "next_action": "Verified on main after PR #1602 merge. Exact-head T1, Android/iOS Worker App CI, Docs, supply-chain, responder E2E, Coverage, Main Guard, and product-release passed; Issue #968 closed.",
       "external_prerequisites": [],
-      "parent_issue": 905
+      "parent_issue": 905,
+      "completed_by_pr": 1602,
+      "completed_by_sha": "d39b65f23b1d026ff842320432c0954a2e747a21"
     },
     {
       "id": "M4-S10-SOS",
@@ -967,7 +969,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Run exact-head Flutter and docs CI; reconcile the shared task registry after PR #1602 merges; then merge through the authorized gate.",
+      "next_action": "Update this branch from current main through Gateway, run exact-head Worker App and repository CI, then merge through the authorized gate.",
       "external_prerequisites": [],
       "parent_issue": 905
     },
