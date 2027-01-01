@@ -24,6 +24,7 @@ class Mpu6050DriverTests(unittest.TestCase):
     def test_exact_manufacturer_document_revisions_are_pinned(self):
         self.assertIn("RM-MPU-6000A-00 Rev 4.2", self.source)
         self.assertIn("PS-MPU-6000A-00 Rev 3.4", self.source)
+        self.assertIn("PS-MPU-6000A-00 Rev 3.4", self.source)
         self.assertIn("WHO_AM_I: u8 = 0x68", self.source)
 
     def test_mpu6050_ranges_are_not_conflated_with_other_imu_parts(self):
@@ -35,6 +36,9 @@ class Mpu6050DriverTests(unittest.TestCase):
         self.assertIn("Dps500", self.source)
         self.assertIn("Dps1000", self.source)
         self.assertIn("Dps2000", self.source)
+        self.assertIn("sensitivity_lsb_per_dps_x10", self.source)
+        self.assertIn("328", self.source)
+        self.assertIn("164", self.source)
 
     def test_output_register_and_fifo_contracts_are_bounded(self):
         self.assertIn("FIFO_CAPACITY_BYTES: usize = 1_024", self.source)
