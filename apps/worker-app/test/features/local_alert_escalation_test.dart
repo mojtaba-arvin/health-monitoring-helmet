@@ -35,16 +35,23 @@ void main() {
   test(
     'test_acknowledgement_before_deadline_cancels_escalation_idempotently',
     () {
-    var elapsed = Duration.zero;
-    final tracker = LocalAlertEscalationTracker(elapsed: () => elapsed);
-    final alert = _p0();
-    tracker.observe([alert]);
-    elapsed = const Duration(seconds: 29);
+      var elapsed = Duration.zero;
+      final tracker = LocalAlertEscalationTracker(elapsed: () => elapsed);
+      final alert = _p0();
+      tracker.observe([alert]);
+      elapsed = const Duration(seconds: 29);
 
-    expect(tracker.dueAlertIds([alert.copyWith(acknowledged: true)]), isEmpty);
-    elapsed = const Duration(seconds: 31);
-    expect(tracker.dueAlertIds([alert.copyWith(acknowledged: true)]), isEmpty);
-  });
+      expect(
+        tracker.dueAlertIds([alert.copyWith(acknowledged: true)]),
+        isEmpty,
+      );
+      elapsed = const Duration(seconds: 31);
+      expect(
+        tracker.dueAlertIds([alert.copyWith(acknowledged: true)]),
+        isEmpty,
+      );
+    },
+  );
 
   test('test_normal_alerts_never_enter_p0_escalation_path', () {
     var elapsed = Duration.zero;
@@ -92,27 +99,28 @@ void main() {
   test(
     'test_reordered_acknowledgement_before_escalation_does_not_emit_event',
     () async {
-    final repository = DemoWorkerRepository();
-    final alerts = await repository.loadAlerts();
-    final p0 = alerts.singleWhere(
-      (alert) => alert.priority == WorkerAlertPriority.p0,
-    );
-    await repository.acknowledgeLocalAlert(p0.id);
+      final repository = DemoWorkerRepository();
+      final alerts = await repository.loadAlerts();
+      final p0 = alerts.singleWhere(
+        (alert) => alert.priority == WorkerAlertPriority.p0,
+      );
+      await repository.acknowledgeLocalAlert(p0.id);
 
-    await expectLater(
-      repository.recordP0Escalation(
-        p0.id,
-        occurredAtUtc: DateTime.utc(2027, 1, 1, 12),
-        recipient: LocalAlertEscalationPolicy.defaultRecipient,
-      ),
-      throwsA(isA<StateError>()),
-    );
-    final updated = (await repository.loadAlerts()).singleWhere(
-      (alert) => alert.id == p0.id,
-    );
-    expect(updated.acknowledged, isTrue);
-    expect(updated.acknowledgedAtUtc, isNotNull);
-  });
+      await expectLater(
+        repository.recordP0Escalation(
+          p0.id,
+          occurredAtUtc: DateTime.utc(2027, 1, 1, 12),
+          recipient: LocalAlertEscalationPolicy.defaultRecipient,
+        ),
+        throwsA(isA<StateError>()),
+      );
+      final updated = (await repository.loadAlerts()).singleWhere(
+        (alert) => alert.id == p0.id,
+      );
+      expect(updated.acknowledged, isTrue);
+      expect(updated.acknowledgedAtUtc, isNotNull);
+    },
+  );
 
   test('test_failed_escalation_remains_due_until_successful_recording', () {
     var elapsed = Duration.zero;
