@@ -162,8 +162,6 @@
     "transport.reason.confidence_below_minimum": "میزان اطمینان ارائه‌دهنده کمتر از حداقل پیکربندی‌شده است.",
     "transport.reason.bandwidth_below_minimum": "پهنای باند ارائه‌دهنده کمتر از حداقل پیکربندی‌شده است.",
     "transport.reason.latency_above_maximum": "تأخیر ارائه‌دهنده بیشتر از حداکثر پیکربندی‌شده است.",
-    "transport.reason.payload_unsupported": "ارائه‌دهنده از اندازهٔ محمولهٔ موردنیاز پشتیبانی نمی‌کند.",
-    "tool.location": "عدم‌قطعیت موقعیت",
-    "tool.location.copy": "بررسی منبع، دقت، تازگی داده و طبقات داخلی"
+    "transport.reason.payload_unsupported": "ارائه‌دهنده از اندازهٔ محمولهٔ موردنیاز پشتیبانی نمی‌کند."
   }
 }
