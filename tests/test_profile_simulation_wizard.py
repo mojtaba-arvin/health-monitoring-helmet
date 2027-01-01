@@ -36,7 +36,7 @@ class CatalogProfileSimulationTests(unittest.TestCase):
         self.assertTrue(options["bme280"]["selectable"])
         self.assertFalse(options["max30102"]["selectable"])
         self.assertIn("max86141", options["max30102"]["alternatives"])
-        self.assertFalse(options["mpu6050"]["selectable"])
+        self.assertTrue(options["mpu6050"]["selectable"])\n        self.assertEqual(options["mpu6050"]["simulation_scope"], "ROLE_LEVEL_ONLY")\n        self.assertEqual(options["mpu6050"]["physical_status"], "UNVERIFIED")
         self.assertIn("icm42686", options["mpu6050"]["alternatives"])
         self.assertIn("plain_language", options["max86141"])
 
