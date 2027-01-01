@@ -18,7 +18,7 @@
         "M4-S11-RESILIENCE"
       ],
       "acceptance": [
-        "test_load_profile_and_seed_are_versioned",
+        "test_load_profile_and_seed_are_versioned_and_bounded",
         "test_soak_runner_records_exact_source_and_environment",
         "test_memory_queue_and_latency_series_are_exported",
         "test_recovery_after_load_does_not_duplicate_or_drop_protected_events",
@@ -29,7 +29,7 @@
       "research": false,
       "parallel_group": "H",
       "issue": 979,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Add repeatable k6 or local equivalent workload and bounded soak tests for memory growth, queue saturation, service stability, and reconnection behavior.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -37,7 +37,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Complete exact-head T1, Docs, Branch name enforcement, and Coverage checks; merge through the authorized gate, verify Main Guard, close Issue #979, and retire test/issue-979 through Gateway.",
+      "next_action": "Verified by merged PR #1587; T1, coverage/regression and Docs checks passed. Harness only; no production soak result is claimed.",
       "external_prerequisites": [],
       "parent_issue": 906
     },

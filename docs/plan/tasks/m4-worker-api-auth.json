@@ -131,7 +131,7 @@
       "research": false,
       "parallel_group": "PRODUCT-CENTRAL",
       "issue": 1543,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Expose worker-scoped privacy summary, versioned consent receipts using the existing append-only ConsentRegistry, and idempotent operational-data erasure-request intake/read-back. Keep actual deletion behind privacy_operator authorization; preserve alert-only mode and all M5 human-data gates.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -139,7 +139,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implementation is in PR #1553. Run focused worker privacy/API/contract tests and exact-head T1, Docs, commit-identity, and security checks; resolve failures, then merge through the authorized gate and verify Main Guard.",
+      "next_action": "Verified by merged PR #1553; exact-head T1, Docs, image, image-smoke, browser E2E and commit identity checks passed. Worker deletion remains privacy-operator reviewed.",
       "external_prerequisites": [],
       "parent_issue": 894
     }

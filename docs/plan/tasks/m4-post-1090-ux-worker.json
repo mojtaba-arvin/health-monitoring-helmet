@@ -171,7 +171,7 @@
       "research": false,
       "parallel_group": "E",
       "issue": 941,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Implement deterministic location smoothing and GNSS-loss dead reckoning using location estimates and IMU samples, with uncertainty growth and a hard stop when configured confidence/time bounds expire.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -179,7 +179,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Complete exact-head CI and merge PR #1518; verify the merge SHA on main and successful Main Guard before closing Issues #941 and #1517 and retiring the superseded feat/issue-941 branch through Gateway GH-005.",
+      "next_action": "Verified by merged PR #1518; main contains merge SHA 108f8d5f. Superseded refs are absent.",
       "external_prerequisites": [],
       "parent_issue": 900
     },
@@ -726,7 +726,7 @@
       "research": true,
       "parallel_group": "I",
       "issue": 964,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Prepare Stage 5.7 usability evaluation for the Dashboard, Responder App and Worker App, including task completion time, error rate and SUS questionnaires with privacy-safe evidence capture.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -734,7 +734,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Complete exact-head Docs, Coverage, Branch name enforcement, and applicable CI checks; merge through the authorized gate, verify Main Guard, then close Issue #964 and retire test/issue-964 through Gateway.",
+      "next_action": "Verified by merged PR #1591; docs and coverage checks passed; no real participant run is claimed.",
       "external_prerequisites": [],
       "parent_issue": 895
     },
@@ -868,7 +868,7 @@
       "research": false,
       "parallel_group": "C",
       "issue": 967,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Implement the simple Worker status screen: HR with quality, SpO2 explicitly UNVERIFIED/non-diagnostic, temperature, 10-minute HR history, battery, and last data time.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -876,7 +876,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "PR #1585 is open. Complete Worker App CI, Flutter analysis, Android/iOS builds, exact-head T1/Docs checks, then let the authorized merge gate merge and verify Main Guard.",
+      "next_action": "Verified by merged PR #1585; T1 and Android/iOS Worker App CI passed.",
       "external_prerequisites": [],
       "parent_issue": 905
     },
@@ -927,7 +927,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Verify exact-head Flutter and repository CI, merge PR #1602, then close issue #968 after main verification.",
+      "next_action": "Exact-head T1, Docs, Android/iOS Worker App CI and APK/simulator builds passed. Merge PR #1602 through the authorized gate, verify main, then close Issue #968.",
       "external_prerequisites": [],
       "parent_issue": 905
     },
@@ -982,7 +982,12 @@
       "tier": "T1",
       "paths": [
         "apps/worker-app/lib/features/privacy/",
-        "tests/worker_app/test_privacy_controls.dart"
+        "apps/worker-app/lib/core/models/worker_models.dart",
+        "apps/worker-app/lib/core/repository/",
+        "apps/worker-app/test/features/privacy_screen_test.dart",
+        "apps/worker-app/test/core/worker_api_repository_test.dart",
+        "apps/worker-app/test/app/worker_app_test.dart",
+        "apps/worker-app/README.md"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -1003,7 +1008,7 @@
       "research": false,
       "parallel_group": "F",
       "issue": 970,
-      "status": "planned",
+      "status": "verified",
       "description": "Implement an understandable consent/data-sharing screen, alert-only mode, visible data-recipient explanation, and erasure request path integrated with the existing data lifecycle/access controls.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -1011,7 +1016,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement an understandable consent/data-sharing screen, alert-only mode, visible data-recipient explanation, and erasure request path integrated with the existing data lifecycle/access controls.",
+      "next_action": "Verified by merged PR #1563; T1 and Android/iOS Worker App CI passed. Erasure remains privacy-operator reviewed.",
       "external_prerequisites": [],
       "parent_issue": 905
     },
