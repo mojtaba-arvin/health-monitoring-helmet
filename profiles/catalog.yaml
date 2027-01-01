@@ -79,7 +79,7 @@
       "id": "container-support",
       "kind": "repository_document",
       "path": "docs/hardware/container-support-matrix.md",
-      "git_blob_sha": "bbc15b963a5a2709b6f47ab3f41ee39fb13aa724",
+      "git_blob_sha": "49953a0d7f601f1ea50285e470bb3824ad00a0da",
       "purpose": "Container support narrative for built-in resolver metadata and the physical-acceptance boundary."
     },
     {
