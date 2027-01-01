@@ -260,6 +260,13 @@
       "review_status": "not_reviewed",
       "last_reviewed": null,
       "next_review_due": null
+    },
+    {
+      "adr_id": "ADR-0039",
+      "path": "docs/adr/0039-worker-sos-location-boundary.md",
+      "review_status": "not_reviewed",
+      "last_reviewed": null,
+      "next_review_due": null
     }
   ],
   "reviewed": 1
