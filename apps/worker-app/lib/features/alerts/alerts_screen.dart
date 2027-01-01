@@ -14,6 +14,7 @@ class AlertsScreen extends StatefulWidget {
     this.monotonicElapsed,
     this.utcNow,
     this.isActive = true,
+    this.escalationPolicy = const LocalAlertEscalationPolicy(),
     super.key,
   });
 
@@ -22,6 +23,7 @@ class AlertsScreen extends StatefulWidget {
   final Duration Function()? monotonicElapsed;
   final DateTime Function()? utcNow;
   final bool isActive;
+  final LocalAlertEscalationPolicy escalationPolicy;
 
   @override
   State<AlertsScreen> createState() => _AlertsScreenState();
@@ -43,6 +45,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
     _stopwatch = Stopwatch()..start();
     _tracker = LocalAlertEscalationTracker(
       elapsed: widget.monotonicElapsed ?? (() => _stopwatch.elapsed),
+      policy: widget.escalationPolicy,
     );
     _alerts = _loadAlerts();
     if (widget.isActive) {
@@ -160,6 +163,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
           final event = await widget.repository.recordP0Escalation(
             alertId,
             occurredAtUtc: (widget.utcNow ?? DateTime.now)().toUtc(),
+            recipient: widget.escalationPolicy.recipient,
           );
           _tracker.markRecorded(alertId);
           if (mounted &&
