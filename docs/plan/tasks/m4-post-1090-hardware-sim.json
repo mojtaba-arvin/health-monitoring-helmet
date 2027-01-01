@@ -742,8 +742,17 @@
       "area": "hardware",
       "tier": "T1",
       "paths": [
+        "Cargo.toml",
         "crates/helmet-drivers-imu-mpu6050/",
-        "tests/test_mpu6050_driver.py"
+        "crates/helmet-hal/src/driver_catalog.rs",
+        "crates/helmet-py/src/main.rs",
+        "docs/hardware/container-support-matrix.md",
+        "docs/hardware/supported-matrix.yaml",
+        "drivers/catalog/README.md",
+        "profiles/catalog.yaml",
+        "schemas/profile-catalog.schema.json",
+        "tests/test_mpu6050_driver.py",
+        "tests/test_profile_catalog.py"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -772,7 +781,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Pin exact part/driver facts and implement the bounded host-testable vertical slice",
+      "next_action": "Run exact-head Rust/Python host conformance and resolver/catalog checks; fix failures, then retain target firmware and physical/HIL as UNVERIFIED.",
       "external_prerequisites": [],
       "parent_issue": 907
     },
