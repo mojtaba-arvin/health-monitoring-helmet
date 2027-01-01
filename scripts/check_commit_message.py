@@ -35,13 +35,17 @@ LOCKFILE_AUTOMATION_PATHS = frozenset({
     "crates/helmet-bsp-stm32wl55jc/Cargo.lock",
 })
 
-# One immutable maintainer Contents API commit retained without history rewriting.
-CONTENTS_API_COMMIT_SHA = "3fff2cfa409a09ef01fbf24406bacbd1c8ed89b6"
+# Six immutable maintainer Contents API commits retained without history rewriting.
 CONTENTS_API_COMMIT_AUTHOR_EMAIL = "m.arvin@live.com"
-CONTENTS_API_COMMIT_MESSAGE = "test(plan): reconcile completed task evidence with merged PRs"
 CONTENTS_API_COMMIT_BRANCH = "fix/issue-968"
-CONTENTS_API_COMMIT_PATHS = frozenset({"tests/test_task_graph.py"})
-
+CONTENTS_API_COMMIT_EXCEPTIONS = {
+    "3ea5ef7b779b31fbf1f8fb13c1c33042e2109c98": ("docs(plan): reconcile merged task evidence for M4-S12-BME680", frozenset({"docs/plan/tasks/m4-post-1090-hardware-sim.json"})),
+    "10f9f74f7e23944885a8c23ff71c67dc408aa2dc": ("docs(plan): reconcile merged task evidence for M4-S5-FUSION, M4-UX-USABILITY-PREP, M4-S10-HEALTH-STATUS, M4-S10-PRIVACY", frozenset({"docs/plan/tasks/m4-post-1090-ux-worker.json"})),
+    "10882ae8174ea79d3e35a094c01317be735ee63c": ("docs(plan): reconcile merged task evidence for M4-S11-SOAK-LOAD", frozenset({"docs/plan/tasks/m4-post-1090-platform-quality.json"})),
+    "2549d39d09e88c71e9249829a7bee5eb384bb512": ("docs(plan): reconcile merged task evidence for M4-S10-WORKER-PRIVACY-API", frozenset({"docs/plan/tasks/m4-worker-api-auth.json"})),
+    "9cb895bab2073adebb16be0c1764967d9ca5427a": ("fix(profiles): refresh hardware plan source blob pin", frozenset({"profiles/catalog.yaml"})),
+    "3fff2cfa409a09ef01fbf24406bacbd1c8ed89b6": ("test(plan): reconcile completed task evidence with merged PRs", frozenset({"tests/test_task_graph.py"})),
+}
 
 
 def _is_git_ancestor(candidate_sha: str, descendant_sha: str) -> bool:
@@ -271,23 +275,25 @@ def validate_contents_api_commit(
     *,
     expected_branch: str,
 ) -> list[str]:
-    """Accept only the one immutable Contents API commit tied to PR #1602."""
+    """Accept only the six immutable Contents API commits retained on PR #1602."""
     errors: list[str] = []
-    if commit_sha != CONTENTS_API_COMMIT_SHA:
-        errors.append("commit SHA is not the exact allowlisted Contents API commit")
+    exception = CONTENTS_API_COMMIT_EXCEPTIONS.get(commit_sha)
+    if exception is None:
+        errors.append("commit SHA is not in the exact Contents API exception set")
+        return errors
+    expected_message, expected_paths = exception
     if author_email != CONTENTS_API_COMMIT_AUTHOR_EMAIL:
         errors.append("author email is not the exact allowlisted maintainer identity")
-    if message != CONTENTS_API_COMMIT_MESSAGE:
+    if message != expected_message:
         errors.append("message does not exactly match the allowlisted Contents API commit")
     if expected_branch != CONTENTS_API_COMMIT_BRANCH:
-        errors.append("branch is not the exact PR head for the allowlisted Contents API commit")
+        errors.append("branch is not the exact PR head for the allowlisted Contents API commits")
     if (
-        len(changed_paths) != len(CONTENTS_API_COMMIT_PATHS)
-        or set(changed_paths) != CONTENTS_API_COMMIT_PATHS
+        len(changed_paths) != len(expected_paths)
+        or set(changed_paths) != expected_paths
     ):
-        errors.append("commit must change exactly the allowlisted task-graph test file")
+        errors.append("commit changed paths do not exactly match the allowlisted file")
     return errors
-
 
 
 def validate(
