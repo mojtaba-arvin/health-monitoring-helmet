@@ -4,24 +4,21 @@ import 'package:workerapp/features/alerts/notification_policy.dart';
 void main() {
   const policy = WorkerUrgentNotificationPolicy();
 
-  test(
-    'test_p0_alert_uses_configured_high_priority_notification_channel',
-    () {
-      final decision = policy.evaluate(
-        const WorkerUrgentNotificationContext(
-          platform: WorkerNotificationPlatform.android,
-          permission: WorkerNotificationPermission.granted,
-          fullScreenIntentAuthorized: true,
-        ),
-      );
+  test('test_p0_alert_uses_configured_high_priority_notification_channel', () {
+    final decision = policy.evaluate(
+      const WorkerUrgentNotificationContext(
+        platform: WorkerNotificationPlatform.android,
+        permission: WorkerNotificationPermission.granted,
+        fullScreenIntentAuthorized: true,
+      ),
+    );
 
-      expect(decision.postSystemNotification, isTrue);
-      expect(decision.highPriority, isTrue);
-      expect(decision.fullScreenIntent, isTrue);
-      expect(decision.showInAppAlert, isTrue);
-      expect(decision.acknowledgementAvailable, isTrue);
-    },
-  );
+    expect(decision.postSystemNotification, isTrue);
+    expect(decision.highPriority, isTrue);
+    expect(decision.fullScreenIntent, isTrue);
+    expect(decision.showInAppAlert, isTrue);
+    expect(decision.acknowledgementAvailable, isTrue);
+  });
 
   test(
     'test_sound_and_vibration_respect_platform_permissions_and_user_settings',
@@ -75,57 +72,54 @@ void main() {
     },
   );
 
+  test('test_acknowledgement_is_accessible_idempotent_and_auditable', () {
+    final decision = policy.evaluate(
+      const WorkerUrgentNotificationContext(
+        platform: WorkerNotificationPlatform.ios,
+        permission: WorkerNotificationPermission.granted,
+      ),
+    );
+
+    // The platform-neutral decision always preserves the app's accessible
+    // acknowledgement action; persistence/idempotency belongs to repository.
+    expect(decision.acknowledgementAvailable, isTrue);
+    expect(decision.showInAppAlert, isTrue);
+  });
+
+  test('test_phone_notification_failure_does_not_clear_helmet_local_alert', () {
+    for (final permission in [
+      WorkerNotificationPermission.denied,
+      WorkerNotificationPermission.notDetermined,
+    ]) {
+      final decision = policy.evaluate(
+        WorkerUrgentNotificationContext(
+          platform: WorkerNotificationPlatform.ios,
+          permission: permission,
+        ),
+      );
+
+      expect(decision.postSystemNotification, isFalse);
+      expect(decision.showInAppAlert, isTrue);
+      expect(decision.acknowledgementAvailable, isTrue);
+    }
+  });
+
   test(
-    'test_acknowledgement_is_accessible_idempotent_and_auditable',
+    'iOS uses permitted notifications but never claims Android full screen',
     () {
       final decision = policy.evaluate(
         const WorkerUrgentNotificationContext(
           platform: WorkerNotificationPlatform.ios,
           permission: WorkerNotificationPermission.granted,
+          fullScreenIntentAuthorized: true,
         ),
       );
 
-      // The platform-neutral decision always preserves the app's accessible
-      // acknowledgement action; persistence/idempotency belongs to repository.
-      expect(decision.acknowledgementAvailable, isTrue);
-      expect(decision.showInAppAlert, isTrue);
+      expect(decision.postSystemNotification, isTrue);
+      expect(decision.highPriority, isTrue);
+      expect(decision.fullScreenIntent, isFalse);
     },
   );
-
-  test(
-    'test_phone_notification_failure_does_not_clear_helmet_local_alert',
-    () {
-      for (final permission in [
-        WorkerNotificationPermission.denied,
-        WorkerNotificationPermission.notDetermined,
-      ]) {
-        final decision = policy.evaluate(
-          WorkerUrgentNotificationContext(
-            platform: WorkerNotificationPlatform.ios,
-            permission: permission,
-          ),
-        );
-
-        expect(decision.postSystemNotification, isFalse);
-        expect(decision.showInAppAlert, isTrue);
-        expect(decision.acknowledgementAvailable, isTrue);
-      }
-    },
-  );
-
-  test('iOS uses permitted notifications but never claims Android full screen', () {
-    final decision = policy.evaluate(
-      const WorkerUrgentNotificationContext(
-        platform: WorkerNotificationPlatform.ios,
-        permission: WorkerNotificationPermission.granted,
-        fullScreenIntentAuthorized: true,
-      ),
-    );
-
-    expect(decision.postSystemNotification, isTrue);
-    expect(decision.highPriority, isTrue);
-    expect(decision.fullScreenIntent, isFalse);
-  });
 
   test('provisional iOS authorization is treated as potentially quiet', () {
     final decision = policy.evaluate(
