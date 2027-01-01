@@ -206,7 +206,8 @@
         "M4-S5-LOCATION-CONTRACT",
         "M4-S5-SELECTOR",
         "M4-S5-FUSION",
-        "M4-DASHBOARD-ACCESSIBILITY"
+        "M4-DASHBOARD-ACCESSIBILITY",
+        "M4-FND-STRUCTURED-LOGGING"
       ],
       "acceptance": [
         "test_map_shows_source_and_accuracy_circle_for_every_point",
