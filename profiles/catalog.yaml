@@ -506,18 +506,18 @@
         {
           "kind": "I2C",
           "state": "DOCUMENTED",
-          "project_driver_support": "HOST_CRATE_ONLY",
+          "project_driver_support": "HOST_TESTED",
           "source_ids": [
             "stage-6-2",
             "sensor-roadmap",
             "driver-catalog-readme"
           ],
-          "reason": "MPU-6050 exposes I2C; the repository driver implements I2C, while exact-head host conformance remains pending."
+          "reason": "Exact-head host conformance and the pinned STM32 target crate cross-check pass; board pairing and physical acceptance remain unverified."
         }
       ],
       "wireless_link": null,
       "driver": {
-        "state": "RESOLVER_METADATA_INTERFACE_CONTRACT",
+        "state": "RESOLVER_METADATA_HOST_TESTED",
         "driver_id": "invensense.mpu6050.imu",
         "version": "0.1.0",
         "source_revision": "e763c96d641f98600173c9b1e24c0d04d7bcbea2",
@@ -533,7 +533,7 @@
         ],
         "limitations": [
           "I2C-only raw six-axis driver; MPU-6000 SPI capability is not attributed to MPU-6050.",
-          "Interface-contract metadata only until exact-head host conformance passes.",
+          "Host-tested resolver metadata; target firmware inclusion, board pairing, calibration and physical acceptance remain unverified.",
           "No exact silicon stepping, selected board, pin map, supply rail, mounting transform or calibration is established.",
           "Manufacturer marks MPU-6050 obsolete; ICM-42670-P is listed as an alternate without guaranteed interchangeability.",
           "No MPU-6050-specific upstream source repository was identified in the public TDK InvenSense software organization reviewed; no upstream source code is copied or redistributed."
@@ -560,7 +560,7 @@
         "reason": "No exact board, assembly, pin map, power rail, calibration and profile-specific physical evidence are accepted for this component."
       },
       "evidence": {
-        "driver_unit_tests": "HOST_CRATE_ONLY",
+        "driver_unit_tests": "HOST_TESTED",
         "target_build": "UNVERIFIED",
         "simulation": "ROLE_LEVEL_SIMULATION",
         "physical_hil": "UNVERIFIED",
