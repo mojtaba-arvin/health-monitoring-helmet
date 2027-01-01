@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "timezone": "UTC",
+  "coverage_pattern": "24x7_template_only",
+  "coverage_window_minutes": 1440,
+  "staffing_status": "unassigned",
+  "owner_attestation_required": true,
+  "owner_attested": false,
+  "external_paging_provider_configured": false,
+  "handoff_window_minutes": 15,
+  "conflict_checks": [
+    "continuous_coverage",
+    "no_overlapping_role_assignments",
+    "unique_slot_ids",
+    "distinct_primary_secondary_roles"
+  ],
+  "slots": [
+    {
+      "slot_id": "slot-00-08",
+      "start_minute": 0,
+      "end_minute": 480,
+      "primary_role": "telemetry_operations_responder",
+      "secondary_role": "incident_commander",
+      "assignment_status": "unassigned"
+    },
+    {
+      "slot_id": "slot-08-16",
+      "start_minute": 480,
+      "end_minute": 960,
+      "primary_role": "telemetry_operations_responder",
+      "secondary_role": "incident_commander",
+      "assignment_status": "unassigned"
+    },
+    {
+      "slot_id": "slot-16-24",
+      "start_minute": 960,
+      "end_minute": 1440,
+      "primary_role": "telemetry_operations_responder",
+      "secondary_role": "incident_commander",
+      "assignment_status": "unassigned"
+    }
+  ]
+}

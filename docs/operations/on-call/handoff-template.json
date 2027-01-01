@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "incident_ref": "synthetic-oncall-drill-001",
+  "service": "gateway",
+  "severity": "SEV-2",
+  "incident_state": "handoff",
+  "from_role": "incident_commander",
+  "to_role": "telemetry_operations_responder",
+  "handoff_reason": "Synthetic drill handoff; preserve the open Gateway delivery action and related Central incident.",
+  "acknowledged_at": "2026-01-01T00:00:00Z",
+  "handed_off_at": "2026-01-01T00:15:00Z",
+  "open_actions": [
+    {
+      "action_ref": "synthetic-action-001",
+      "owner_role": "gateway_service_owner",
+      "due_condition": "before the next deployment validation",
+      "status": "open"
+    }
+  ],
+  "open_incidents": [
+    {
+      "incident_ref": "synthetic-oncall-drill-002",
+      "service": "central",
+      "severity": "SEV-3",
+      "state": "open"
+    }
+  ],
+  "evidence_refs": [
+    "docs/alerts/incident-routing.md",
+    "docs/operations/runbooks/gateway-central-partition.md"
+  ],
+  "external_paging_used": false,
+  "contact_data_included": false
+}
