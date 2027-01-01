@@ -25,6 +25,7 @@ class _SosScreenState extends State<SosScreen> {
   bool _busy = false;
   bool _positionChecked = false;
   bool _hasResponse = false;
+  bool _demoNotSent = false;
   SosLocationSnapshot? _position;
   String? _message;
 
@@ -60,6 +61,7 @@ class _SosScreenState extends State<SosScreen> {
       setState(() {
         _busy = false;
         _hasResponse = true;
+        _demoNotSent = result.status == 'demo_not_sent';
         _message = _statusMessage(result);
       });
     } catch (_) {
@@ -174,7 +176,9 @@ class _SosScreenState extends State<SosScreen> {
                         _busy
                             ? 'Sending support request…'
                             : _hasResponse
-                            ? 'SOS request submitted'
+                            ? _demoNotSent
+                                  ? 'Demo only · not sent'
+                                  : 'SOS request submitted'
                             : _positionChecked
                             ? 'SOS request needs retry'
                             : 'HOLD TO SEND SOS',
@@ -223,10 +227,13 @@ class _SosScreenState extends State<SosScreen> {
           ),
         ],
         const SizedBox(height: 12),
-        const Text(
-          'The current Worker API records a request but has no responder '
-          'notification provider. Accepted does not mean delivered.',
-        ),
+        if (_demoNotSent)
+          const Text('Demo mode: no request is sent or delivered.')
+        else
+          const Text(
+            'The current Worker API records a request but has no responder '
+            'notification provider. Accepted does not mean delivered.',
+          ),
       ],
     );
   }
