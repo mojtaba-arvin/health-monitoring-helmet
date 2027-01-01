@@ -298,7 +298,9 @@ class WorkerApiRepository implements WorkerRepository {
     return _erasureRequestFromPayload(payload);
   }
 
-  WorkerPrivacyConsent _privacyConsentFromPayload(Map<String, dynamic> payload) {
+  WorkerPrivacyConsent _privacyConsentFromPayload(
+    Map<String, dynamic> payload,
+  ) {
     return WorkerPrivacyConsent(
       consentId: _requiredString(payload, 'consent_id'),
       purpose: _requiredString(payload, 'purpose'),
