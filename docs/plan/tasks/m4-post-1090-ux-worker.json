@@ -983,10 +983,9 @@
       "paths": [
         "apps/worker-app/lib/features/privacy/",
         "apps/worker-app/lib/core/models/worker_models.dart",
-        "apps/worker-app/lib/core/repository/",
+        "apps/worker-app/lib/core/repository/worker_repository.dart",
         "apps/worker-app/test/features/privacy_screen_test.dart",
-        "apps/worker-app/test/core/worker_api_repository_test.dart",
-        "apps/worker-app/test/app/worker_app_test.dart"
+        "apps/worker-app/test/core/worker_api_repository_test.dart"
       ],
       "depends_on": [
         "M4-ENTRY",
