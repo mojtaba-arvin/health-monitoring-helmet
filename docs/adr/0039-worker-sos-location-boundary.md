@@ -1,10 +1,14 @@
 # ADR 0039 — Worker manual SOS and position privacy boundary
 
-- **Status:** Accepted for software-only Worker app behavior
+- **Status:** accepted
 - **Date:** 2027-01-01
-- **Decision Issue:** #969
-- **Related decisions:** ADR 0009 (privacy/retention), ADR 0027 (ethics and data rights), ADR 0037 (Worker-scoped privacy API)
-- **Contract:** `docs/worker-api-v1.md`
+- **Decision owner:** Repository maintainer; prepared under ADR 0017 by the repository agent
+- **Scope:** Worker app manual SOS UI, injected position-provider boundary, and the worker-scoped support-request API; excludes responder incident creation and dispatch
+- **Requirements:** none — no approved SYS/FR/NFR identifier currently covers this mobile support-request workflow; Issue #969 carries its executable acceptance criteria
+- **Implementation Issues:** #969
+- **Verification:** `apps/worker-app/test/features/sos_screen_test.dart`; existing Worker API idempotency tests; exact-head Flutter CI for the implementation PR
+- **Review:** not_reviewed; periodic review within six months, no later than 2027-07-01
+- **Supersedes:** none
 
 ## Context
 
@@ -20,7 +24,8 @@ ADR 0009 excludes precise location from operational telemetry. ADR 0027 records
 that movement/location patterns can reveal worker behavior and that no external
 lawful basis, deployment jurisdiction, or ethics approval is inferred. A
 worker-initiated SOS is a distinct purpose; the current support-request contract
-does not authorize adding coordinates to its payload.
+does not authorize adding coordinates to its payload. The current Worker app
+has no persistent SOS outbox.
 
 ## Decision
 
@@ -54,12 +59,12 @@ does not authorize adding coordinates to its payload.
 
 ## Alternatives considered
 
-| Alternative | Decision |
-|---|---|
-| Let a Worker token create an incident or dispatch a responder | Rejected: outside the Worker role and current API authorization contract. |
-| Add coordinates to the current support-request body | Rejected: the endpoint accepts only the fixed source field; precise location needs a separate purpose and retention decision. |
-| Label a transient network failure as queued | Rejected: there is no durable local outbox and no server acceptance to prove queueing. |
-| Show a synthetic or stale location as current | Rejected: unavailable/unknown must remain explicit; test fixtures are synthetic only. |
+| Alternative | Benefits | Costs / risks | Reason not selected |
+|---|---|---|---|
+| Let a Worker token create an incident or dispatch a responder | Could provide a direct emergency workflow if a responder service existed. | Violates the current Worker role boundary and would imply capabilities not present in the deployed API. | Rejected: outside the Worker role and current API authorization contract. |
+| Add coordinates to the current support-request body | Would provide a server-side position snapshot. | The endpoint accepts only the fixed source field; precise location needs a separate purpose, access, and retention decision. | Rejected: not authorized by the current API or privacy contract. |
+| Label a transient network failure as queued | Could make the UI appear more reassuring. | There is no durable local outbox and no server acceptance to prove queueing. | Rejected: it would make a false delivery/persistence claim. |
+| Show a synthetic or stale location as current | Could make a demo appear complete. | A fixture or stale fix can mislead a worker during an emergency. | Rejected: unavailable/unknown remains explicit; fixtures are synthetic only. |
 
 ## Consequences
 
@@ -71,8 +76,29 @@ does not authorize adding coordinates to its payload.
   provider is integrated.
 - Any future location transmission, persistent offline queue, or responder
   dispatch requires its own scoped contract and acceptance evidence.
+- The position snapshot contains coordinates in process memory only; callers
+  must not serialize, persist, log, or forward it.
 
-## Verification
+## Requirements and component traceability
 
-The implementation is covered by deterministic Worker app widget tests and the
-existing Worker API idempotency tests. All position fixtures are synthetic.
+| Requirement ID | Component / bounded context | Implementation Issue | Verification evidence |
+|---|---|---|---|
+| None — no approved SYS/FR/NFR ID exists for this mobile support-request UI. | Worker App / mobile client; Component 8 — Gateway; Component 12 — Documentation and evidence | #969 | `apps/worker-app/test/features/sos_screen_test.dart`; Worker API idempotency tests; exact-head CI |
+
+## Risks and revisit triggers
+
+- A real location provider must not be enabled until its purpose, user permission,
+  source/accuracy semantics, access, retention, and deployment jurisdiction are
+  reviewed and recorded in a superseding or additive ADR.
+- A responder notification adapter must define its recipient, delivery
+  acknowledgement, retry, deduplication, and failure semantics before the UI
+  reports delivery or acknowledgement.
+- A persistent offline outbox requires an explicit storage/encryption/retention
+  contract and crash/restart tests before the UI may claim queueing.
+- Revisit if the Worker API schema, Worker role permissions, location contract,
+  retention controls, notification provider, or deployment purpose changes.
+
+## Review history
+
+No periodic review has yet occurred; this is the initial accepted software-only
+decision. The first review is due within six months.
