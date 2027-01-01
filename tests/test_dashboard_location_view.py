@@ -18,7 +18,7 @@ from dashboard.location_view import (
     validate_svg_floorplan,
 )
 from dashboard.server import create_app
-from gateway.service import GatewayService
+from gateway.service import GatewayService, Principal
 from gateway.store import SQLiteStore
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -127,7 +127,15 @@ class DashboardLocationViewTests(unittest.TestCase):
                 retention_seconds=60,
                 tombstone_retention_seconds=120,
             )
-            app = create_app(GatewayService(store, {}))
+            service = GatewayService(store, {
+                "location-view-test-token-" + "x" * 40: Principal(
+                    "local-test",
+                    "operator",
+                    frozenset({"view_operational_state"}),
+                    frozenset({"demo-helmet-01"}),
+                )
+            })
+            app = create_app(service)
 
             def invoke(path: str, remote: str = "127.0.0.1"):
                 captured = {}
