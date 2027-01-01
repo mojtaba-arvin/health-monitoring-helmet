@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/main/schemas/research-dataset.schema.json",
+  "title": "Research dataset catalog record",
+  "description": "Metadata-only record for a versioned research dataset stored inside an isolated research workspace.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "dataset_id",
+    "owner_id",
+    "source_uri",
+    "source_version",
+    "sha256",
+    "classification",
+    "purpose",
+    "relative_path",
+    "retention_days",
+    "created_at",
+    "expires_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "dataset_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "owner_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$",
+      "not": {
+        "pattern": "@"
+      }
+    },
+    "source_uri": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^(https://|synthetic://)",
+      "minLength": 1
+    },
+    "source_version": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "classification": {
+      "enum": ["synthetic", "deidentified", "human"]
+    },
+    "purpose": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "relative_path": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[A-Za-z0-9._/-]+$"
+    },
+    "retention_days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3650
+    },
+    "created_at": {
+      "type": "number",
+      "minimum": 0
+    },
+    "expires_at": {
+      "type": "number",
+      "minimum": 0
+    },
+    "consent_id": {
+      "type": ["string", "null"],
+      "pattern": "^consent_[a-f0-9]{32}$"
+    },
+    "subject_ref": {
+      "type": ["string", "null"],
+      "pattern": "^subj_[a-f0-9]{64}$"
+    }
+  }
+}
