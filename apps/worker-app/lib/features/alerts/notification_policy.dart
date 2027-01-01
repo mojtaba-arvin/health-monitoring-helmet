@@ -42,6 +42,8 @@ class WorkerUrgentNotificationContext {
 
 class WorkerUrgentNotificationDecision {
   const WorkerUrgentNotificationDecision({
+    required this.notificationChannelId,
+    required this.notificationCategoryIdentifier,
     required this.postSystemNotification,
     required this.highPriority,
     required this.fullScreenIntent,
@@ -52,6 +54,8 @@ class WorkerUrgentNotificationDecision {
     required this.explanation,
   });
 
+  final String? notificationChannelId;
+  final String? notificationCategoryIdentifier;
   final bool postSystemNotification;
   final bool highPriority;
   final bool fullScreenIntent;
@@ -64,6 +68,9 @@ class WorkerUrgentNotificationDecision {
 
 class WorkerUrgentNotificationPolicy {
   const WorkerUrgentNotificationPolicy();
+
+  static const androidUrgentChannelId = 'worker_urgent_p0';
+  static const iosUrgentCategoryIdentifier = 'WORKER_URGENT_P0';
 
   WorkerUrgentNotificationDecision evaluate(
     WorkerUrgentNotificationContext context,
@@ -98,6 +105,12 @@ class WorkerUrgentNotificationPolicy {
     };
 
     return WorkerUrgentNotificationDecision(
+      notificationChannelId: context.platform == WorkerNotificationPlatform.android && canPost
+          ? androidUrgentChannelId
+          : null,
+      notificationCategoryIdentifier: context.platform == WorkerNotificationPlatform.ios && canPost
+          ? iosUrgentCategoryIdentifier
+          : null,
       postSystemNotification: canPost,
       highPriority: canPost,
       fullScreenIntent: fullScreen,
