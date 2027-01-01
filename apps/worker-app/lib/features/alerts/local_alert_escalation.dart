@@ -22,7 +22,9 @@ class LocalAlertEscalationTracker {
   }) : _elapsed = elapsed {
     if (policy.acknowledgementWindow <= Duration.zero ||
         policy.recipient.trim().isEmpty) {
-      throw ArgumentError('P0 escalation policy must have a positive delay and recipient.');
+      throw ArgumentError(
+        'P0 escalation policy must have a positive delay and recipient.',
+      );
     }
   }
 
