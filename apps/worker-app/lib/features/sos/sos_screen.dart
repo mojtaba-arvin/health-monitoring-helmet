@@ -38,6 +38,15 @@ class _SosScreenState extends State<SosScreen> {
   bool get _canRetryRequest =>
       _hasPermission && !_busy && !_hasResponse && _positionChecked;
 
+  String get _buttonLabel {
+    if (_busy) return 'Sending support request…';
+    if (_hasResponse) {
+      return _demoNotSent ? 'Demo only · not sent' : 'SOS request submitted';
+    }
+    if (_positionChecked) return 'SOS request needs retry';
+    return 'HOLD TO SEND SOS';
+  }
+
   Future<void> _confirmAndSubmit() async {
     if (!_canStartRequest) return;
 
@@ -91,6 +100,7 @@ class _SosScreenState extends State<SosScreen> {
       setState(() {
         _busy = false;
         _hasResponse = true;
+        _demoNotSent = result.status == 'demo_not_sent';
         _message = _statusMessage(result);
       });
     } catch (_) {
@@ -173,15 +183,7 @@ class _SosScreenState extends State<SosScreen> {
                         const Icon(Icons.sos, color: Colors.white, size: 30),
                       const SizedBox(width: 12),
                       Text(
-                        _busy
-                            ? 'Sending support request…'
-                            : _hasResponse
-                            ? _demoNotSent
-                                  ? 'Demo only · not sent'
-                                  : 'SOS request submitted'
-                            : _positionChecked
-                            ? 'SOS request needs retry'
-                            : 'HOLD TO SEND SOS',
+                        _buttonLabel,
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(
                               color: canStartRequest
