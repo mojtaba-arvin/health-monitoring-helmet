@@ -124,6 +124,12 @@ class ResearchEnvironmentTests(unittest.TestCase):
             workspace = self.make_workspace(Path(temp) / "research", clock=clock)
             subject_ref = new_subject_reference()
             first_id = new_consent_identifier()
+            privacy_officer = ResearchPrincipal(
+                user_id="privacy-1",
+                role="privacy_officer",
+                dataset_ids=frozenset({"human-demo"}),
+                purposes=frozenset({"research_human_data"}),
+            )
             first = ConsentRecord.from_mapping(
                 {
                     "schema_version": 1,
@@ -132,21 +138,26 @@ class ResearchEnvironmentTests(unittest.TestCase):
                     "consent_text_version": "v1",
                     "subject_ref": subject_ref,
                     "purpose": "research_human_data",
-                    "scope": ["dataset:human-demo"],
+                    "scope": ["human-demo"],
                     "recipients": ["research-environment"],
                     "effective_at": 1_000.0,
                     "expires_at": 2_000.0,
                     "revoked_at": None,
                 }
             )
-            workspace.consent_registry.record_consent(first)
+            workspace.record_consent(
+                first, principal=privacy_officer, dataset_id="human-demo"
+            )
             self.assertEqual(
                 workspace.consent_registry.get(first_id).consent_text_version, "v1"
             )
 
             clock.value = 1_010.0
-            revoked = workspace.consent_registry.revoke(
-                first_id, subject_ref=subject_ref, revoked_at=1_010.0
+            revoked = workspace.revoke_consent(
+                first_id,
+                subject_ref=subject_ref,
+                principal=privacy_officer,
+                dataset_id="human-demo",
             )
             self.assertEqual(revoked.revoked_at, 1_010.0)
 
@@ -160,14 +171,16 @@ class ResearchEnvironmentTests(unittest.TestCase):
                     "consent_text_version": "v2",
                     "subject_ref": subject_ref,
                     "purpose": "research_human_data",
-                    "scope": ["dataset:human-demo", "dataset:human-demo:export"],
+                    "scope": ["human-demo"],
                     "recipients": ["research-environment"],
                     "effective_at": 1_020.0,
                     "expires_at": 3_000.0,
                     "revoked_at": None,
                 }
             )
-            workspace.consent_registry.record_consent(second)
+            workspace.record_consent(
+                second, principal=privacy_officer, dataset_id="human-demo"
+            )
             records = workspace.consent_registry.list_for_subject(subject_ref)
             self.assertEqual(
                 [record.consent_text_version for record in records], ["v1", "v2"]
@@ -180,24 +193,52 @@ class ResearchEnvironmentTests(unittest.TestCase):
                 )],
                 ["granted", "revoked", "granted"],
             )
+            auditor = ResearchPrincipal(
+                user_id="auditor-1",
+                role="auditor",
+                dataset_ids=frozenset({"human-demo"}),
+                purposes=frozenset({"research_human_data"}),
+            )
+            access_events = workspace.list_access_events(
+                "human-demo", purpose="research_human_data", principal=auditor
+            )
+            self.assertEqual(
+                [event["action"] for event in access_events],
+                ["record_consent", "revoke_consent", "record_consent"],
+            )
 
     def test_pseudonymization_prevents_direct_identity_in_research_exports(self) -> None:
-        pseudonymizer = Pseudonymizer(b"test-research-secret-material-32-bytes-minimum")
-        row = {
-            "subject_id": "participant-007",
-            "name": "Example Participant",
-            "email": "participant@example.invalid",
-            "phone": "+1-555-0100",
-            "age_band": "adult",
-            "reading": 42.0,
-            "metadata": {"address": "private address", "quality": "synthetic"},
-        }
-        exported = pseudonymizer.export_row(
-            row,
-            identifier_field="subject_id",
-            allowed_fields=("age_band", "reading", "metadata"),
-        )
-        serialized = json.dumps(exported, sort_keys=True)
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = self.make_workspace(Path(temp) / "research")
+            dataset, _, _ = self.register_synthetic(workspace)
+            researcher = ResearchPrincipal(
+                user_id="researcher-1",
+                role="researcher",
+                dataset_ids=frozenset({dataset["dataset_id"]}),
+                purposes=frozenset({dataset["purpose"]}),
+            )
+            secret = b"test-research-secret-material-32-bytes-minimum"
+            pseudonymizer = Pseudonymizer(secret)
+            row = {
+                "subject_id": "participant-007",
+                "name": "Example Participant",
+                "email": "participant@example.invalid",
+                "phone": "+1-555-0100",
+                "age_band": "adult",
+                "reading": 42.0,
+                "metadata": {"address": "private address", "quality": "synthetic"},
+            }
+            exported_rows = workspace.export_rows(
+                dataset["dataset_id"],
+                dataset["source_version"],
+                [row],
+                principal=researcher,
+                secret=secret,
+                identifier_field="subject_id",
+                allowed_fields=("age_band", "reading", "metadata"),
+            )
+            exported = exported_rows[0]
+            serialized = json.dumps(exported, sort_keys=True)
         self.assertIn("subject_pseudonym", exported)
         self.assertTrue(exported["subject_pseudonym"].startswith("research_"))
         for direct_value in (
@@ -213,10 +254,10 @@ class ResearchEnvironmentTests(unittest.TestCase):
             pseudonymizer.pseudonymize("participant-007"),
             pseudonymizer.pseudonymize("participant-007"),
         )
-        self.assertNotEqual(
-            pseudonymizer.pseudonymize("participant-007"),
-            pseudonymizer.pseudonymize("participant-008"),
-        )
+            self.assertNotEqual(
+                pseudonymizer.pseudonymize("participant-007"),
+                pseudonymizer.pseudonymize("participant-008"),
+            )
 
     def test_lineage_links_import_to_transform_experiment_and_result(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
