@@ -16,6 +16,7 @@ class WorkerApiRoutes {
     required this.privacyConsentRevocationTemplate,
     required this.privacyErasureRequests,
     required this.privacyErasureRequestTemplate,
+    this.p0EscalationTemplate,
   });
 
   final String deviceSnapshot;
@@ -28,6 +29,7 @@ class WorkerApiRoutes {
   final String privacyConsentRevocationTemplate;
   final String privacyErasureRequests;
   final String privacyErasureRequestTemplate;
+  final String? p0EscalationTemplate;
 }
 
 abstract interface class WorkerPairingController {
@@ -84,6 +86,10 @@ class WorkerApiRepository implements WorkerRepository {
             detail: _requiredString(alert, 'detail'),
             sourceLabel: _requiredString(alert, 'source_label'),
             acknowledged: alert['acknowledged'] == true,
+            priority: alert['priority'] == 'p0'
+                ? WorkerAlertPriority.p0
+                : WorkerAlertPriority.normal,
+            acknowledgedAtUtc: _optionalEpoch(alert, 'acknowledged_at_utc'),
           );
         })
         .toList(growable: false);
@@ -100,6 +106,38 @@ class WorkerApiRepository implements WorkerRepository {
       Uri.encodeComponent(alertId),
     );
     await client.postJson(path, const <String, Object?>{});
+  }
+
+  @override
+  Future<WorkerAlertEscalation> recordP0Escalation(
+    String alertId, {
+    required DateTime occurredAtUtc,
+  }) async {
+    final template = routes.p0EscalationTemplate;
+    if (alertId.trim().isEmpty ||
+        template == null ||
+        !template.contains('{alert_id}')) {
+      throw const WorkerApiException('p0_escalation_route_not_configured');
+    }
+    final idempotencyKey = 'p0-escalation:$alertId';
+    final path = template.replaceFirst(
+      '{alert_id}',
+      Uri.encodeComponent(alertId),
+    );
+    final payload = await client.postJson(path, {
+      'event_type': 'p0_unacknowledged',
+      'recipient': 'site_safety_manager',
+      'occurred_at_utc': occurredAtUtc.toUtc().toIso8601String(),
+    }, idempotencyKey: idempotencyKey);
+    return WorkerAlertEscalation(
+      id: _requiredString(payload, 'id'),
+      alertId: alertId,
+      recipient: _requiredString(payload, 'recipient'),
+      occurredAtUtc: occurredAtUtc.toUtc(),
+      idempotencyKey: idempotencyKey,
+      status: _requiredString(payload, 'status'),
+      simulated: false,
+    );
   }
 
   @override
@@ -316,18 +354,14 @@ class WorkerApiRepository implements WorkerRepository {
 
   bool _requiredBool(Map<String, dynamic> payload, String key) {
     final value = payload[key];
-    if (value is! bool) {
-      throw WorkerApiException('invalid_field_$key');
-    }
+    if (value is! bool) throw WorkerApiException('invalid_field_$key');
     return value;
   }
 
   String? _optionalString(Map<String, dynamic> payload, String key) {
     final value = payload[key];
     if (value == null) return null;
-    if (value is! String) {
-      throw WorkerApiException('invalid_field_$key');
-    }
+    if (value is! String) throw WorkerApiException('invalid_field_$key');
     return value;
   }
 

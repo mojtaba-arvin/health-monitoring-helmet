@@ -99,7 +99,11 @@ class _WorkerHomeShellState extends State<WorkerHomeShell> {
         healthStatusRepository:
             widget.healthStatusRepository ?? DemoHealthStatusRepository(),
       ),
-      AlertsScreen(repository: widget.repository, policy: widget.policy),
+      AlertsScreen(
+        repository: widget.repository,
+        policy: widget.policy,
+        isActive: _selectedIndex == 1,
+      ),
       SosScreen(repository: widget.repository, policy: widget.policy),
       PairingScreen(repository: widget.repository),
       PrivacyScreen(repository: widget.repository),

@@ -7,6 +7,11 @@ abstract interface class WorkerRepository {
 
   Future<void> acknowledgeLocalAlert(String alertId);
 
+  Future<WorkerAlertEscalation> recordP0Escalation(
+    String alertId, {
+    required DateTime occurredAtUtc,
+  });
+
   Future<SupportRequestResult> requestSupport();
 
   Future<PairingResult> simulatePairing();
