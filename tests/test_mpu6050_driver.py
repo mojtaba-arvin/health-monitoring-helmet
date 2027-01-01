@@ -51,6 +51,16 @@ class Mpu6050DriverTests(unittest.TestCase):
         self.assertNotIn("pub struct SpiTransport", self.source)
         self.assertIn("impl<T: RegisterIo, C: MonotonicClock> ImuPort", self.source)
 
+    def test_catalog_metadata_and_evidence_are_consistent(self):
+        catalog = (ROOT / "crates/helmet-hal/src/driver_catalog.rs").read_text(encoding="utf-8")
+        matrix = (ROOT / "docs/hardware/supported-matrix.yaml").read_text(encoding="utf-8")
+        profile = (ROOT / "profiles/catalog.yaml").read_text(encoding="utf-8")
+        self.assertIn("invensense.mpu6050.imu", catalog)
+        self.assertIn("invensense.mpu6050.imu", matrix)
+        self.assertIn("RESOLVER_METADATA_INTERFACE_CONTRACT", profile)
+        self.assertIn("RM-MPU-6000A-00 Rev 4.2", profile)
+        self.assertIn("physical_status", profile)
+
     def test_faults_and_timebase_are_explicit(self):
         for status in ("TransportFault", "DeviceFault", "FifoOverrun", "Stale", "Missing"):
             self.assertIn("InputStatus::" + status, self.source)
