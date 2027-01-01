@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Location uncertainty · Health Monitoring Helmet</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/accessibility.css">
+  <link rel="stylesheet" href="/location-view.css">
+  <script src="/location-view.js" defer></script>
+  <script src="/accessibility.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#location-main">Skip to main content</a>
+  <header class="topbar">
+    <a class="brand" href="/">Health Monitoring Helmet</a>
+    <nav aria-label="Primary navigation">
+      <a href="/">Overview</a>
+      <a href="/telemetry-view">Telemetry</a>
+      <a href="/location-view" aria-current="page">Location uncertainty</a>
+    </nav>
+  </header>
+  <main id="location-main" class="location-page" tabindex="-1">
+    <section class="page-heading" aria-labelledby="location-title">
+      <p class="eyebrow">Positioning evidence · source and freshness are explicit</p>
+      <h1 id="location-title">Location uncertainty map</h1>
+      <p>Inspect provider source, reported accuracy, confidence, evidence class and freshness. A stale position is shown only as last valid; unknown positions never receive invented coordinates.</p>
+      <p class="privacy-note">This page loads a repository-pinned synthetic fixture only. SIMULATED is not REAL, confidence is not a calibrated probability, and an accuracy radius is a provider-reported estimate rather than a guarantee. No external map tiles or site maps are loaded.</p>
+      <p id="location-status" class="status" role="status" aria-live="polite">Loading synthetic location snapshot…</p>
+    </section>
+
+    <section class="panel location-controls" aria-labelledby="controls-title">
+      <h2 id="controls-title">Map controls</h2>
+      <label for="map-mode">Map view
+        <select id="map-mode">
+          <option value="outdoor">Geographic view</option>
+          <option value="indoor">Indoor floor plan</option>
+        </select>
+      </label>
+      <label for="floor-select">Indoor floor
+        <select id="floor-select">
+          <option value="floor-1">Floor 1</option>
+          <option value="floor-2">Floor 2</option>
+        </select>
+      </label>
+      <fieldset id="source-filters">
+        <legend>Filter sources</legend>
+        <label><input type="checkbox" data-source-filter="gnss" checked> GNSS</label>
+        <label><input type="checkbox" data-source-filter="uwb" checked> UWB</label>
+        <label><input type="checkbox" data-source-filter="ble" checked> BLE</label>
+        <label><input type="checkbox" data-source-filter="wifi" checked> Wi-Fi</label>
+        <label><input type="checkbox" data-source-filter="fused" checked> Fused</label>
+        <label><input type="checkbox" data-source-filter="manual" checked> Manual</label>
+      </fieldset>
+    </section>
+
+    <section class="panel" aria-labelledby="map-title">
+      <h2 id="map-title">Current positions</h2>
+      <p>Only fresh, known positions are drawn on the current map. Accuracy circles appear only when a provider reports an accuracy value.</p>
+      <svg id="location-map" viewBox="0 0 1000 600" role="img" aria-labelledby="map-svg-title map-svg-desc">
+        <title id="map-svg-title">Current location map</title>
+        <desc id="map-svg-desc">Fresh positions and their reported accuracy circles.</desc>
+      </svg>
+      <p id="map-empty" class="empty-state" hidden>No fresh position matches this map view and source filter.</p>
+      <div id="live-points" class="point-grid" aria-live="polite"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="last-valid-title">
+      <h2 id="last-valid-title">Last valid positions</h2>
+      <p>Stale positions are retained as historical last-valid observations and are never rendered as current.</p>
+      <div id="last-valid-points" class="point-grid" aria-live="polite"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="unknown-title">
+      <h2 id="unknown-title">Unavailable or unknown sources</h2>
+      <div id="unknown-points" class="point-grid" aria-live="polite"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="override-title">
+      <h2 id="override-title">Manual location override</h2>
+      <p>A manual override is a browser-session annotation only. It is labelled MANUAL, has no provider accuracy or confidence, and is never sent to the Gateway or persisted.</p>
+      <form id="manual-override-form">
+        <label for="override-latitude">Latitude (degrees)
+          <input id="override-latitude" name="latitude" type="number" min="-90" max="90" step="any" required>
+        </label>
+        <label for="override-longitude">Longitude (degrees)
+          <input id="override-longitude" name="longitude" type="number" min="-180" max="180" step="any" required>
+        </label>
+        <label for="override-reason">Reason for manual annotation
+          <input id="override-reason" name="reason" type="text" minlength="5" maxlength="160" required>
+        </label>
+        <button type="submit">Add local manual annotation</button>
+        <button type="button" id="clear-manual">Clear manual annotations</button>
+      </form>
+      <p id="manual-override-status" class="status" role="status" aria-live="polite">No manual annotations.</p>
+    </section>
+  </main>
+</body>
+</html>

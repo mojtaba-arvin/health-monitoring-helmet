@@ -1,0 +1,32 @@
+.location-page { width: min(76rem, calc(100% - 2rem)); margin: 2rem auto; }
+.location-page .panel, .location-page .page-heading { padding: 1.25rem; margin-bottom: 1rem; border: 1px solid GrayText; border-radius: .75rem; }
+.location-page .privacy-note { padding: .75rem; border-inline-start: .25rem solid #b7791f; }
+.location-page label { display: grid; gap: .3rem; min-width: 12rem; }
+.location-page input, .location-page select, .location-page button { font: inherit; padding: .6rem; }
+.location-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; }
+#source-filters { display: flex; flex-wrap: wrap; gap: .75rem; border: 1px solid GrayText; border-radius: .5rem; padding: .75rem; }
+#source-filters label { display: flex; align-items: center; gap: .35rem; min-width: auto; }
+#source-filters input { width: auto; }
+#location-map { display: block; width: 100%; height: auto; min-height: 18rem; border: 1px solid GrayText; border-radius: .5rem; background: Canvas; }
+#location-map .floorplan-shape { fill: none; stroke: GrayText; stroke-width: 2; vector-effect: non-scaling-stroke; }
+#location-map .accuracy-circle { fill: color-mix(in srgb, #2463a6 14%, transparent); stroke: #2463a6; stroke-width: 2; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+#location-map .position-marker { fill: #2463a6; stroke: Canvas; stroke-width: 3; vector-effect: non-scaling-stroke; }
+#location-map .point-label { fill: CanvasText; font-size: 16px; }
+.point-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .75rem; margin-top: .75rem; }
+.location-card { border: 1px solid GrayText; border-radius: .5rem; padding: .8rem; min-width: 0; }
+.location-card h3 { margin: 0 0 .5rem; overflow-wrap: anywhere; }
+.location-card p { margin: .25rem 0; overflow-wrap: anywhere; }
+.location-badge { display: inline-block; border: 1px solid currentColor; border-radius: 999px; padding: .15rem .5rem; margin-inline-end: .35rem; font-size: .8rem; font-weight: 700; }
+.location-badge[data-evidence="simulated"] { color: #8a5a00; }
+.location-badge[data-evidence="physical"] { color: #176b3a; }
+.location-badge[data-evidence="operator"] { color: #315d91; }
+.location-card[data-state="stale"] { border-style: dashed; opacity: .9; }
+.location-card[data-state="missing"] { border-style: dotted; }
+.status, .empty-state { min-height: 1.5rem; }
+#manual-override-form { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+#manual-override-form button { min-height: 2.6rem; }
+@media (max-width: 42rem) {
+  .location-page { width: calc(100% - 1rem); margin: .5rem auto; }
+  .location-controls, #manual-override-form { display: grid; grid-template-columns: 1fr; }
+  .location-page label { min-width: 0; }
+}

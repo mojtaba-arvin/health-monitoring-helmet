@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "snapshot_id": "location-view-demo-v1",
+  "generated_at_utc_us": 1700000000000000,
+  "evidence_scope": "SOFTWARE_SIMULATION_ONLY",
+  "points": [
+    {
+      "point_id": "gnss-current",
+      "source": "gnss",
+      "evidence_class": "simulated",
+      "freshness": "fresh",
+      "position": {
+        "kind": "geographic",
+        "latitude_deg": 0.001,
+        "longitude_deg": 0.002,
+        "reference": "WGS84"
+      },
+      "accuracy_m": 8.5,
+      "confidence": 0.82,
+      "timestamp_utc_us": 1700000000000000,
+      "last_valid_utc_us": 1700000000000000
+    },
+    {
+      "point_id": "uwb-current",
+      "source": "uwb",
+      "evidence_class": "simulated",
+      "freshness": "fresh",
+      "position": {
+        "kind": "indoor",
+        "zone_id": 12,
+        "floor": 1,
+        "floor_id": "floor-1",
+        "x_m": 4.2,
+        "y_m": 3.1,
+        "coordinate_frame_id": "sim-floor-1"
+      },
+      "accuracy_m": 1.2,
+      "confidence": 0.76,
+      "timestamp_utc_us": 1700000000000000,
+      "last_valid_utc_us": 1700000000000000
+    },
+    {
+      "point_id": "ble-stale",
+      "source": "ble",
+      "evidence_class": "simulated",
+      "freshness": "stale",
+      "position": {
+        "kind": "indoor",
+        "zone_id": 10,
+        "floor": 1,
+        "floor_id": "floor-1",
+        "x_m": 2.5,
+        "y_m": 5.1,
+        "coordinate_frame_id": "sim-floor-1"
+      },
+      "accuracy_m": 4.5,
+      "confidence": 0.42,
+      "timestamp_utc_us": 1699999900000000,
+      "last_valid_utc_us": 1699999900000000
+    },
+    {
+      "point_id": "wifi-missing",
+      "source": "wifi",
+      "evidence_class": "simulated",
+      "freshness": "missing",
+      "position": {
+        "kind": "unknown",
+        "reason": "NO_ACCESS_POINTS"
+      },
+      "accuracy_m": null,
+      "confidence": null,
+      "timestamp_utc_us": null,
+      "last_valid_utc_us": null
+    }
+  ]
+}
