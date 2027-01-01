@@ -1042,7 +1042,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S10-PRIVACY": "3642c16d4fad4594245ea2be36830519ead90b3b",
             "M4-S11-SOAK-LOAD": "2993d910f9d8cccc6a5b3581d3782ecca4cdbc83",
             "M4-S12-BME680": "c7d5f1b43a20131a61e77719e0dc301e3ca0c059",
-            "M4-S12-MPU6050": "3f1797e0fce5ab4490ea61c171a6beacf720e0a8",
+            "M4-S12-MPU6050": "d309055313718c633266cac894b43a8688649c99",
             "M4-S10-WORKER-PRIVACY-API": "c5a8546acb5cbabfe0f3e2b4190c416dd9748859",
             "M4-S10-LOCAL-ALERTS": "d39b65f23b1d026ff842320432c0954a2e747a21",
         }
