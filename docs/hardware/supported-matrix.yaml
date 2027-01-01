@@ -45,7 +45,7 @@
       {
         "driver_id": "invensense.mpu6050.imu",
         "version": "0.1.0",
-        "source_revision": "a622726783f1d04f7865f89cbf92e461f719f631",
+        "source_revision": "fed5aea3b9cee2cf63ffba55e8410bdc6b501388",
         "conformance": "INTERFACE_CONTRACT",
         "image_state": "METADATA_ONLY",
         "target_firmware_included": false,
