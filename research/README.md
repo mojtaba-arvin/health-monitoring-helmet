@@ -8,7 +8,7 @@ The research workspace is a separate metadata and dataset boundary. It must be c
 - Exports read only the hash-verified registered file inside the workspace; callers cannot inject arbitrary row collections.
 - `human` and `deidentified` datasets are treated as human-data operations and fail closed.
 - The existing `gateway.consent` model/registry is reused only against the dedicated research database. It does not read or share operational Gateway data.
-- The default consent policy remains alert-only with human-data activation disabled. Ethics, privacy/legal, data-rights, controller, retention approval, and an active scoped consent receipt are all required before a human-data operation can be authorized.
+- The consent policy is fixed to alert-only with human-data activation disabled in this software-only phase. Future activation requires a separate reviewed implementation after genuine ethics, privacy/legal, data-rights, controller, retention approval, and active scoped consent evidence; callers cannot enable it with constructor arguments.
 - Research access requires an opaque principal, explicit role, dataset allow-list, and purpose allow-list. Wildcards are rejected.
 - Dataset versions record owner, source URI/version, content SHA-256, classification, purpose, finite retention, and expiry. Dataset versions and lineage/access/retention events are append-only.
 - Exports require an explicit field allow-list and a caller-supplied HMAC secret. Direct identity fields are removed recursively; the secret is never stored or logged.
@@ -31,6 +31,6 @@ steward = ResearchPrincipal(
 )
 ```
 
-Create the synthetic fixture beneath the workspace root, compute its SHA-256, then register it with a finite `retention_days`. The workspace does not infer a retention period, data owner, source version, or human-data approval.
+Copy only a fixture listed in `research/synthetic-fixtures.json` to its pinned workspace-relative path, then register the exact owner, source URI/version, SHA-256, path, and finite `retention_days` from that manifest. Adding a fixture requires a reviewed repository change to both the fixture and its pinned hash. The workspace does not accept arbitrary caller-labelled synthetic files or infer retention, ownership, source version, or human-data approval.
 
 No human/worker data, direct identifiers, consent forms, credentials, or participant payloads belong in Git, GitHub Issues, CI artifacts, or releases. Pseudonymization is not anonymization. This workspace is not an ethics approval, lawful-basis determination, DPIA, clinical validation, or production deployment.
