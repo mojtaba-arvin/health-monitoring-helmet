@@ -347,7 +347,7 @@ class ConventionalCommitTypeAllowlistTests(unittest.TestCase):
     def test_accepts_i18n_and_revert_with_the_full_issue_trailer(self):
         for kind in ("i18n", "revert"):
             subject = f"{kind}(dashboard): update worker status copy"
-            message = f"{subject}\\n\\nIssue: #1617"
+            message = f"{subject}\n\nIssue: #1617"
             with self.subTest(kind=kind):
                 self.assertEqual([], validate_subject(subject))
                 self.assertEqual([], validate(message))
@@ -355,7 +355,7 @@ class ConventionalCommitTypeAllowlistTests(unittest.TestCase):
     def test_rejects_unknown_types_and_keeps_issue_trailer_mandatory(self):
         self.assertTrue(validate_subject("unknown(dashboard): update worker status copy"))
         self.assertTrue(validate("i18n(dashboard): update worker status copy"))
-        self.assertTrue(validate("revert(dashboard): update worker status copy\\n\\nIssue: #0"))
+        self.assertTrue(validate("revert(dashboard): update worker status copy\n\nIssue: #0"))
 
 
 if __name__ == "__main__":
