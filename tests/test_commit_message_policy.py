@@ -4,9 +4,7 @@ from pathlib import Path
 from scripts.check_commit_message import (
     CONTENTS_API_COMMIT_AUTHOR_EMAIL,
     CONTENTS_API_COMMIT_BRANCH,
-    CONTENTS_API_COMMIT_MESSAGE,
-    CONTENTS_API_COMMIT_PATHS,
-    CONTENTS_API_COMMIT_SHA,
+    CONTENTS_API_COMMIT_EXCEPTIONS,
     GATEWAY_BOT_EMAIL,
     gateway_merge_failure_reason,
     validate,
@@ -237,36 +235,40 @@ class GatewayMergeCommitPolicyTests(unittest.TestCase):
                 )
 
 
-    def test_accepts_only_the_exact_immutable_contents_api_commit(self):
-        self.assertEqual(
-            [],
-            validate_contents_api_commit(
-                CONTENTS_API_COMMIT_SHA,
-                CONTENTS_API_COMMIT_AUTHOR_EMAIL,
-                CONTENTS_API_COMMIT_MESSAGE,
-                sorted(CONTENTS_API_COMMIT_PATHS),
-                expected_branch=CONTENTS_API_COMMIT_BRANCH,
-            ),
-        )
+    def test_accepts_only_the_exact_immutable_contents_api_commits(self):
+        for commit_sha, (message, paths) in CONTENTS_API_COMMIT_EXCEPTIONS.items():
+            with self.subTest(commit_sha=commit_sha):
+                self.assertEqual(
+                    [],
+                    validate_contents_api_commit(
+                        commit_sha,
+                        CONTENTS_API_COMMIT_AUTHOR_EMAIL,
+                        message,
+                        sorted(paths),
+                        expected_branch=CONTENTS_API_COMMIT_BRANCH,
+                    ),
+                )
 
     def test_contents_api_exception_rejects_any_identity_message_branch_or_path_change(self):
+        commit_sha, (message, paths) = next(iter(CONTENTS_API_COMMIT_EXCEPTIONS.items()))
         rejected = (
-            ("0" * 40, CONTENTS_API_COMMIT_AUTHOR_EMAIL, CONTENTS_API_COMMIT_MESSAGE,
-             ["tests/test_task_graph.py"], CONTENTS_API_COMMIT_BRANCH),
-            (CONTENTS_API_COMMIT_SHA, "other@example.com", CONTENTS_API_COMMIT_MESSAGE,
-             ["tests/test_task_graph.py"], CONTENTS_API_COMMIT_BRANCH),
-            (CONTENTS_API_COMMIT_SHA, CONTENTS_API_COMMIT_AUTHOR_EMAIL, "test(plan): altered",
-             ["tests/test_task_graph.py"], CONTENTS_API_COMMIT_BRANCH),
-            (CONTENTS_API_COMMIT_SHA, CONTENTS_API_COMMIT_AUTHOR_EMAIL, CONTENTS_API_COMMIT_MESSAGE,
-             ["tests/test_task_graph.py", "README.md"], CONTENTS_API_COMMIT_BRANCH),
-            (CONTENTS_API_COMMIT_SHA, CONTENTS_API_COMMIT_AUTHOR_EMAIL, CONTENTS_API_COMMIT_MESSAGE,
-             ["tests/test_task_graph.py"], "fix/issue-999"),
+            ("0" * 40, CONTENTS_API_COMMIT_AUTHOR_EMAIL, message,
+             sorted(paths), CONTENTS_API_COMMIT_BRANCH),
+            (commit_sha, "other@example.com", message,
+             sorted(paths), CONTENTS_API_COMMIT_BRANCH),
+            (commit_sha, CONTENTS_API_COMMIT_AUTHOR_EMAIL, "test(plan): altered",
+             sorted(paths), CONTENTS_API_COMMIT_BRANCH),
+            (commit_sha, CONTENTS_API_COMMIT_AUTHOR_EMAIL, message,
+             sorted(paths) + ["README.md"], CONTENTS_API_COMMIT_BRANCH),
+            (commit_sha, CONTENTS_API_COMMIT_AUTHOR_EMAIL, message,
+             sorted(paths), "fix/issue-999"),
         )
-        for commit_sha, author_email, message, paths, branch in rejected:
-            with self.subTest(commit_sha=commit_sha, author_email=author_email, branch=branch):
+        for sha, author_email, commit_message, changed_paths, branch in rejected:
+            with self.subTest(commit_sha=sha, author_email=author_email, branch=branch):
                 self.assertTrue(
                     validate_contents_api_commit(
-                        commit_sha, author_email, message, paths, expected_branch=branch
+                        sha, author_email, commit_message, changed_paths,
+                        expected_branch=branch,
                     )
                 )
 
@@ -281,8 +283,13 @@ class GatewayMergeCommitPolicyTests(unittest.TestCase):
         )
         self.assertIn("--allow-lockfile-automation-commit", workflow)
         self.assertIn(
-            'elif [[ "$commit_sha" == "3fff2cfa409a09ef01fbf24406bacbd1c8ed89b6" '
-            '&& "$author_email" == "m.arvin@live.com" ]]',
+            'elif [[ "$author_email" == "m.arvin@live.com" && ( '
+            '"$commit_sha" == "3ea5ef7b779b31fbf1f8fb13c1c33042e2109c98" || '
+            '"$commit_sha" == "10f9f74f7e23944885a8c23ff71c67dc408aa2dc" || '
+            '"$commit_sha" == "10882ae8174ea79d3e35a094c01317be735ee63c" || '
+            '"$commit_sha" == "2549d39d09e88c71e9249829a7bee5eb384bb512" || '
+            '"$commit_sha" == "9cb895bab2073adebb16be0c1764967d9ca5427a" || '
+            '"$commit_sha" == "3fff2cfa409a09ef01fbf24406bacbd1c8ed89b6" ) ]]',
             workflow,
         )
         self.assertIn("--allow-contents-api-commit", workflow)
