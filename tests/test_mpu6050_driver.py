@@ -140,7 +140,7 @@ class Mpu6050DriverTests(unittest.TestCase):
     def test_mpu6050_no_std_driver_cross_compiles_for_stm32_target(self):
         target = "thumbv8m.main-none-eabihf"
         installed = subprocess.run(
-            ["rustup", "target", "list", "--installed"],
+            ["rustup", "target", "list", "--toolchain", "1.88.0", "--installed"],
             cwd=ROOT,
             check=False,
             capture_output=True,
@@ -151,6 +151,7 @@ class Mpu6050DriverTests(unittest.TestCase):
         result = subprocess.run(
             [
                 "cargo",
+                "+1.88.0",
                 "check",
                 "--locked",
                 "-p",
