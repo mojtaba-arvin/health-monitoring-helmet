@@ -111,9 +111,10 @@ class _AlertsScreenState extends State<AlertsScreen> {
                   ),
                   const SizedBox(height: 24),
                   FilledButton(
-                    onPressed: widget.policy.allows(
-                      WorkerPermission.acknowledgeLocalStatus,
-                    )
+                    onPressed:
+                        widget.policy.allows(
+                          WorkerPermission.acknowledgeLocalStatus,
+                        )
                         ? () async {
                             await _acknowledge(alert.id);
                             if (dialogContext.mounted) {
@@ -237,8 +238,11 @@ class _AlertsScreenState extends State<AlertsScreen> {
                   leading: const Icon(Icons.forward_to_inbox_outlined),
                   title: const Text('Escalation event recorded'),
                   subtitle: Text(
-                    'Recipient: ' + event.recipient + ' · status: ' + event.status +
-                    '. This demo did not send or deliver a notification.',
+                    'Recipient: ' +
+                        event.recipient +
+                        ' · status: ' +
+                        event.status +
+                        '. This demo did not send or deliver a notification.',
                   ),
                 ),
               ),
