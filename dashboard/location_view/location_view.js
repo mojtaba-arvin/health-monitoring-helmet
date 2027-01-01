@@ -56,6 +56,14 @@
     heading.append(document.createTextNode(" "));
     heading.append(badge);
     article.append(heading);
+    const position = point.position || { kind: "unknown", reason: "NOT_AVAILABLE" };
+    let positionText = "Unknown · " + (position.reason || "NO_POSITION");
+    if (position.kind === "geographic") {
+      positionText = "WGS84 · " + Number(position.latitude_deg).toFixed(6) + ", " + Number(position.longitude_deg).toFixed(6);
+    } else if (position.kind === "indoor") {
+      positionText = "Indoor zone " + position.zone_id + " · floor " + position.floor + " (" + position.floor_id + ")";
+    }
+    article.append(node("p", "Position: " + positionText));
     article.append(node("p", "Freshness: " + (state === "stale" ? "STALE / LAST VALID" : state === "missing" ? "UNAVAILABLE" : "CURRENT")));
     article.append(node("p", "Accuracy: " + (point.accuracy_m == null ? "Not reported" : Number(point.accuracy_m).toFixed(2) + " m")));
     article.append(node("p", "Confidence: " + (point.confidence == null ? "Not reported" : Math.round(point.confidence * 100) + "% (not a calibrated probability)")));
