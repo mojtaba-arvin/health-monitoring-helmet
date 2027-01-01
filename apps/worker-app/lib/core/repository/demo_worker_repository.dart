@@ -13,6 +13,14 @@ class DemoWorkerRepository implements WorkerRepository {
               'This synthetic alert demonstrates the local acknowledgement flow.',
           sourceLabel: 'Synthetic demo event',
         ),
+        const WorkerAlert(
+          id: 'demo-p0-fall-001',
+          title: 'P0 · simulated fall alert',
+          detail:
+              'Synthetic P0 fixture for the local acknowledgement and escalation workflow. This is not a detected real fall.',
+          sourceLabel: 'SIMULATED · synthetic fixture only',
+          priority: WorkerAlertPriority.p0,
+        ),
       ],
       _pairingController = WorkerDevicePairingController(
         authorizationProvider: const DemoWorkerPairingAuthorizationProvider(),
@@ -26,6 +34,7 @@ class DemoWorkerRepository implements WorkerRepository {
       );
 
   final List<WorkerAlert> _alerts;
+  final Map<String, WorkerAlertEscalation> _escalations = {};
   final WorkerDevicePairingController _pairingController;
   WorkerPrivacyPreferences _preferences = const WorkerPrivacyPreferences();
   final List<WorkerPrivacyConsent> _privacyConsents = [];
@@ -48,27 +57,56 @@ class DemoWorkerRepository implements WorkerRepository {
   }
 
   @override
-  Future<List<WorkerAlert>> loadAlerts() async {
-    return List<WorkerAlert>.unmodifiable(_alerts);
-  }
+  Future<List<WorkerAlert>> loadAlerts() async =>
+      List<WorkerAlert>.unmodifiable(_alerts);
 
   @override
   Future<void> acknowledgeLocalAlert(String alertId) async {
     final index = _alerts.indexWhere((alert) => alert.id == alertId);
-    if (index < 0) {
+    if (index < 0)
       throw ArgumentError.value(alertId, 'alertId', 'Unknown local alert');
+    final alert = _alerts[index];
+    if (!alert.acknowledged) {
+      _alerts[index] = alert.copyWith(
+        acknowledged: true,
+        acknowledgedAtUtc: DateTime.now().toUtc(),
+      );
     }
-    _alerts[index] = _alerts[index].copyWith(acknowledged: true);
   }
 
   @override
-  Future<SupportRequestResult> requestSupport() async {
-    return const SupportRequestResult(
-      delivered: false,
+  Future<WorkerAlertEscalation> recordP0Escalation(
+    String alertId, {
+    required DateTime occurredAtUtc,
+  }) async {
+    final existing = _escalations[alertId];
+    if (existing != null) return existing;
+    final index = _alerts.indexWhere((item) => item.id == alertId);
+    if (index < 0 || _alerts[index].priority != WorkerAlertPriority.p0) {
+      throw ArgumentError.value(alertId, 'alertId', 'Unknown P0 alert');
+    }
+    if (_alerts[index].acknowledged)
+      throw StateError('Acknowledged alerts cannot be escalated.');
+    final event = WorkerAlertEscalation(
+      id: 'demo-escalation-$alertId',
+      alertId: alertId,
+      recipient: 'site_safety_manager',
+      occurredAtUtc: occurredAtUtc.toUtc(),
+      idempotencyKey: 'p0-escalation:$alertId',
       status: 'demo_not_sent',
-      message: 'Demo only: no request was sent and no responder was notified.',
     );
+    _escalations[alertId] = event;
+    return event;
   }
+
+  @override
+  Future<SupportRequestResult> requestSupport() async =>
+      const SupportRequestResult(
+        delivered: false,
+        status: 'demo_not_sent',
+        message:
+            'Demo only: no request was sent and no responder was notified.',
+      );
 
   @override
   Future<PairingResult> simulatePairing() async {
@@ -78,9 +116,8 @@ class DemoWorkerRepository implements WorkerRepository {
   }
 
   @override
-  Future<WorkerPrivacyPreferences> loadPrivacyPreferences() async {
-    return _preferences;
-  }
+  Future<WorkerPrivacyPreferences> loadPrivacyPreferences() async =>
+      _preferences;
 
   @override
   Future<WorkerPrivacyPreferences> savePrivacyPreferences(
@@ -125,17 +162,15 @@ class DemoWorkerRepository implements WorkerRepository {
   }
 
   @override
-  Future<List<WorkerPrivacyConsent>> loadPrivacyConsents() async {
-    return List<WorkerPrivacyConsent>.unmodifiable(_privacyConsents);
-  }
+  Future<List<WorkerPrivacyConsent>> loadPrivacyConsents() async =>
+      List<WorkerPrivacyConsent>.unmodifiable(_privacyConsents);
 
   @override
   Future<WorkerPrivacyConsent> grantOptionalDiagnosticsConsent() async {
     for (final consent in _privacyConsents.reversed) {
       if (consent.purpose == 'optional_diagnostics' &&
-          consent.status == 'active') {
+          consent.status == 'active')
         return consent.copyWith(idempotentReplay: true);
-      }
     }
     _demoConsentCounter += 1;
     final id = _demoConsentCounter.toRadixString(16).padLeft(32, '0');
@@ -158,9 +193,8 @@ class DemoWorkerRepository implements WorkerRepository {
     final index = _privacyConsents.indexWhere(
       (consent) => consent.consentId == consentId,
     );
-    if (index < 0) {
+    if (index < 0)
       throw ArgumentError.value(consentId, 'consentId', 'Unknown demo consent');
-    }
     final revoked = _privacyConsents[index].copyWith(
       status: 'revoked',
       revokedAt: DateTime.now().toUtc(),
@@ -189,9 +223,8 @@ class DemoWorkerRepository implements WorkerRepository {
     String requestId,
   ) async {
     final request = _lastErasureRequest;
-    if (request == null || request.requestId != requestId) {
+    if (request == null || request.requestId != requestId)
       throw ArgumentError.value(requestId, 'requestId', 'Unknown demo request');
-    }
     return request;
   }
 }
