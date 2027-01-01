@@ -78,7 +78,6 @@ void main() {
     'test_p0_notification_includes_accessible_acknowledgement_action',
     (tester) async {
       final semantics = tester.ensureSemantics();
-      addTearDown(semantics.dispose);
       await tester.pumpWidget(WorkerApp(repository: DemoWorkerRepository()));
       await tester.pumpAndSettle();
 
@@ -99,6 +98,7 @@ void main() {
             .hasAction(SemanticsAction.tap),
         isTrue,
       );
+      semantics.dispose();
       await tester.tap(acknowledgementAction);
       await tester.pumpAndSettle();
       expect(find.text('Acknowledge locally'), findsOneWidget);
