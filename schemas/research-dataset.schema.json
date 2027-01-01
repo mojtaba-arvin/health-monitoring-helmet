@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.invalid/schemas/research-dataset.schema.json",
+  "$id": "https://github.com/mojtaba-arvin/health-monitoring-helmet/blob/main/schemas/research-dataset.schema.json",
   "title": "Research dataset catalog record",
   "description": "Metadata-only record for a versioned research dataset stored inside an isolated research workspace.",
   "type": "object",
@@ -37,6 +37,7 @@
     "source_uri": {
       "type": "string",
       "format": "uri",
+      "pattern": "^(https://|synthetic://)",
       "minLength": 1
     },
     "source_version": {
