@@ -169,6 +169,8 @@ void main() {
     expect(decision.postSystemNotification, isFalse);
     expect(decision.showInAppAlert, isFalse);
     expect(decision.preserveLocalAlert, isTrue);
+    expect(decision.playSound, isFalse);
+    expect(decision.vibrate, isFalse);
     expect(decision.explanation, contains('not running'));
   });
 
