@@ -14,6 +14,8 @@ void main() {
     );
 
     expect(decision.postSystemNotification, isTrue);
+    expect(decision.notificationChannelId, 'worker_urgent_p0');
+    expect(decision.notificationCategoryIdentifier, isNull);
     expect(decision.highPriority, isTrue);
     expect(decision.fullScreenIntent, isTrue);
     expect(decision.showInAppAlert, isTrue);
@@ -116,6 +118,8 @@ void main() {
       );
 
       expect(decision.postSystemNotification, isTrue);
+      expect(decision.notificationChannelId, isNull);
+      expect(decision.notificationCategoryIdentifier, 'WORKER_URGENT_P0');
       expect(decision.highPriority, isTrue);
       expect(decision.fullScreenIntent, isFalse);
     },
