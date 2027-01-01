@@ -1031,7 +1031,7 @@ class TaskGraphTests(unittest.TestCase):
             "M4-S10-PRIVACY": 1563,
             "M4-S11-SOAK-LOAD": 1587,
             "M4-S12-BME680": 1577,
-            "M4-S12-MPU6050": 1611,
+            "M4-S12-MPU6050": 1612,
             "M4-S10-WORKER-PRIVACY-API": 1553,
             "M4-S10-LOCAL-ALERTS": 1602,
         }
