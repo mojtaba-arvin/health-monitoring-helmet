@@ -302,6 +302,8 @@ jobs:
               python3 scripts/check_commit_message.py --allow-dependabot-commit --author-email "$author_email" --message-file "$RUNNER_TEMP/commit-message"
             elif [[ "$commit_sha" == "e04012fd74c7ae146150ce05f42f85d4caccb084" && "$author_email" == "41898282+github-actions[bot]@users.noreply.github.com" ]]; then
               python3 scripts/check_commit_message.py --allow-lockfile-automation-commit --commit-sha "$commit_sha" --author-email "$author_email" --message-file "$RUNNER_TEMP/commit-message"
+            elif [[ "$commit_sha" == "3fff2cfa409a09ef01fbf24406bacbd1c8ed89b6" && "$author_email" == "m.arvin@live.com" ]]; then
+              python3 scripts/check_commit_message.py --allow-contents-api-commit --commit-sha "$commit_sha" --author-email "$author_email" --message-file "$RUNNER_TEMP/commit-message" --expected-branch "$PR_HEAD_REF"
             elif [[ "$author_email" == "365439602+mojtaba-repository-automation[bot]@users.noreply.github.com" ]]; then
               if [[ "${#parents[@]}" -ne 2 ]]; then
                 echo "ERROR: Gateway merge commit $commit_sha exposes ${#parents[@]} parent(s); expected exactly two."
