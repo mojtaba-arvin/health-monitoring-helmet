@@ -176,12 +176,14 @@
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Verified by merged PR #1518; main contains merge SHA 108f8d5f. Superseded refs are absent.",
+      "next_action": "Verified by merged PR #1518; main contains the exact merge commit.",
       "external_prerequisites": [],
-      "parent_issue": 900
+      "parent_issue": 900,
+      "completed_by_pr": 1518,
+      "completed_by_sha": "108f8d5fcb18f80f5b2a45db7cd66fecb35d52b1"
     },
     {
       "id": "M4-S5-DASHBOARD-MAP",
@@ -731,12 +733,14 @@
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Verified by merged PR #1591; docs and coverage checks passed; no real participant run is claimed.",
+      "next_action": "Verified by merged PR #1591; documentation and coverage checks passed; no real participant run is claimed.",
       "external_prerequisites": [],
-      "parent_issue": 895
+      "parent_issue": 895,
+      "completed_by_pr": 1591,
+      "completed_by_sha": "75a7ae511f4a764db0f4d8a26d02a94f0eb4e226"
     },
     {
       "id": "M4-S10-WORKER-APP",
@@ -873,12 +877,14 @@
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
       "next_action": "Verified by merged PR #1585; T1 and Android/iOS Worker App CI passed.",
       "external_prerequisites": [],
-      "parent_issue": 905
+      "parent_issue": 905,
+      "completed_by_pr": 1585,
+      "completed_by_sha": "0451ff145a6d441175fc21718ecfd6f297f68c76"
     },
     {
       "id": "M4-S10-LOCAL-ALERTS",
@@ -1011,12 +1017,14 @@
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
       "next_action": "Verified by merged PR #1563; T1 and Android/iOS Worker App CI passed. Erasure remains privacy-operator reviewed.",
       "external_prerequisites": [],
-      "parent_issue": 905
+      "parent_issue": 905,
+      "completed_by_pr": 1563,
+      "completed_by_sha": "3642c16d4fad4594245ea2be36830519ead90b3b"
     },
     {
       "id": "M4-S10-MOBILE-E2E",
