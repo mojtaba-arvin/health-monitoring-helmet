@@ -99,6 +99,7 @@ void main() {
       repository.recordP0Escalation(
         p0.id,
         occurredAtUtc: DateTime.utc(2027, 1, 1, 12),
+        recipient: LocalAlertEscalationPolicy.defaultRecipient,
       ),
       throwsA(isA<StateError>()),
     );
