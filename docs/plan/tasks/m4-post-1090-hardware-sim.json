@@ -742,6 +742,7 @@
       "area": "hardware",
       "tier": "T1",
       "paths": [
+        "Cargo.lock",
         "Cargo.toml",
         "crates/helmet-drivers-imu-mpu6050/",
         "crates/helmet-hal/src/driver_catalog.rs",
