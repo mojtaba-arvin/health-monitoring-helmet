@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import csv
 import hashlib
 import hmac
 import json
@@ -652,7 +653,6 @@ class ResearchWorkspace:
         self,
         dataset_id: str,
         source_version: str,
-        rows: Iterable[Mapping[str, Any]],
         *,
         principal: ResearchPrincipal,
         secret: bytes,
@@ -665,14 +665,23 @@ class ResearchWorkspace:
         )
         if record["classification"] != "synthetic":
             self._authorize_human_dataset(record)
+        path = self._dataset_path(record["relative_path"])
+        if hashlib.sha256(path.read_bytes()).hexdigest() != record["sha256"]:
+            raise ResearchPolicyError("DATASET_CHANGED_AFTER_REGISTRATION")
         pseudonymizer = Pseudonymizer(secret)
         safe_fields = tuple(allowed_fields)
-        result = [
-            pseudonymizer.export_row(
-                row, identifier_field=identifier_field, allowed_fields=safe_fields
-            )
-            for row in rows
-        ]
+        with path.open("r", encoding="utf-8", newline="") as stream:
+            reader = csv.DictReader(stream)
+            if not reader.fieldnames or identifier_field not in reader.fieldnames:
+                raise ResearchPolicyError("PSEUDONYMOUS_SUBJECT_FIELD_REQUIRED")
+            if not set(safe_fields).issubset(set(reader.fieldnames)):
+                raise ResearchPolicyError("EXPORT_FIELD_NOT_IN_DATASET")
+            result = [
+                pseudonymizer.export_row(
+                    row, identifier_field=identifier_field, allowed_fields=safe_fields
+                )
+                for row in reader
+            ]
         self.catalog.record_access(
             principal, dataset_id=dataset_id, action="export_dataset", purpose=record["purpose"]
         )
