@@ -174,7 +174,8 @@ void main() {
     final transport = _FakeTransport([
       const WorkerApiResponse(
         statusCode: 201,
-        body: '{"id":"escalation-1","recipient":"site_safety_manager","status":"accepted"}',
+        body:
+            '{"id":"escalation-1","recipient":"site_safety_manager","status":"accepted"}',
       ),
     ]);
     final repository = _repository(transport);
@@ -188,27 +189,43 @@ void main() {
     expect(event.id, 'escalation-1');
     expect(event.recipient, 'site_safety_manager');
     expect(event.idempotencyKey, 'p0-escalation:p0-alert-1');
-    expect(transport.requestHeaders.single['Idempotency-Key'],
-        'p0-escalation:p0-alert-1');
-    expect(transport.bodies.single, contains('"event_type":"p0_unacknowledged"'));
-    expect(transport.bodies.single, contains('"recipient":"site_safety_manager"'));
-    expect(transport.bodies.single, contains('"occurred_at_utc":"2027-01-01T12:00:00.000Z"'));
-  });
-
-  test('failed offline acknowledgement does not report local success', () async {
-    final transport = _FakeTransport([
-      const WorkerApiResponse(statusCode: 503, body: '{"error":"offline"}'),
-    ]);
-    final repository = _repository(transport);
-
-    await expectLater(
-      repository.acknowledgeLocalAlert('p0-offline-1'),
-      throwsA(isA<WorkerApiException>()),
+    expect(
+      transport.requestHeaders.single['Idempotency-Key'],
+      'p0-escalation:p0-alert-1',
     );
-    expect(transport.methods, ['POST']);
-    expect(transport.requestedUris.single.path,
-        '/v1/worker/alerts/p0-offline-1/acknowledgements');
+    expect(
+      transport.bodies.single,
+      contains('"event_type":"p0_unacknowledged"'),
+    );
+    expect(
+      transport.bodies.single,
+      contains('"recipient":"site_safety_manager"'),
+    );
+    expect(
+      transport.bodies.single,
+      contains('"occurred_at_utc":"2027-01-01T12:00:00.000Z"'),
+    );
   });
+
+  test(
+    'failed offline acknowledgement does not report local success',
+    () async {
+      final transport = _FakeTransport([
+        const WorkerApiResponse(statusCode: 503, body: '{"error":"offline"}'),
+      ]);
+      final repository = _repository(transport);
+
+      await expectLater(
+        repository.acknowledgeLocalAlert('p0-offline-1'),
+        throwsA(isA<WorkerApiException>()),
+      );
+      expect(transport.methods, ['POST']);
+      expect(
+        transport.requestedUris.single.path,
+        '/v1/worker/alerts/p0-offline-1/acknowledgements',
+      );
+    },
+  );
 
   test('maps a fresh assigned device to the ready state', () async {
     final transport = _FakeTransport([
