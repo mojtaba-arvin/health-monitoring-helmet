@@ -14,6 +14,8 @@ enum WorkerNotificationPermission {
 
 enum WorkerFocusRestriction { none, focus, doNotDisturb }
 
+enum WorkerAppLifecycleState { foreground, background, terminated }
+
 class WorkerUrgentNotificationPreferences {
   const WorkerUrgentNotificationPreferences({
     this.soundEnabled = true,
@@ -29,6 +31,8 @@ class WorkerUrgentNotificationContext {
     required this.platform,
     required this.permission,
     this.focusRestriction = WorkerFocusRestriction.none,
+    this.appLifecycle = WorkerAppLifecycleState.foreground,
+    this.deviceOnline = true,
     this.fullScreenIntentAuthorized = false,
     this.preferences = const WorkerUrgentNotificationPreferences(),
   });
@@ -36,6 +40,8 @@ class WorkerUrgentNotificationContext {
   final WorkerNotificationPlatform platform;
   final WorkerNotificationPermission permission;
   final WorkerFocusRestriction focusRestriction;
+  final WorkerAppLifecycleState appLifecycle;
+  final bool deviceOnline;
   final bool fullScreenIntentAuthorized;
   final WorkerUrgentNotificationPreferences preferences;
 }
@@ -51,6 +57,8 @@ class WorkerUrgentNotificationDecision {
     required this.vibrate,
     required this.showInAppAlert,
     required this.acknowledgementAvailable,
+    required this.preserveLocalAlert,
+    required this.remoteDeliveryClaimed,
     required this.explanation,
   });
 
@@ -63,6 +71,8 @@ class WorkerUrgentNotificationDecision {
   final bool vibrate;
   final bool showInAppAlert;
   final bool acknowledgementAvailable;
+  final bool preserveLocalAlert;
+  final bool remoteDeliveryClaimed;
   final String explanation;
 }
 
@@ -79,19 +89,23 @@ class WorkerUrgentNotificationPolicy {
         context.permission == WorkerNotificationPermission.granted;
     final permissionProvisional =
         context.permission == WorkerNotificationPermission.provisional;
-    final canPost = permissionGranted || permissionProvisional;
+    final processCanPost =
+        context.appLifecycle != WorkerAppLifecycleState.terminated;
+    final canPost =
+        (permissionGranted || permissionProvisional) && processCanPost;
     final focusActive = context.focusRestriction != WorkerFocusRestriction.none;
     final fullScreen =
         context.platform == WorkerNotificationPlatform.android &&
         permissionGranted &&
         context.fullScreenIntentAuthorized &&
-        !focusActive;
+        !focusActive &&
+        context.appLifecycle != WorkerAppLifecycleState.terminated;
 
-    final explanation = switch (context.permission) {
+    var explanation = switch (context.permission) {
       WorkerNotificationPermission.denied =>
-        'System notifications are disabled. The alert remains visible in the app.',
+        'System notifications are disabled. The alert remains available in the app.',
       WorkerNotificationPermission.notDetermined =>
-        'Notification permission has not been requested. The alert remains visible in the app.',
+        'Notification permission has not been requested. The alert remains available in the app.',
       WorkerNotificationPermission.provisional =>
         'Notifications are provisional and may be delivered quietly by the operating system.',
       WorkerNotificationPermission.granted when focusActive =>
@@ -103,6 +117,19 @@ class WorkerUrgentNotificationPolicy {
       WorkerNotificationPermission.granted =>
         'Urgent notification presentation follows the operating-system settings.',
     };
+
+    if (context.appLifecycle == WorkerAppLifecycleState.terminated) {
+      explanation =
+          'The app process is not running. This policy cannot post a new runtime notification; previously scheduled system notifications remain OS-managed.';
+    } else if (context.appLifecycle == WorkerAppLifecycleState.background &&
+        canPost) {
+      explanation =
+          '$explanation The app is backgrounded; use the permitted system notification.';
+    }
+    if (!context.deviceOnline) {
+      explanation =
+          '$explanation Network is unavailable; local alert state is preserved and no remote delivery is claimed.';
+    }
 
     return WorkerUrgentNotificationDecision(
       notificationChannelId:
@@ -122,8 +149,11 @@ class WorkerUrgentNotificationPolicy {
           permissionGranted &&
           context.preferences.vibrationEnabled &&
           !focusActive,
-      showInAppAlert: true,
+      showInAppAlert:
+          context.appLifecycle == WorkerAppLifecycleState.foreground,
       acknowledgementAvailable: true,
+      preserveLocalAlert: true,
+      remoteDeliveryClaimed: false,
       explanation: explanation,
     );
   }
