@@ -119,7 +119,7 @@ class _SosScreenState extends State<SosScreen> {
       case 'failed':
         return 'Delivery failed. ${result.message}';
       case 'demo_not_sent':
-        return 'Demo only: no request was sent. ${result.message}';
+        return result.message;
       default:
         return 'Status "${result.status}" is unconfirmed. '
             'No delivery is claimed. ${result.message}';
