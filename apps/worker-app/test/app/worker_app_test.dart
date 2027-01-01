@@ -25,7 +25,7 @@ void main() {
     expect(find.text('Responder queue'), findsNothing);
   });
 
-  testWidgets('SOS demo clearly states that no responder was notified', (
+  testWidgets('test_sos_demo_clearly_states_that_no_responder_was_notified', (
     tester,
   ) async {
     await tester.pumpWidget(WorkerApp(repository: DemoWorkerRepository()));
@@ -33,7 +33,7 @@ void main() {
 
     await tester.tap(find.text('SOS'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Request help (demo)'));
+    await tester.longPress(find.byKey(const Key('sos-hold-button')));
     await tester.pumpAndSettle();
 
     expect(
@@ -42,6 +42,8 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(find.text('Demo only · not sent'), findsOneWidget);
+    expect(find.text('SOS request submitted'), findsNothing);
   });
 
   testWidgets('pairing is explicitly simulated and does not connect BLE', (
