@@ -105,10 +105,12 @@ class WorkerUrgentNotificationPolicy {
     };
 
     return WorkerUrgentNotificationDecision(
-      notificationChannelId: context.platform == WorkerNotificationPlatform.android && canPost
+      notificationChannelId:
+          context.platform == WorkerNotificationPlatform.android && canPost
           ? androidUrgentChannelId
           : null,
-      notificationCategoryIdentifier: context.platform == WorkerNotificationPlatform.ios && canPost
+      notificationCategoryIdentifier:
+          context.platform == WorkerNotificationPlatform.ios && canPost
           ? iosUrgentCategoryIdentifier
           : null,
       postSystemNotification: canPost,
