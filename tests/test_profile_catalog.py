@@ -288,7 +288,7 @@ class ProfileCatalogTests(unittest.TestCase):
                 self.assertEqual(entry["image_state"], current["image_state"])
                 self.assertEqual(entry["target_firmware_included"], current["target_firmware_included"])
                 self.assertEqual(entry["physical_status"], current["physical_status"])
-            elif driver_id in {"bosch.bme680.environment", "invensense.mpu6050.imu"}:
+            elif driver_id == "bosch.bme680.environment":
                 self.assertEqual("INTERFACE_CONTRACT", entry["conformance"])
                 self.assertNotIn(driver_id, catalog_drivers)
             else:
