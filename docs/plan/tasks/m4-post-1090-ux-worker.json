@@ -950,7 +950,9 @@
         "apps/worker-app/lib/features/sos/",
         "apps/worker-app/test/features/sos_screen_test.dart",
         "docs/adr/0039-worker-sos-location-boundary.md",
-        "docs/adr/governance/review-register.json"
+        "docs/adr/governance/review-register.json",
+        "docs/plan/tasks/m4-post-1090-ux-worker.json",
+        "tests/test_task_graph.py"
       ],
       "depends_on": [
         "M4-ENTRY",
