@@ -129,22 +129,22 @@ void main() {
   test(
     'test_escalation_delay_and_destination_are_policy_configured_and_auditable',
     () {
-    var elapsed = Duration.zero;
-    const policy = LocalAlertEscalationPolicy(
-      acknowledgementWindow: Duration(seconds: 45),
-      recipient: 'site_safety_manager',
-    );
-    final tracker = LocalAlertEscalationTracker(
-      elapsed: () => elapsed,
-      policy: policy,
-    );
-    final alert = _p0();
-    tracker.observe([alert]);
+      var elapsed = Duration.zero;
+      const policy = LocalAlertEscalationPolicy(
+        acknowledgementWindow: Duration(seconds: 45),
+        recipient: 'site_safety_manager',
+      );
+      final tracker = LocalAlertEscalationTracker(
+        elapsed: () => elapsed,
+        policy: policy,
+      );
+      final alert = _p0();
+      tracker.observe([alert]);
 
-    elapsed = const Duration(seconds: 44);
-    expect(tracker.dueAlertIds([alert]), isEmpty);
-    elapsed = const Duration(seconds: 45);
-    expect(tracker.dueAlertIds([alert]), ['synthetic-p0-1']);
+      elapsed = const Duration(seconds: 44);
+      expect(tracker.dueAlertIds([alert]), isEmpty);
+      elapsed = const Duration(seconds: 45);
+      expect(tracker.dueAlertIds([alert]), ['synthetic-p0-1']);
       expect(policy.recipient, 'site_safety_manager');
     },
   );
@@ -152,21 +152,21 @@ void main() {
   test(
     'test_invalid_policy_cannot_disable_p0_escalation',
     () {
-    expect(
-      () => LocalAlertEscalationTracker(
-        elapsed: () => Duration.zero,
-        policy: const LocalAlertEscalationPolicy(
-          acknowledgementWindow: Duration.zero,
+      expect(
+        () => LocalAlertEscalationTracker(
+          elapsed: () => Duration.zero,
+          policy: const LocalAlertEscalationPolicy(
+            acknowledgementWindow: Duration.zero,
+          ),
         ),
-      ),
-      throwsArgumentError,
-    );
-    expect(
-      () => LocalAlertEscalationTracker(
-        elapsed: () => Duration.zero,
-        policy: const LocalAlertEscalationPolicy(recipient: '   '),
-      ),
-      throwsArgumentError,
+        throwsArgumentError,
+      );
+      expect(
+        () => LocalAlertEscalationTracker(
+          elapsed: () => Duration.zero,
+          policy: const LocalAlertEscalationPolicy(recipient: '   '),
+        ),
+        throwsArgumentError,
       );
     },
   );
