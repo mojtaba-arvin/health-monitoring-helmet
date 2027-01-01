@@ -600,6 +600,10 @@
         {
           "kind": "official_datasheet",
           "uri": "https://www.invensense.com/wp-content/uploads/2015/02/MPU-6000-Register-Map1.pdf"
+        },
+        {
+          "kind": "official_datasheet",
+          "uri": "https://product.tdk.com/en/search/sensor/mortion-inertial/imu/info?part_no=MPU-6050"
         }
       ],
       "errata_review_state": "NOT_REVIEWED",
