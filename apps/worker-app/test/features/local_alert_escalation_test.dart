@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workerapp/core/models/worker_models.dart';
+import 'package:workerapp/core/repository/demo_worker_repository.dart';
 import 'package:workerapp/features/alerts/local_alert_escalation.dart';
 
 WorkerAlert _p0({bool acknowledged = false}) => WorkerAlert(
@@ -35,15 +36,9 @@ void main() {
     tracker.observe([alert]);
     elapsed = const Duration(seconds: 29);
 
-    expect(
-      tracker.dueAlertIds([alert.copyWith(acknowledged: true)]),
-      isEmpty,
-    );
+    expect(tracker.dueAlertIds([alert.copyWith(acknowledged: true)]), isEmpty);
     elapsed = const Duration(seconds: 31);
-    expect(
-      tracker.dueAlertIds([alert.copyWith(acknowledged: true)]),
-      isEmpty,
-    );
+    expect(tracker.dueAlertIds([alert.copyWith(acknowledged: true)]), isEmpty);
   });
 
   test('test_normal_alerts_never_enter_p0_escalation_path', () {
@@ -58,5 +53,45 @@ void main() {
     tracker.observe([alert]);
     elapsed = const Duration(minutes: 5);
     expect(tracker.dueAlertIds([alert]), isEmpty);
+  });
+
+  test('test_demo_p0_escalation_is_idempotent_and_never_claims_delivery', () async {
+    final repository = DemoWorkerRepository();
+    final alerts = await repository.loadAlerts();
+    final p0 = alerts.singleWhere((alert) => alert.priority == WorkerAlertPriority.p0);
+
+    final first = await repository.recordP0Escalation(
+      p0.id,
+      occurredAtUtc: DateTime.utc(2027, 1, 1, 12),
+    );
+    final replay = await repository.recordP0Escalation(
+      p0.id,
+      occurredAtUtc: DateTime.utc(2027, 1, 1, 12, 1),
+    );
+
+    expect(first.idempotencyKey, 'p0-escalation:${p0.id}');
+    expect(replay.id, first.id);
+    expect(replay.occurredAtUtc, first.occurredAtUtc);
+    expect(first.recipient, 'site_safety_manager');
+    expect(first.status, 'demo_not_sent');
+    expect(first.simulated, isTrue);
+  });
+
+  test('test_acknowledged_p0_cannot_be_escalated', () async {
+    final repository = DemoWorkerRepository();
+    final alerts = await repository.loadAlerts();
+    final p0 = alerts.singleWhere((alert) => alert.priority == WorkerAlertPriority.p0);
+    await repository.acknowledgeLocalAlert(p0.id);
+
+    await expectLater(
+      repository.recordP0Escalation(
+        p0.id,
+        occurredAtUtc: DateTime.utc(2027, 1, 1, 12),
+      ),
+      throwsA(isA<StateError>()),
+    );
+    final updated = (await repository.loadAlerts()).singleWhere((alert) => alert.id == p0.id);
+    expect(updated.acknowledged, isTrue);
+    expect(updated.acknowledgedAtUtc, isNotNull);
   });
 }
