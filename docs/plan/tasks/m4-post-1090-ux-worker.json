@@ -889,7 +889,11 @@
       "tier": "T1",
       "paths": [
         "apps/worker-app/lib/features/alerts/",
-        "tests/worker_app/test_local_alerts.dart"
+        "apps/worker-app/lib/core/repository/demo_worker_repository.dart",
+        "apps/worker-app/lib/core/repository/worker_api_repository.dart",
+        "apps/worker-app/test/app/worker_app_test.dart",
+        "apps/worker-app/test/features/local_alert_escalation_test.dart",
+        "docs/alerts/local-p0-acknowledgement.md"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -903,8 +907,11 @@
         "test_worker_response_is_timestamped_and_idempotent",
         "test_unacknowledged_p0_escalates_to_safety_manager_after_default_30_seconds",
         "test_escalation_delay_and_destination_are_policy_configured_and_auditable",
+        "test_invalid_policy_cannot_disable_p0_escalation",
         "test_acknowledgement_before_deadline_cancels_escalation_idempotently",
-        "test_late_duplicate_offline_and_reordered_acknowledgements_are_deterministic",
+        "test_late_acknowledgement_does_not_retract_recorded_escalation",
+        "test_offline_acknowledgement_does_not_report_success",
+        "test_reordered_acknowledgement_before_escalation_does_not_emit_event",
         "test_phone_network_loss_does_not_clear_helmet_local_alert_state"
       ],
       "evidence_required": false,
