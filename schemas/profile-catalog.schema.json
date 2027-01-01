@@ -252,7 +252,8 @@
             "RESOLVER_SUPPORTED",
             "HOST_CRATE_ONLY",
             "NOT_IMPLEMENTED",
-            "UNKNOWN"
+            "UNKNOWN",
+            "HOST_TESTED"
           ]
         },
         "source_ids": {
