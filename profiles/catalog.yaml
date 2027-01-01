@@ -520,7 +520,7 @@
         "state": "RESOLVER_METADATA_INTERFACE_CONTRACT",
         "driver_id": "invensense.mpu6050.imu",
         "version": "0.1.0",
-        "source_revision": "a622726783f1d04f7865f89cbf92e461f719f631",
+        "source_revision": "fed5aea3b9cee2cf63ffba55e8410bdc6b501388",
         "crate_path": "crates/helmet-drivers-imu-mpu6050",
         "license_spdx": "MPL-2.0",
         "runtime_loading": "DISABLED",
