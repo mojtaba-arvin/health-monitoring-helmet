@@ -63,9 +63,7 @@ void main() {
     expect(find.text('Connected over BLE'), findsOneWidget);
   });
 
-  testWidgets('test_worker_app_receives_simulated_local_alert', (
-    tester,
-  ) async {
+  testWidgets('test_worker_app_receives_simulated_local_alert', (tester) async {
     await tester.pumpWidget(WorkerApp(repository: DemoWorkerRepository()));
     await tester.pumpAndSettle();
 
@@ -112,36 +110,35 @@ void main() {
     },
   );
 
-  testWidgets(
-    'test_phone_network_loss_does_not_clear_helmet_local_alert_state',
-    (tester) async {
-      final repository = _OfflineAckRepository();
-      await tester.pumpWidget(WorkerApp(repository: repository));
-      await tester.pumpAndSettle();
+  testWidgets('test_phone_network_loss_does_not_clear_helmet_local_alert_state', (
+    tester,
+  ) async {
+    final repository = _OfflineAckRepository();
+    await tester.pumpWidget(WorkerApp(repository: repository));
+    await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Alerts'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text("I'm OK · acknowledge alert"));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Acknowledge locally'));
-      await tester.pumpAndSettle();
+    await tester.tap(find.text('Alerts'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("I'm OK · acknowledge alert"));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Acknowledge locally'));
+    await tester.pumpAndSettle();
 
-      expect(find.text('Acknowledge locally'), findsOneWidget);
-      expect(
-        find.text(
-          'Acknowledgement could not be recorded. The alert remains unacknowledged; follow the site safety procedure.',
-        ),
-        findsOneWidget,
-      );
-      final alerts = await repository.loadAlerts();
-      expect(
-        alerts
-            .singleWhere((alert) => alert.priority == WorkerAlertPriority.p0)
-            .acknowledged,
-        isFalse,
-      );
-    },
-  );
+    expect(find.text('Acknowledge locally'), findsOneWidget);
+    expect(
+      find.text(
+        'Acknowledgement could not be recorded. The alert remains unacknowledged; follow the site safety procedure.',
+      ),
+      findsOneWidget,
+    );
+    final alerts = await repository.loadAlerts();
+    expect(
+      alerts
+          .singleWhere((alert) => alert.priority == WorkerAlertPriority.p0)
+          .acknowledged,
+      isFalse,
+    );
+  });
 
   testWidgets(
     'privacy navigation explains data recipients and alert-only policy',
