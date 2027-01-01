@@ -5,6 +5,7 @@ import json
 import math
 import re
 import xml.etree.ElementTree as ET
+from html import escape
 from typing import Any
 
 _ALLOWED_TAGS = {"svg", "g", "rect", "line", "polyline", "polygon", "path", "circle"}
@@ -66,7 +67,7 @@ def validate_geojson_floorplan(payload: Any) -> dict[str, Any]:
     features = payload.get("features")
     if not isinstance(properties, dict) or set(properties) != {"floor_id", "coordinate_frame_id"}:
         raise ValueError("floor plan requires a typed floor and coordinate frame")
-    if not all(isinstance(properties[key], str) and properties[key] for key in properties):
+    if not all(isinstance(properties[key], str) and properties[key] and len(properties[key]) <= 64 for key in properties):
         raise ValueError("floor plan identifiers are required")
     if not isinstance(features, list) or not 1 <= len(features) <= 100:
         raise ValueError("floor plan feature count is outside its bound")
@@ -111,6 +112,6 @@ def geojson_to_svg(payload: Any) -> str:
             shapes.append(f'<{tag} points="{points}" fill="none" stroke="currentColor" stroke-width="0.08"/>')
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 12" '
-        f'role="img" aria-label="Synthetic floor plan {floor_id}">'
+        f'role="img" aria-label="Synthetic floor plan {escape(floor_id, quote=True)}">'
         + "".join(shapes) + "</svg>"
     )
