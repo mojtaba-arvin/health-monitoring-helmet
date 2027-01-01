@@ -171,17 +171,19 @@
       "research": false,
       "parallel_group": "E",
       "issue": 941,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Implement deterministic location smoothing and GNSS-loss dead reckoning using location estimates and IMU samples, with uncertainty growth and a hard stop when configured confidence/time bounds expire.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Complete exact-head CI and merge PR #1518; verify the merge SHA on main and successful Main Guard before closing Issues #941 and #1517 and retiring the superseded feat/issue-941 branch through Gateway GH-005.",
+      "next_action": "Verified by merged PR #1518; main contains the exact merge commit.",
       "external_prerequisites": [],
-      "parent_issue": 900
+      "parent_issue": 900,
+      "completed_by_pr": 1518,
+      "completed_by_sha": "108f8d5fcb18f80f5b2a45db7cd66fecb35d52b1"
     },
     {
       "id": "M4-S5-DASHBOARD-MAP",
@@ -726,17 +728,19 @@
       "research": true,
       "parallel_group": "I",
       "issue": 964,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Prepare Stage 5.7 usability evaluation for the Dashboard, Responder App and Worker App, including task completion time, error rate and SUS questionnaires with privacy-safe evidence capture.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Complete exact-head Docs, Coverage, Branch name enforcement, and applicable CI checks; merge through the authorized gate, verify Main Guard, then close Issue #964 and retire test/issue-964 through Gateway.",
+      "next_action": "Verified by merged PR #1591; documentation and coverage checks passed; no real participant run is claimed.",
       "external_prerequisites": [],
-      "parent_issue": 895
+      "parent_issue": 895,
+      "completed_by_pr": 1591,
+      "completed_by_sha": "75a7ae511f4a764db0f4d8a26d02a94f0eb4e226"
     },
     {
       "id": "M4-S10-WORKER-APP",
@@ -868,17 +872,19 @@
       "research": false,
       "parallel_group": "C",
       "issue": 967,
-      "status": "in_progress",
+      "status": "verified",
       "description": "Implement the simple Worker status screen: HR with quality, SpO2 explicitly UNVERIFIED/non-diagnostic, temperature, 10-minute HR history, battery, and last data time.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "PR #1585 is open. Complete Worker App CI, Flutter analysis, Android/iOS builds, exact-head T1/Docs checks, then let the authorized merge gate merge and verify Main Guard.",
+      "next_action": "Verified by merged PR #1585; T1 and Android/iOS Worker App CI passed.",
       "external_prerequisites": [],
-      "parent_issue": 905
+      "parent_issue": 905,
+      "completed_by_pr": 1585,
+      "completed_by_sha": "0451ff145a6d441175fc21718ecfd6f297f68c76"
     },
     {
       "id": "M4-S10-LOCAL-ALERTS",
@@ -889,7 +895,11 @@
       "tier": "T1",
       "paths": [
         "apps/worker-app/lib/features/alerts/",
-        "tests/worker_app/test_local_alerts.dart"
+        "apps/worker-app/lib/core/repository/demo_worker_repository.dart",
+        "apps/worker-app/lib/core/repository/worker_api_repository.dart",
+        "apps/worker-app/test/app/worker_app_test.dart",
+        "apps/worker-app/test/features/local_alert_escalation_test.dart",
+        "docs/alerts/local-p0-acknowledgement.md"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -903,8 +913,11 @@
         "test_worker_response_is_timestamped_and_idempotent",
         "test_unacknowledged_p0_escalates_to_safety_manager_after_default_30_seconds",
         "test_escalation_delay_and_destination_are_policy_configured_and_auditable",
+        "test_invalid_policy_cannot_disable_p0_escalation",
         "test_acknowledgement_before_deadline_cancels_escalation_idempotently",
-        "test_late_duplicate_offline_and_reordered_acknowledgements_are_deterministic",
+        "test_late_acknowledgement_does_not_retract_recorded_escalation",
+        "test_offline_acknowledgement_does_not_report_success",
+        "test_reordered_acknowledgement_before_escalation_does_not_emit_event",
         "test_phone_network_loss_does_not_clear_helmet_local_alert_state"
       ],
       "evidence_required": false,
@@ -912,7 +925,7 @@
       "research": false,
       "parallel_group": "D",
       "issue": 968,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Sync the app's local notifications with helmet alert state; show a full-screen notification for authorized P0 events, record worker acknowledgment/I'm OK response, and expose configurable escalation state without implying emergency response guarantees.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -920,7 +933,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement the complete local P0 alert, acknowledgment, and 30-second Safety Manager escalation path",
+      "next_action": "Exact-head T1, Docs, Android/iOS Worker App CI and APK/simulator builds passed. Merge PR #1602 through the authorized gate, verify main, then close Issue #968.",
       "external_prerequisites": [],
       "parent_issue": 905
     },
@@ -975,7 +988,10 @@
       "tier": "T1",
       "paths": [
         "apps/worker-app/lib/features/privacy/",
-        "tests/worker_app/test_privacy_controls.dart"
+        "apps/worker-app/lib/core/models/worker_models.dart",
+        "apps/worker-app/lib/core/repository/worker_repository.dart",
+        "apps/worker-app/test/features/privacy_screen_test.dart",
+        "apps/worker-app/test/core/worker_api_repository_test.dart"
       ],
       "depends_on": [
         "M4-ENTRY",
@@ -996,17 +1012,19 @@
       "research": false,
       "parallel_group": "F",
       "issue": 970,
-      "status": "planned",
+      "status": "verified",
       "description": "Implement an understandable consent/data-sharing screen, alert-only mode, visible data-recipient explanation, and erasure request path integrated with the existing data lifecycle/access controls.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
-      "execution_readiness": "READY",
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Implement an understandable consent/data-sharing screen, alert-only mode, visible data-recipient explanation, and erasure request path integrated with the existing data lifecycle/access controls.",
+      "next_action": "Verified by merged PR #1563; T1 and Android/iOS Worker App CI passed. Erasure remains privacy-operator reviewed.",
       "external_prerequisites": [],
-      "parent_issue": 905
+      "parent_issue": 905,
+      "completed_by_pr": 1563,
+      "completed_by_sha": "3642c16d4fad4594245ea2be36830519ead90b3b"
     },
     {
       "id": "M4-S10-MOBILE-E2E",

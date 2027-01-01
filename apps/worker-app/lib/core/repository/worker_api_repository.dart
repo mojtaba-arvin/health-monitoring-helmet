@@ -112,6 +112,7 @@ class WorkerApiRepository implements WorkerRepository {
   Future<WorkerAlertEscalation> recordP0Escalation(
     String alertId, {
     required DateTime occurredAtUtc,
+    required String recipient,
   }) async {
     final template = routes.p0EscalationTemplate;
     if (alertId.trim().isEmpty ||
@@ -126,7 +127,7 @@ class WorkerApiRepository implements WorkerRepository {
     );
     final payload = await client.postJson(path, {
       'event_type': 'p0_unacknowledged',
-      'recipient': 'site_safety_manager',
+      'recipient': recipient,
       'occurred_at_utc': occurredAtUtc.toUtc().toIso8601String(),
     }, idempotencyKey: idempotencyKey);
     return WorkerAlertEscalation(

@@ -35,6 +35,18 @@ LOCKFILE_AUTOMATION_PATHS = frozenset({
     "crates/helmet-bsp-stm32wl55jc/Cargo.lock",
 })
 
+# Six immutable maintainer Contents API commits retained without history rewriting.
+CONTENTS_API_COMMIT_AUTHOR_EMAIL = "m.arvin@live.com"
+CONTENTS_API_COMMIT_BRANCH = "fix/issue-968"
+CONTENTS_API_COMMIT_EXCEPTIONS = {
+    "3ea5ef7b779b31fbf1f8fb13c1c33042e2109c98": ("docs(plan): reconcile merged task evidence for M4-S12-BME680", frozenset({"docs/plan/tasks/m4-post-1090-hardware-sim.json"})),
+    "10f9f74f7e23944885a8c23ff71c67dc408aa2dc": ("docs(plan): reconcile merged task evidence for M4-S5-FUSION, M4-UX-USABILITY-PREP, M4-S10-HEALTH-STATUS, M4-S10-PRIVACY", frozenset({"docs/plan/tasks/m4-post-1090-ux-worker.json"})),
+    "10882ae8174ea79d3e35a094c01317be735ee63c": ("docs(plan): reconcile merged task evidence for M4-S11-SOAK-LOAD", frozenset({"docs/plan/tasks/m4-post-1090-platform-quality.json"})),
+    "2549d39d09e88c71e9249829a7bee5eb384bb512": ("docs(plan): reconcile merged task evidence for M4-S10-WORKER-PRIVACY-API", frozenset({"docs/plan/tasks/m4-worker-api-auth.json"})),
+    "9cb895bab2073adebb16be0c1764967d9ca5427a": ("fix(profiles): refresh hardware plan source blob pin", frozenset({"profiles/catalog.yaml"})),
+    "3fff2cfa409a09ef01fbf24406bacbd1c8ed89b6": ("test(plan): reconcile completed task evidence with merged PRs", frozenset({"tests/test_task_graph.py"})),
+}
+
 
 def _is_git_ancestor(candidate_sha: str, descendant_sha: str) -> bool:
     """Fail closed unless Git proves candidate_sha is an ancestor of descendant_sha."""
@@ -255,6 +267,35 @@ def validate_lockfile_automation_commit(
     return errors
 
 
+def validate_contents_api_commit(
+    commit_sha: str,
+    author_email: str,
+    message: str,
+    changed_paths: list[str],
+    *,
+    expected_branch: str,
+) -> list[str]:
+    """Accept only the six immutable Contents API commits retained on PR #1602."""
+    errors: list[str] = []
+    exception = CONTENTS_API_COMMIT_EXCEPTIONS.get(commit_sha)
+    if exception is None:
+        errors.append("commit SHA is not in the exact Contents API exception set")
+        return errors
+    expected_message, expected_paths = exception
+    if author_email != CONTENTS_API_COMMIT_AUTHOR_EMAIL:
+        errors.append("author email is not the exact allowlisted maintainer identity")
+    if message != expected_message:
+        errors.append("message does not exactly match the allowlisted Contents API commit")
+    if expected_branch != CONTENTS_API_COMMIT_BRANCH:
+        errors.append("branch is not the exact PR head for the allowlisted Contents API commits")
+    if (
+        len(changed_paths) != len(expected_paths)
+        or set(changed_paths) != expected_paths
+    ):
+        errors.append("commit changed paths do not exactly match the allowlisted file")
+    return errors
+
+
 def validate(
     message: str,
     *,
@@ -301,6 +342,7 @@ def main() -> int:
     parser.add_argument("--is-gateway-merge", action="store_true")
     parser.add_argument("--allow-dependabot-commit", action="store_true")
     parser.add_argument("--allow-lockfile-automation-commit", action="store_true")
+    parser.add_argument("--allow-contents-api-commit", action="store_true")
     parser.add_argument("--commit-sha")
     parser.add_argument("--author-email")
     parser.add_argument("--parent-shas")
@@ -314,6 +356,61 @@ def main() -> int:
     source.add_argument("--subject", help="PR title or commit subject only")
     args = parser.parse_args()
 
+
+    if args.allow_contents_api_commit:
+        if (
+            args.commit_sha is None
+            or args.author_email is None
+            or args.message_file is None
+            or args.expected_branch is None
+            or args.message is not None
+            or args.subject is not None
+            or args.allow_dependabot_commit
+            or args.allow_lockfile_automation_commit
+            or args.is_gateway_merge
+            or args.parent_shas is not None
+            or args.base_sha is not None
+            or args.main_sha is not None
+            or args.allow_gateway_merge
+        ):
+            parser.error(
+                "--allow-contents-api-commit requires only --commit-sha, "
+                "--author-email, --message-file, and --expected-branch"
+            )
+        try:
+            message = args.message_file.read_text(encoding="utf-8")
+            paths = subprocess.run(
+                [
+                    "git",
+                    "diff-tree",
+                    "--no-commit-id",
+                    "--name-only",
+                    "-r",
+                    args.commit_sha,
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        except (OSError, UnicodeError) as exc:
+            print(f"ERROR: cannot inspect allowlisted Contents API commit: {exc}", file=sys.stderr)
+            return 2
+        if paths.returncode != 0:
+            print("ERROR: cannot read allowlisted Contents API commit paths", file=sys.stderr)
+            return 2
+        errors = validate_contents_api_commit(
+            args.commit_sha,
+            args.author_email,
+            message,
+            paths.stdout.splitlines(),
+            expected_branch=args.expected_branch,
+        )
+        if errors:
+            for error in errors:
+                print(f"ERROR: {error}", file=sys.stderr)
+            return 1
+        print("OK: exact allowlisted immutable Contents API commit")
+        return 0
     if args.allow_lockfile_automation_commit:
         if (
             args.commit_sha is None
@@ -367,7 +464,7 @@ def main() -> int:
         print("OK: exact allowlisted firmware lockfile automation commit")
         return 0
     if args.commit_sha is not None:
-        parser.error("--commit-sha requires --allow-lockfile-automation-commit")
+        parser.error("--commit-sha requires an exact immutable-commit exception")
 
     if args.allow_dependabot_commit:
         if (

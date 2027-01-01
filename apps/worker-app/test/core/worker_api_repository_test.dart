@@ -70,6 +70,7 @@ WorkerApiRepository _repository(_FakeTransport transport) {
       privacyErasureRequests: '/v1/worker/data-rights/erasure-requests',
       privacyErasureRequestTemplate:
           '/v1/worker/data-rights/erasure-requests/{request_id}',
+      p0EscalationTemplate: '/v1/worker/alerts/{alert_id}/escalations',
     ),
     pairingController: _FakePairingController(),
   );
@@ -164,6 +165,60 @@ void main() {
     expect(
       transport.requestHeaders[0]['Idempotency-Key'],
       transport.requestHeaders[1]['Idempotency-Key'],
+    );
+  });
+
+  test('posts an auditable P0 escalation to the configured recipient', () async {
+    final transport = _FakeTransport([
+      const WorkerApiResponse(
+        statusCode: 201,
+        body:
+            '{"id":"escalation-1","recipient":"site_safety_manager","status":"accepted"}',
+      ),
+    ]);
+    final repository = _repository(transport);
+
+    final event = await repository.recordP0Escalation(
+      'p0-alert-1',
+      occurredAtUtc: DateTime.utc(2027, 1, 1, 12),
+      recipient: 'site_safety_manager',
+    );
+
+    expect(event.id, 'escalation-1');
+    expect(event.recipient, 'site_safety_manager');
+    expect(event.idempotencyKey, 'p0-escalation:p0-alert-1');
+    expect(
+      transport.requestHeaders.single['Idempotency-Key'],
+      'p0-escalation:p0-alert-1',
+    );
+    expect(
+      transport.bodies.single,
+      contains('"event_type":"p0_unacknowledged"'),
+    );
+    expect(
+      transport.bodies.single,
+      contains('"recipient":"site_safety_manager"'),
+    );
+    expect(
+      transport.bodies.single,
+      contains('"occurred_at_utc":"2027-01-01T12:00:00.000Z"'),
+    );
+  });
+
+  test('test_offline_acknowledgement_does_not_report_success', () async {
+    final transport = _FakeTransport([
+      const WorkerApiResponse(statusCode: 503, body: '{"error":"offline"}'),
+    ]);
+    final repository = _repository(transport);
+
+    await expectLater(
+      repository.acknowledgeLocalAlert('p0-offline-1'),
+      throwsA(isA<WorkerApiException>()),
+    );
+    expect(transport.methods, ['POST']);
+    expect(
+      transport.requestedUris.single.path,
+      '/v1/worker/alerts/p0-offline-1/acknowledgements',
     );
   });
 

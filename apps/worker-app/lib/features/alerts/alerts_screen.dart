@@ -14,6 +14,7 @@ class AlertsScreen extends StatefulWidget {
     this.monotonicElapsed,
     this.utcNow,
     this.isActive = true,
+    this.escalationPolicy = const LocalAlertEscalationPolicy(),
     super.key,
   });
 
@@ -22,6 +23,7 @@ class AlertsScreen extends StatefulWidget {
   final Duration Function()? monotonicElapsed;
   final DateTime Function()? utcNow;
   final bool isActive;
+  final LocalAlertEscalationPolicy escalationPolicy;
 
   @override
   State<AlertsScreen> createState() => _AlertsScreenState();
@@ -36,6 +38,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
   bool _processing = false;
   bool _p0DialogShown = false;
   String? _escalationFailure;
+  String? _acknowledgementFailure;
 
   @override
   void initState() {
@@ -43,6 +46,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
     _stopwatch = Stopwatch()..start();
     _tracker = LocalAlertEscalationTracker(
       elapsed: widget.monotonicElapsed ?? (() => _stopwatch.elapsed),
+      policy: widget.escalationPolicy,
     );
     _alerts = _loadAlerts();
     if (widget.isActive) {
@@ -160,6 +164,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
           final event = await widget.repository.recordP0Escalation(
             alertId,
             occurredAtUtc: (widget.utcNow ?? DateTime.now)().toUtc(),
+            recipient: widget.escalationPolicy.recipient,
           );
           _tracker.markRecorded(alertId);
           if (mounted &&
@@ -172,7 +177,8 @@ class _AlertsScreenState extends State<AlertsScreen> {
             });
           }
         } on Object {
-          _tracker.markRecorded(alertId);
+          // Keep the alert eligible for retry; only a successfully recorded
+          // escalation may be marked complete.
           if (mounted) {
             setState(() {
               _escalationFailure =
@@ -189,7 +195,21 @@ class _AlertsScreenState extends State<AlertsScreen> {
 
   Future<void> _acknowledge(String alertId) async {
     if (!widget.policy.allows(WorkerPermission.acknowledgeLocalStatus)) return;
-    await widget.repository.acknowledgeLocalAlert(alertId);
+    try {
+      await widget.repository.acknowledgeLocalAlert(alertId);
+    } on Object {
+      if (mounted) {
+        setState(() {
+          _acknowledgementFailure =
+              'Acknowledgement could not be recorded. The alert remains unacknowledged; follow the site safety procedure.';
+        });
+      }
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _acknowledgementFailure = null;
+    });
     await _reload();
   }
 
@@ -241,6 +261,11 @@ class _AlertsScreenState extends State<AlertsScreen> {
                           child: const Text('Acknowledge locally'),
                         ),
                 ),
+              ),
+            if (_acknowledgementFailure != null)
+              ListTile(
+                leading: const Icon(Icons.error_outline),
+                title: Text(_acknowledgementFailure!),
               ),
             if (_escalationFailure != null)
               ListTile(

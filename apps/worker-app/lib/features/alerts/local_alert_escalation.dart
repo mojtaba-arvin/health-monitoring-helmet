@@ -1,17 +1,36 @@
 import '../../core/models/worker_models.dart';
 
+/// Policy for the phone-side P0 acknowledgement and escalation window.
+class LocalAlertEscalationPolicy {
+  const LocalAlertEscalationPolicy({
+    this.acknowledgementWindow = const Duration(seconds: 30),
+    this.recipient = 'site_safety_manager',
+  });
+
+  static const defaultAcknowledgementWindow = Duration(seconds: 30);
+  static const defaultRecipient = 'site_safety_manager';
+
+  final Duration acknowledgementWindow;
+  final String recipient;
+}
+
 /// Measures the P0 acknowledgement window using a monotonic elapsed clock.
-/// The default is 30 seconds from first presentation in this app process.
 class LocalAlertEscalationTracker {
   LocalAlertEscalationTracker({
     required Duration Function() elapsed,
-    this.delay = const Duration(seconds: 30),
-  }) : _elapsed = elapsed;
-
-  static const defaultDelay = Duration(seconds: 30);
+    this.policy = const LocalAlertEscalationPolicy(),
+  }) : _elapsed = elapsed {
+    if (policy.acknowledgementWindow <= Duration.zero ||
+        policy.recipient.trim().isEmpty) {
+      throw ArgumentError(
+        'P0 escalation policy must have a positive delay and recipient.',
+      );
+    }
+  }
 
   final Duration Function() _elapsed;
-  final Duration delay;
+  final LocalAlertEscalationPolicy policy;
+  Duration get delay => policy.acknowledgementWindow;
   final Map<String, Duration> _presentedAt = {};
   final Set<String> _recorded = {};
 
