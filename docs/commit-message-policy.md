@@ -52,16 +52,26 @@ subject to the ordinary strict commit-message and identity gates.
 
 ## One-time immutable GitHub Contents API commit exception
 
-T1 accepts one immutable maintainer Contents API commit retained on PR #1602:
-SHA `3fff2cfa409a09ef01fbf24406bacbd1c8ed89b6`, author email
-`m.arvin@live.com`, exact message
-`test(plan): reconcile completed task evidence with merged PRs`, and exactly
-one changed path: `tests/test_task_graph.py`. It is valid only on the exact
-`fix/issue-968` PR head. The commit was created before the commit-message
-pre-creation check was applied to the Contents API transport. It is not rewritten
-because repository policy prohibits history rewriting; instead, the validator
-pins its SHA, author, message, branch and changed-path set. No other Contents API
-commit is exempt, and all subsequent commits require the ordinary Issue trailer.
+T1 accepts exactly six immutable maintainer Contents API commits retained on PR
+#1602. Each is bound to the exact SHA, author email `m.arvin@live.com`, full
+message, one changed path, and PR head `fix/issue-968`:
+
+| SHA | Exact message | Exact changed path |
+|---|---|---|
+| `3ea5ef7b779b31fbf1f8fb13c1c33042e2109c98` | `docs(plan): reconcile merged task evidence for M4-S12-BME680` | `docs/plan/tasks/m4-post-1090-hardware-sim.json` |
+| `10f9f74f7e23944885a8c23ff71c67dc408aa2dc` | `docs(plan): reconcile merged task evidence for M4-S5-FUSION, M4-UX-USABILITY-PREP, M4-S10-HEALTH-STATUS, M4-S10-PRIVACY` | `docs/plan/tasks/m4-post-1090-ux-worker.json` |
+| `10882ae8174ea79d3e35a094c01317be735ee63c` | `docs(plan): reconcile merged task evidence for M4-S11-SOAK-LOAD` | `docs/plan/tasks/m4-post-1090-platform-quality.json` |
+| `2549d39d09e88c71e9249829a7bee5eb384bb512` | `docs(plan): reconcile merged task evidence for M4-S10-WORKER-PRIVACY-API` | `docs/plan/tasks/m4-worker-api-auth.json` |
+| `9cb895bab2073adebb16be0c1764967d9ca5427a` | `fix(profiles): refresh hardware plan source blob pin` | `profiles/catalog.yaml` |
+| `3fff2cfa409a09ef01fbf24406bacbd1c8ed89b6` | `test(plan): reconcile completed task evidence with merged PRs` | `tests/test_task_graph.py` |
+
+These commits were created through the GitHub Contents API before the
+pre-creation commit-message validator was applied to that transport. They are
+not rewritten because repository policy prohibits history rewriting. The
+exception is restricted to this immutable six-commit set; every other commit,
+including all later commits on the branch, must satisfy the ordinary Issue
+trailer and identity gates. It grants no general exemption to Contents API
+commits or to the maintainer identity.
 
 ## Narrow Gateway update-branch merge exception
 
