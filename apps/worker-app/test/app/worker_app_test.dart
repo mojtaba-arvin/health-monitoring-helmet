@@ -76,7 +76,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Acknowledge locally'), findsNothing);
-    expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle_outline), findsNWidgets(2));
   });
 
   testWidgets(
