@@ -118,9 +118,9 @@ impl GyroRange {
     pub const fn register_bits(self) -> u8 {
         match self { Self::Dps250 => 0, Self::Dps500 => 1, Self::Dps1000 => 2, Self::Dps2000 => 3 }
     }
-    /// Sensitivity numerator in half-count units per degree/second.
-    pub const fn sensitivity_half_lsb_per_dps(self) -> u16 {
-        match self { Self::Dps250 => 262, Self::Dps500 => 131, Self::Dps1000 => 66, Self::Dps2000 => 33 }
+    /// Sensitivity in tenths of raw counts per degree/second, preserving the datasheet's fractional values.
+    pub const fn sensitivity_lsb_per_dps_x10(self) -> u16 {
+        match self { Self::Dps250 => 1_310, Self::Dps500 => 655, Self::Dps1000 => 328, Self::Dps2000 => 164 }
     }
 }
 
@@ -463,6 +463,10 @@ mod tests {
         assert_eq!(GyroRange::Dps500.register_bits(), 1);
         assert_eq!(GyroRange::Dps1000.register_bits(), 2);
         assert_eq!(GyroRange::Dps2000.register_bits(), 3);
+        assert_eq!(GyroRange::Dps250.sensitivity_lsb_per_dps_x10(), 1_310);
+        assert_eq!(GyroRange::Dps500.sensitivity_lsb_per_dps_x10(), 655);
+        assert_eq!(GyroRange::Dps1000.sensitivity_lsb_per_dps_x10(), 328);
+        assert_eq!(GyroRange::Dps2000.sensitivity_lsb_per_dps_x10(), 164);
     }
 
     #[test]
