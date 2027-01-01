@@ -254,10 +254,10 @@ class ResearchEnvironmentTests(unittest.TestCase):
             pseudonymizer.pseudonymize("participant-007"),
             pseudonymizer.pseudonymize("participant-007"),
         )
-            self.assertNotEqual(
-                pseudonymizer.pseudonymize("participant-007"),
-                pseudonymizer.pseudonymize("participant-008"),
-            )
+        self.assertNotEqual(
+            pseudonymizer.pseudonymize("participant-007"),
+            pseudonymizer.pseudonymize("participant-008"),
+        )
 
     def test_lineage_links_import_to_transform_experiment_and_result(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
