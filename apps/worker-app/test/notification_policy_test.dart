@@ -82,10 +82,11 @@ void main() {
       ),
     );
 
-    // The platform-neutral decision always preserves the app's accessible
-    // acknowledgement action; persistence/idempotency belongs to repository.
+    // The policy preserves the accessible action; repository tests verify
+    // idempotent persistence and the existing alert audit record.
     expect(decision.acknowledgementAvailable, isTrue);
     expect(decision.showInAppAlert, isTrue);
+    expect(decision.preserveLocalAlert, isTrue);
   });
 
   test('test_phone_notification_failure_does_not_clear_helmet_local_alert', () {
@@ -103,6 +104,7 @@ void main() {
       expect(decision.postSystemNotification, isFalse);
       expect(decision.showInAppAlert, isTrue);
       expect(decision.acknowledgementAvailable, isTrue);
+      expect(decision.preserveLocalAlert, isTrue);
     }
   });
 
@@ -137,5 +139,51 @@ void main() {
     expect(decision.playSound, isFalse);
     expect(decision.vibrate, isFalse);
     expect(decision.explanation, contains('quietly'));
+  });
+
+  test('background app uses system notification instead of in-app overlay', () {
+    final decision = policy.evaluate(
+      const WorkerUrgentNotificationContext(
+        platform: WorkerNotificationPlatform.android,
+        permission: WorkerNotificationPermission.granted,
+        appLifecycle: WorkerAppLifecycleState.background,
+      ),
+    );
+
+    expect(decision.postSystemNotification, isTrue);
+    expect(decision.showInAppAlert, isFalse);
+    expect(decision.notificationChannelId, 'worker_urgent_p0');
+    expect(decision.acknowledgementAvailable, isTrue);
+    expect(decision.explanation, contains('backgrounded'));
+  });
+
+  test('terminated app does not claim it can post a runtime notification', () {
+    final decision = policy.evaluate(
+      const WorkerUrgentNotificationContext(
+        platform: WorkerNotificationPlatform.ios,
+        permission: WorkerNotificationPermission.granted,
+        appLifecycle: WorkerAppLifecycleState.terminated,
+      ),
+    );
+
+    expect(decision.postSystemNotification, isFalse);
+    expect(decision.showInAppAlert, isFalse);
+    expect(decision.preserveLocalAlert, isTrue);
+    expect(decision.explanation, contains('not running'));
+  });
+
+  test('offline device preserves local alert without claiming remote delivery', () {
+    final decision = policy.evaluate(
+      const WorkerUrgentNotificationContext(
+        platform: WorkerNotificationPlatform.android,
+        permission: WorkerNotificationPermission.granted,
+        deviceOnline: false,
+      ),
+    );
+
+    expect(decision.postSystemNotification, isTrue);
+    expect(decision.preserveLocalAlert, isTrue);
+    expect(decision.remoteDeliveryClaimed, isFalse);
+    expect(decision.explanation, contains('Network is unavailable'));
   });
 }
