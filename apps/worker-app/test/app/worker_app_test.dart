@@ -91,9 +91,13 @@ void main() {
       expect(find.text('Urgent worker alert'), findsOneWidget);
       final acknowledgementAction = find.text("I'm OK · acknowledge alert");
       expect(acknowledgementAction, findsOneWidget);
+      final acknowledgementButton = find.ancestor(
+        of: acknowledgementAction,
+        matching: find.byType(TextButton),
+      );
       expect(
         tester
-            .getSemantics(acknowledgementAction)
+            .getSemantics(acknowledgementButton)
             .hasAction(SemanticsAction.tap),
         isTrue,
       );
