@@ -294,7 +294,7 @@ pub const BUILTIN_DRIVER_CATALOG: &[DriverManifest] = &[
         source_redistribution_allowed: true,
         firmware_redistribution_allowed: true,
         dependencies: &[],
-        conformance: DriverConformance::InterfaceContract,
+        conformance: DriverConformance::HostTested,
         known_limitations: &[
             "MPU-6050 I2C interface only; MPU-6000 SPI capability is not attributed to this part.",
             "Raw signed counts only; no orientation, fall classification, or physiological inference.",
@@ -761,7 +761,7 @@ mod tests {
         );
         assert_eq!(BUILTIN_DRIVER_CATALOG[4].driver_id, "tdk.icm42686.imu");
         assert_eq!(BUILTIN_DRIVER_CATALOG[5].driver_id, "ublox.max-m10s.gnss");
-        for index in [0, 1, 4] {
+        for index in [0, 1, 3, 4] {
             assert_eq!(
                 BUILTIN_DRIVER_CATALOG[index].conformance,
                 DriverConformance::HostTested
@@ -773,7 +773,7 @@ mod tests {
         );
         assert_eq!(
             BUILTIN_DRIVER_CATALOG[3].conformance,
-            DriverConformance::InterfaceContract
+            DriverConformance::HostTested
         );
         assert!(BUILTIN_DRIVER_CATALOG[3]
             .known_limitations

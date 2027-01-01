@@ -191,7 +191,7 @@ class ProfileCatalogTests(unittest.TestCase):
             for component in self.catalog["components"]
             if component["driver"]["state"] == "RESOLVER_METADATA_HOST_TESTED"
         ]
-        self.assertEqual(3, len(catalog_driver_entries))
+        self.assertEqual(4, len(catalog_driver_entries))
         catalog_drivers = {
             component["driver"]["driver_id"]: component["driver"]
             for component in catalog_driver_entries
@@ -200,11 +200,12 @@ class ProfileCatalogTests(unittest.TestCase):
             "adi.max86141.ppg",
             "bosch.bme280.environment",
             "tdk.icm42686.imu",
+            "invensense.mpu6050.imu",
         }
-        all_metadata_ids = host_tested_ids | {"bosch.bme680.environment", "invensense.mpu6050.imu", "ublox.max-m10s.gnss"}
+        all_metadata_ids = host_tested_ids | {"bosch.bme680.environment", "ublox.max-m10s.gnss"}
         self.assertEqual(all_metadata_ids, set(matrix_by_id))
         self.assertEqual(host_tested_ids, set(catalog_drivers))
-        self.assertEqual(3, len(catalog_drivers))
+        self.assertEqual(4, len(catalog_drivers))
 
         rust_path = ROOT / "crates" / "helmet-hal" / "src" / "driver_catalog.rs"
         rust_source = rust_path.read_text(encoding="utf-8")
@@ -254,8 +255,8 @@ class ProfileCatalogTests(unittest.TestCase):
             for driver_id, version, revision, conformance in doc_rows
         }
         self.assertEqual(all_metadata_ids, set(doc_entries))
-        self.assertIn("three HOST_TESTED driver crate entries", matrix_doc)
-        self.assertIn("two INTERFACE_CONTRACT raw-driver entries (BME680 and MPU-6050)", matrix_doc)
+        self.assertIn("four HOST_TESTED driver crate entries", matrix_doc)
+        self.assertIn("one INTERFACE_CONTRACT raw-driver entry (BME680)", matrix_doc)
         self.assertIn("one UNVERIFIED u-blox M10 metadata candidate", matrix_doc)
         self.assertRegex(
             matrix_doc,
@@ -287,7 +288,7 @@ class ProfileCatalogTests(unittest.TestCase):
                 self.assertEqual(entry["image_state"], current["image_state"])
                 self.assertEqual(entry["target_firmware_included"], current["target_firmware_included"])
                 self.assertEqual(entry["physical_status"], current["physical_status"])
-            elif driver_id in {"bosch.bme680.environment", "invensense.mpu6050.imu"}:
+            elif driver_id == "bosch.bme680.environment":
                 self.assertEqual("INTERFACE_CONTRACT", entry["conformance"])
                 self.assertNotIn(driver_id, catalog_drivers)
             else:

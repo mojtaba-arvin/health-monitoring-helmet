@@ -753,7 +753,9 @@
         "profiles/catalog.yaml",
         "schemas/profile-catalog.schema.json",
         "tests/test_mpu6050_driver.py",
-        "tests/test_profile_catalog.py"
+        "tests/test_profile_catalog.py",
+        "tests/test_container_contract.py",
+        "tests/test_hardware_compatibility_matrix.py"
       ],
       "depends_on": [
         "M4-COMPATIBILITY-MATRIX",
@@ -784,24 +786,28 @@
         "test_mpu6050_fifo_interrupt_and_overflow_contract_is_bounded",
         "test_mpu6050_fault_recovery_and_stale_status_are_explicit",
         "test_driver_conformance_runs_without_hardware",
-        "test_driver_does_not_share_unlike_part_ranges_with_other_imus"
+        "test_driver_does_not_share_unlike_part_ranges_with_other_imus",
+        "test_mpu6050_source_and_errata_review_is_explicit",
+        "test_mpu6050_no_std_driver_cross_compiles_for_stm32_target"
       ],
       "evidence_required": false,
       "human_gate": false,
       "research": true,
       "parallel_group": "B",
       "issue": 983,
-      "status": "planned",
+      "status": "verified",
       "description": "Implement the separate MPU6050 accelerometer/gyroscope adapter behind the project raw IMU role contract using exact part revision, register/FIFO behavior, calibration and source licensing.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
-      "agent_executable": true,
-      "execution_readiness": "READY",
+      "agent_executable": false,
+      "execution_readiness": "COMPLETE",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Run exact-head Rust/Python host conformance and resolver/catalog checks; fix failures, then retain target firmware and physical/HIL as UNVERIFIED.",
+      "next_action": "No remaining driver implementation work. Exact-head Rust/Python conformance, the pinned STM32 target crate cross-check, and resolver/catalog/security checks passed; target firmware inclusion, board pairing, calibration, physical support and HIL remain UNVERIFIED.",
       "external_prerequisites": [],
-      "parent_issue": 907
+      "parent_issue": 907,
+      "completed_by_pr": 1612,
+      "completed_by_sha": "3f1797e0fce5ab4490ea61c171a6beacf720e0a8"
     },
     {
       "id": "M4-S12-BME680",
