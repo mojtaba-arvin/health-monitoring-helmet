@@ -317,6 +317,7 @@
           "type": "string",
           "enum": [
             "RESOLVER_METADATA_HOST_TESTED",
+            "RESOLVER_METADATA_INTERFACE_CONTRACT",
             "HOST_CRATE_ONLY",
             "NOT_IMPLEMENTED",
             "UNKNOWN"
@@ -703,7 +704,12 @@
             "type": "object",
             "properties": {
               "kind": {
-                "const": "official_datasheet"
+                "type": "string",
+                "enum": [
+                  "official_datasheet",
+                  "official_product_page",
+                  "official_software_org"
+                ]
               },
               "uri": {
                 "type": "string",
@@ -720,7 +726,11 @@
           "uniqueItems": false
         },
         "errata_review_state": {
-          "const": "NOT_REVIEWED"
+          "type": "string",
+          "enum": [
+            "NOT_REVIEWED",
+            "NO_SEPARATE_ERRATA_IDENTIFIED"
+          ]
         },
         "license_review_state": {
           "type": "string",
@@ -728,6 +738,23 @@
             "DRIVER_LICENSE_PINNED",
             "NOT_REVIEWED"
           ]
+        },
+        "upstream_source_review_state": {
+          "type": "string",
+          "enum": [
+            "NOT_REVIEWED",
+            "NO_MPU6050_SOURCE_IDENTIFIED",
+            "OFFICIAL_SOURCE_IDENTIFIED"
+          ]
+        },
+        "upstream_source_references": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uri"
+          },
+          "minItems": 0,
+          "uniqueItems": true
         }
       },
       "required": [

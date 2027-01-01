@@ -742,14 +742,41 @@
       "area": "hardware",
       "tier": "T1",
       "paths": [
+        "Cargo.lock",
+        "Cargo.toml",
         "crates/helmet-drivers-imu-mpu6050/",
-        "tests/test_mpu6050_driver.py"
+        "crates/helmet-hal/src/driver_catalog.rs",
+        "crates/helmet-py/src/main.rs",
+        "docs/hardware/container-support-matrix.md",
+        "docs/hardware/supported-matrix.yaml",
+        "drivers/catalog/README.md",
+        "profiles/catalog.yaml",
+        "schemas/profile-catalog.schema.json",
+        "tests/test_mpu6050_driver.py",
+        "tests/test_profile_catalog.py"
       ],
       "depends_on": [
-        "M4-ENTRY",
+        "M4-COMPATIBILITY-MATRIX",
         "M4-DRIVER-CATALOG",
         "M4-DRIVER-CONFORMANCE",
-        "M4-IMU-ICM42686"
+        "M4-ENTRY",
+        "M4-ENV-BME280",
+        "M4-FND-SECURE-BOOT",
+        "M4-IMU-ICM42686",
+        "M4-PLAN-RESP-READY",
+        "M4-S11-DR",
+        "M4-S12-BME680",
+        "M4-S12-GNSS-M10",
+        "M4-S13-KICAD-CI",
+        "M4-S13-SIGNAL-INTEGRITY",
+        "M4-S4-BSP-FOUNDATION",
+        "M4-S4-BSP-NRF-DONGLE",
+        "M4-S4-CI-MATRIX",
+        "M4-S5-LOCATION-CONST-CLEANUP",
+        "M4-S5-LOCATION-CONTRACT",
+        "M4-S6-DRIVER-COUNT-DOCS",
+        "M4-S6-PROFILE-CATALOG",
+        "M4-S6-WIZARD-SIM-ACTIVATION"
       ],
       "acceptance": [
         "test_mpu6050_identity_ranges_and_register_layout_match_datasheet",
@@ -772,7 +799,7 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Pin exact part/driver facts and implement the bounded host-testable vertical slice",
+      "next_action": "Run exact-head Rust/Python host conformance and resolver/catalog checks; fix failures, then retain target firmware and physical/HIL as UNVERIFIED.",
       "external_prerequisites": [],
       "parent_issue": 907
     },
