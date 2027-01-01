@@ -13,6 +13,7 @@ class AlertsScreen extends StatefulWidget {
     required this.policy,
     this.monotonicElapsed,
     this.utcNow,
+    this.isActive = true,
     super.key,
   });
 
@@ -20,6 +21,7 @@ class AlertsScreen extends StatefulWidget {
   final WorkerRolePolicy policy;
   final Duration Function()? monotonicElapsed;
   final DateTime Function()? utcNow;
+  final bool isActive;
 
   @override
   State<AlertsScreen> createState() => _AlertsScreenState();
@@ -43,16 +45,29 @@ class _AlertsScreenState extends State<AlertsScreen> {
       elapsed: widget.monotonicElapsed ?? (() => _stopwatch.elapsed),
     );
     _alerts = _loadAlerts();
-    _alerts.then(_showInitialP0IfNeeded);
+    if (widget.isActive) {
+      _alerts.then(_showInitialP0IfNeeded);
+    }
     _timer = Timer.periodic(
       const Duration(seconds: 1),
       (_) => _processDueEscalations(),
     );
   }
 
+  @override
+  void didUpdateWidget(covariant AlertsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.isActive && widget.isActive) {
+      _alerts = _loadAlerts();
+      _alerts.then(_showInitialP0IfNeeded);
+    }
+  }
+
   Future<List<WorkerAlert>> _loadAlerts() async {
     final alerts = await widget.repository.loadAlerts();
-    _tracker.observe(alerts);
+    if (widget.isActive) {
+      _tracker.observe(alerts);
+    }
     return alerts;
   }
 
@@ -63,7 +78,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
   }
 
   Future<void> _showInitialP0IfNeeded(List<WorkerAlert> alerts) async {
-    if (!mounted || _p0DialogShown) return;
+    if (!mounted || !widget.isActive || _p0DialogShown) return;
     WorkerAlert? urgent;
     for (final item in alerts) {
       if (item.priority == WorkerAlertPriority.p0 && !item.acknowledged) {
@@ -134,7 +149,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
   }
 
   Future<void> _processDueEscalations() async {
-    if (_processing || !mounted) return;
+    if (_processing || !mounted || !widget.isActive) return;
     _processing = true;
     try {
       final alerts = await widget.repository.loadAlerts();
