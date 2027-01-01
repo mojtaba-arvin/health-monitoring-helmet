@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "scenario_id": "full-helmet-sim-v1",
+  "seed": 42,
+  "configuration_id": 42,
+  "samples": {
+    "ppg": {
+      "red_adc_count": 1000000,
+      "infrared_adc_count": 800000
+    },
+    "imu": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        10,
+        0,
+        0
+      ],
+      [
+        20,
+        0,
+        0
+      ]
+    ],
+    "environmental": {
+      "temperature_raw": 215,
+      "humidity_raw": 450,
+      "pressure_raw": 101325
+    },
+    "location": {
+      "latitude_microdegree": 0,
+      "longitude_microdegree": 0,
+      "floor_index": 0
+    }
+  },
+  "transport": {
+    "preferred": "ble",
+    "fallback": "lte",
+    "ble_packet_loss_permille": 1000,
+    "lte_packet_loss_permille": 0
+  },
+  "evidence_scope": "SOFTWARE_SIMULATION_ONLY",
+  "human_data": false
+}
