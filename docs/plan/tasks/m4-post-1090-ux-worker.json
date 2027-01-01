@@ -962,7 +962,9 @@
         "M4-S5-LOCATION-CONTRACT",
         "M4-S7-SIM-GATEWAY-CLIENT",
         "M4-S10-LOCAL-ALERTS",
-        "M4-S10-WORKER-PRIVACY-API"
+        "M4-S10-WORKER-PRIVACY-API",
+        "M4-S12-BME680",
+        "M4-S3-FALL-PROTOCOL"
       ],
       "acceptance": [
         "test_sos_requires_hold_confirmation_before_request",
