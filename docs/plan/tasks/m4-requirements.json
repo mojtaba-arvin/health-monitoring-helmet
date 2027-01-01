@@ -1705,6 +1705,7 @@
       "area": "evidence",
       "tier": "T1",
       "paths": [
+        "docs/adr/0040-isolated-synthetic-first-research-environment.md",
         "research/",
         "schemas/research-dataset.schema.json",
         "tests/test_research_environment.py"
@@ -1714,7 +1715,6 @@
         "M4-S14-IMPORT-WIZARD",
         "M4-DATA-LIFECYCLE",
         "M4-IDENTITY-AUDIT",
-        "M5-ETHICS",
         "M5-DATA-FLOW-PREP"
       ],
       "acceptance": [
@@ -1731,7 +1731,7 @@
       "research": true,
       "parallel_group": "D",
       "issue": 1003,
-      "status": "planned",
+      "status": "in_progress",
       "description": "Create the separate Research Environment required by the source: isolated local workspace, dataset catalog/owner/source/retention, pseudonymization, versioned consent records, scoped researcher access, lineage and lifecycle controls.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
@@ -1739,8 +1739,10 @@
       "execution_readiness": "READY",
       "lifecycle_boundary": "SOFTWARE_PRODUCT_COMPLETION",
       "mandatory_gate": false,
-      "next_action": "Create the separate Research Environment required by the source: isolated local workspace, dataset catalog/owner/source/retention, pseudonymization, versioned consent records, scoped researcher access, lineage and lifecycle controls",
-      "external_prerequisites": [],
+      "next_action": "Complete the allowlisted synthetic-only workspace, pinned dataset catalog, isolated consent registry, scoped access, pseudonymized export, finite retention, and linked lineage; keep human-data operations disabled.",
+      "external_prerequisites": [
+        "M5-ETHICS (#83), privacy/legal, data-rights, controller and retention approvals are required only before any human-data activation; they do not block the synthetic-only workspace implementation."
+      ],
       "parent_issue": 909
     },
     {
