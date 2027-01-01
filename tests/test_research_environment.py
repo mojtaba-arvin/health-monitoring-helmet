@@ -1,0 +1,377 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from gateway.consent.models import (
+    ConsentRecord,
+    new_consent_identifier,
+    new_subject_reference,
+)
+from research import (
+    Pseudonymizer,
+    ResearchAccessPolicy,
+    ResearchIsolationError,
+    ResearchPolicyError,
+    ResearchPrincipal,
+    ResearchWorkspace,
+)
+
+
+class MutableClock:
+    def __init__(self, value: float) -> None:
+        self.value = value
+
+    def __call__(self) -> float:
+        return self.value
+
+
+class ResearchEnvironmentTests(unittest.TestCase):
+    def make_workspace(self, root: Path, *, clock=None) -> ResearchWorkspace:
+        return ResearchWorkspace(
+            root,
+            operational_roots=(root.parent / "gateway-operational", root.parent / "central-operational"),
+            clock=clock or MutableClock(1_000.0),
+        )
+
+    def register_synthetic(self, workspace: ResearchWorkspace, *, dataset_id="synthetic-demo"):
+        path = workspace.dataset_root / f"{dataset_id}.csv"
+        path.write_text("subject_id,reading\nfixture-001,42\n", encoding="utf-8")
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        principal = ResearchPrincipal(
+            user_id="steward-1",
+            role="data_steward",
+            dataset_ids=frozenset({dataset_id}),
+            purposes=frozenset({"synthetic-research"}),
+        )
+        record = workspace.register_dataset(
+            {
+                "dataset_id": dataset_id,
+                "owner_id": "research-team",
+                "source_uri": f"synthetic://fixtures/{dataset_id}",
+                "source_version": "v1",
+                "sha256": digest,
+                "classification": "synthetic",
+                "purpose": "synthetic-research",
+                "relative_path": path.relative_to(workspace.root).as_posix(),
+                "retention_days": 30,
+            },
+            principal=principal,
+        )
+        return record, principal, path
+
+    def test_research_workspace_isolated_from_operational_gateway_data(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            gateway_root = root / "gateway-operational"
+            central_root = root / "central-operational"
+            research_root = root / "research"
+            workspace = ResearchWorkspace(
+                research_root,
+                operational_roots=(gateway_root, central_root),
+                clock=MutableClock(1_000.0),
+            )
+            self.assertTrue(workspace.database_path.is_relative_to(research_root.resolve()))
+            self.assertFalse(workspace.database_path.is_relative_to(gateway_root.resolve()))
+            self.assertFalse(workspace.database_path.is_relative_to(central_root.resolve()))
+            self.assertIn("research_datasets", workspace.catalog.table_names())
+            self.assertIn("consent_records", workspace.catalog.table_names())
+            self.assertNotIn("events", workspace.catalog.table_names())
+
+            source = (Path(__file__).resolve().parents[1] / "research/environment.py").read_text(
+                encoding="utf-8"
+            )
+            self.assertNotIn("from gateway.store", source)
+            self.assertNotIn("import gateway.store", source)
+            self.assertNotIn("from central.store", source)
+            self.assertNotIn("import central.store", source)
+
+            with self.assertRaises(ResearchIsolationError):
+                ResearchWorkspace(
+                    gateway_root / "research",
+                    operational_roots=(gateway_root, central_root),
+                )
+
+    def test_dataset_catalog_records_owner_source_version_hash_and_retention(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            clock = MutableClock(1_000.0)
+            workspace = self.make_workspace(Path(temp) / "research", clock=clock)
+            record, _, path = self.register_synthetic(workspace)
+            self.assertEqual(record["owner_id"], "research-team")
+            self.assertEqual(record["source_uri"], "synthetic://fixtures/synthetic-demo")
+            self.assertEqual(record["source_version"], "v1")
+            self.assertEqual(record["sha256"], hashlib.sha256(path.read_bytes()).hexdigest())
+            self.assertEqual(record["retention_days"], 30)
+            self.assertEqual(record["created_at"], 1_000.0)
+            self.assertEqual(record["expires_at"], 1_000.0 + 30 * 86_400)
+            self.assertEqual(
+                workspace.catalog.dataset_status("synthetic-demo", "v1"), "REGISTERED"
+            )
+
+            clock.value = record["expires_at"] + 1
+            self.assertEqual(workspace.expire_datasets(), ["synthetic-demo"])
+            self.assertFalse(path.exists())
+            self.assertEqual(
+                workspace.catalog.dataset_status("synthetic-demo", "v1"), "EXPIRED"
+            )
+
+    def test_consent_records_are_versioned_scoped_and_revocable(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            clock = MutableClock(1_000.0)
+            workspace = self.make_workspace(Path(temp) / "research", clock=clock)
+            subject_ref = new_subject_reference()
+            first_id = new_consent_identifier()
+            first = ConsentRecord.from_mapping(
+                {
+                    "schema_version": 1,
+                    "consent_id": first_id,
+                    "policy_version": "consent-policy-v1",
+                    "consent_text_version": "v1",
+                    "subject_ref": subject_ref,
+                    "purpose": "research_human_data",
+                    "scope": ["dataset:human-demo"],
+                    "recipients": ["research-environment"],
+                    "effective_at": 1_000.0,
+                    "expires_at": 2_000.0,
+                    "revoked_at": None,
+                }
+            )
+            workspace.consent_registry.record_consent(first)
+            self.assertEqual(
+                workspace.consent_registry.get(first_id).consent_text_version, "v1"
+            )
+
+            clock.value = 1_010.0
+            revoked = workspace.consent_registry.revoke(
+                first_id, subject_ref=subject_ref, revoked_at=1_010.0
+            )
+            self.assertEqual(revoked.revoked_at, 1_010.0)
+
+            clock.value = 1_020.0
+            second_id = new_consent_identifier()
+            second = ConsentRecord.from_mapping(
+                {
+                    "schema_version": 1,
+                    "consent_id": second_id,
+                    "policy_version": "consent-policy-v1",
+                    "consent_text_version": "v2",
+                    "subject_ref": subject_ref,
+                    "purpose": "research_human_data",
+                    "scope": ["dataset:human-demo", "dataset:human-demo:export"],
+                    "recipients": ["research-environment"],
+                    "effective_at": 1_020.0,
+                    "expires_at": 3_000.0,
+                    "revoked_at": None,
+                }
+            )
+            workspace.consent_registry.record_consent(second)
+            records = workspace.consent_registry.list_for_subject(subject_ref)
+            self.assertEqual(
+                [record.consent_text_version for record in records], ["v1", "v2"]
+            )
+            self.assertEqual(records[0].revoked_at, 1_010.0)
+            self.assertIsNone(records[1].revoked_at)
+            self.assertEqual(
+                [event["event_type"] for event in workspace.consent_registry.audit_events(
+                    subject_ref=subject_ref
+                )],
+                ["granted", "revoked", "granted"],
+            )
+
+    def test_pseudonymization_prevents_direct_identity_in_research_exports(self) -> None:
+        pseudonymizer = Pseudonymizer(b"test-research-secret-material-32-bytes-minimum")
+        row = {
+            "subject_id": "participant-007",
+            "name": "Example Participant",
+            "email": "participant@example.invalid",
+            "phone": "+1-555-0100",
+            "age_band": "adult",
+            "reading": 42.0,
+            "metadata": {"address": "private address", "quality": "synthetic"},
+        }
+        exported = pseudonymizer.export_row(
+            row,
+            identifier_field="subject_id",
+            allowed_fields=("age_band", "reading", "metadata"),
+        )
+        serialized = json.dumps(exported, sort_keys=True)
+        self.assertIn("subject_pseudonym", exported)
+        self.assertTrue(exported["subject_pseudonym"].startswith("research_"))
+        for direct_value in (
+            "participant-007",
+            "Example Participant",
+            "participant@example.invalid",
+            "+1-555-0100",
+            "private address",
+        ):
+            self.assertNotIn(direct_value, serialized)
+        self.assertNotIn("address", exported["metadata"])
+        self.assertEqual(
+            pseudonymizer.pseudonymize("participant-007"),
+            pseudonymizer.pseudonymize("participant-007"),
+        )
+        self.assertNotEqual(
+            pseudonymizer.pseudonymize("participant-007"),
+            pseudonymizer.pseudonymize("participant-008"),
+        )
+
+    def test_lineage_links_import_to_transform_experiment_and_result(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = self.make_workspace(Path(temp) / "research")
+            dataset, steward, _ = self.register_synthetic(workspace)
+            researcher = ResearchPrincipal(
+                user_id="researcher-1",
+                role="researcher",
+                dataset_ids=frozenset({dataset["dataset_id"]}),
+                purposes=frozenset({dataset["purpose"]}),
+            )
+            imported = workspace.record_lineage(
+                dataset_id=dataset["dataset_id"],
+                source_version=dataset["source_version"],
+                stage="import",
+                input_sha256=dataset["sha256"],
+                output_sha256="a" * 64,
+                tool_version="importer-v1",
+                config_sha256="1" * 64,
+                parent_event_id=None,
+                principal=researcher,
+            )
+            transformed = workspace.record_lineage(
+                dataset_id=dataset["dataset_id"],
+                source_version=dataset["source_version"],
+                stage="transform",
+                input_sha256=imported["output_sha256"],
+                output_sha256="b" * 64,
+                tool_version="transform-v1",
+                config_sha256="2" * 64,
+                parent_event_id=imported["event_id"],
+                principal=researcher,
+            )
+            experiment = workspace.record_lineage(
+                dataset_id=dataset["dataset_id"],
+                source_version=dataset["source_version"],
+                stage="experiment",
+                input_sha256=transformed["output_sha256"],
+                output_sha256="c" * 64,
+                tool_version="experiment-v1",
+                config_sha256="3" * 64,
+                parent_event_id=transformed["event_id"],
+                principal=researcher,
+            )
+            result = workspace.record_lineage(
+                dataset_id=dataset["dataset_id"],
+                source_version=dataset["source_version"],
+                stage="result",
+                input_sha256=experiment["output_sha256"],
+                output_sha256="d" * 64,
+                tool_version="result-v1",
+                config_sha256="4" * 64,
+                parent_event_id=experiment["event_id"],
+                principal=researcher,
+            )
+            chain = workspace.list_lineage(
+                dataset["dataset_id"], dataset["source_version"], principal=researcher
+            )
+            self.assertEqual(
+                [event["stage"] for event in chain],
+                ["import", "transform", "experiment", "result"],
+            )
+            self.assertEqual(chain[1]["parent_event_id"], imported["event_id"])
+            self.assertEqual(chain[2]["parent_event_id"], transformed["event_id"])
+            self.assertEqual(chain[3]["parent_event_id"], experiment["event_id"])
+            self.assertEqual(result["output_sha256"], "d" * 64)
+            with self.assertRaises(ResearchPolicyError) as caught:
+                workspace.record_lineage(
+                    dataset_id=dataset["dataset_id"],
+                    source_version=dataset["source_version"],
+                    stage="transform",
+                    input_sha256="f" * 64,
+                    output_sha256="e" * 64,
+                    tool_version="transform-v1",
+                    config_sha256="5" * 64,
+                    parent_event_id=imported["event_id"],
+                    principal=researcher,
+                )
+            self.assertEqual(caught.exception.code, "LINEAGE_INPUT_HASH_MISMATCH")
+
+    def test_human_data_operations_remain_disabled_without_existing_m5_prerequisites(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = self.make_workspace(Path(temp) / "research")
+            self.assertFalse(workspace.consent_enforcer.policy.human_data_authorized)
+            decision = workspace.authorize_human_data(
+                dataset_id="human-demo", subject_ref=None, consent_id=None
+            )
+            self.assertFalse(decision.allowed)
+            self.assertIn(decision.reason_code, {"ALERT_ONLY_MODE", "M5_APPROVALS_MISSING"})
+
+            steward = ResearchPrincipal(
+                user_id="steward-1",
+                role="data_steward",
+                dataset_ids=frozenset({"human-demo"}),
+                purposes=frozenset({"research_human_data"}),
+            )
+            with self.assertRaises(ResearchPolicyError) as caught:
+                workspace.register_dataset(
+                    {
+                        "dataset_id": "human-demo",
+                        "owner_id": "research-team",
+                        "source_uri": "synthetic://not-human/fixture",
+                        "source_version": "v1",
+                        "sha256": "a" * 64,
+                        "classification": "human",
+                        "purpose": "research_human_data",
+                        "relative_path": "datasets/not-present.csv",
+                        "retention_days": 30,
+                    },
+                    principal=steward,
+                )
+            self.assertIn(caught.exception.code, {"ALERT_ONLY_MODE", "M5_APPROVALS_MISSING"})
+            self.assertIsNone(workspace.catalog.get_dataset("human-demo", "v1"))
+
+    def test_research_access_is_role_and_dataset_scoped(self) -> None:
+        policy = ResearchAccessPolicy()
+        researcher = ResearchPrincipal(
+            user_id="researcher-1",
+            role="researcher",
+            dataset_ids=frozenset({"dataset-1"}),
+            purposes=frozenset({"synthetic-research"}),
+        )
+        policy.authorize(
+            researcher,
+            action="read_dataset",
+            dataset_id="dataset-1",
+            purpose="synthetic-research",
+        )
+        with self.assertRaises(ResearchPolicyError) as dataset_denied:
+            policy.authorize(
+                researcher,
+                action="read_dataset",
+                dataset_id="dataset-2",
+                purpose="synthetic-research",
+            )
+        self.assertEqual(dataset_denied.exception.code, "DATASET_SCOPE_DENIED")
+
+        with self.assertRaises(ResearchPolicyError) as purpose_denied:
+            policy.authorize(
+                researcher,
+                action="read_dataset",
+                dataset_id="dataset-1",
+                purpose="human-health",
+            )
+        self.assertEqual(purpose_denied.exception.code, "PURPOSE_SCOPE_DENIED")
+
+        with self.assertRaises(ResearchPolicyError) as role_denied:
+            policy.authorize(
+                researcher,
+                action="revoke_consent",
+                dataset_id="dataset-1",
+                purpose="synthetic-research",
+            )
+        self.assertEqual(role_denied.exception.code, "ROLE_DENIED")
+
+
+if __name__ == "__main__":
+    unittest.main()
