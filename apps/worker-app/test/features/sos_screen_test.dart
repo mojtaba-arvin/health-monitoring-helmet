@@ -254,9 +254,32 @@ void main() {
   );
 
   testWidgets(
+    'test_sos_uses_worker_scoped_support_request_route_not_incident_dispatch',
+    (tester) async {
+      final transport = _FakeTransport([
+        const WorkerApiResponse(statusCode: 201, body: _acceptedJson),
+      ]);
+      final repository = _apiRepository(transport);
+      await tester.pumpWidget(_screen(repository: repository));
+
+      await tester.longPress(find.byKey(const Key('sos-hold-button')));
+      await tester.pumpAndSettle();
+
+      expect(transport.methods, ['POST']);
+      expect(transport.uris.single.path, '/v1/worker/support-requests');
+      expect(transport.uris.single.path, isNot(contains('/incidents')));
+      expect(transport.bodies.single, '{"source":"worker-app"}');
+      expect(transport.requestHeaders.single['Idempotency-Key'], isNotEmpty);
+    },
+  );
+
+  testWidgets(
     'test_sos_never_transmits_position_coordinates_to_worker_api',
     (tester) async {
-      final repository = _ScriptedRepository([_accepted]);
+      final transport = _FakeTransport([
+        const WorkerApiResponse(statusCode: 201, body: _acceptedJson),
+      ]);
+      final repository = _apiRepository(transport);
       final location = _FakeLocationProvider(
         SosLocationSnapshot(
           latitude: 52.52,
@@ -273,12 +296,11 @@ void main() {
       await tester.longPress(find.byKey(const Key('sos-hold-button')));
       await tester.pumpAndSettle();
 
-      // WorkerRepository.requestSupport has no location parameter. The snapshot
-      // is only rendered locally and cannot enter the support-request payload.
-      expect(repository.requestCount, 1);
+      expect(location.calls, 1);
+      expect(transport.bodies.single, '{"source":"worker-app"}');
+      expect(transport.bodies.single, isNot(contains('52.52')));
+      expect(transport.bodies.single, isNot(contains('13.405')));
       expect(find.textContaining('Coordinates are not sent'), findsOneWidget);
-      expect(find.textContaining('52.52'), findsNothing);
-      expect(find.textContaining('13.405'), findsNothing);
     },
   );
 
