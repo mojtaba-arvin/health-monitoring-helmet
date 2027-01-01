@@ -480,7 +480,7 @@ class ResearchWorkspace:
         for fixture in manifest["fixtures"]:
             required_fixture_fields = {
                 "dataset_id", "owner_id", "source_uri", "source_version",
-                "sha256", "relative_path", "retention_days",
+                "sha256", "relative_path", "retention_days", "purpose",
             }
             if (
                 not isinstance(fixture, dict)
@@ -502,6 +502,8 @@ class ResearchWorkspace:
                 or not _SHA256.fullmatch(fixture["sha256"])
                 or type(fixture["retention_days"]) is not int
                 or not 1 <= fixture["retention_days"] <= 3650
+                or not isinstance(fixture["purpose"], str)
+                or not _SAFE_ID.fullmatch(fixture["purpose"])
                 or fixture["dataset_id"] in self.synthetic_fixtures
             ):
                 raise ResearchPolicyError("INVALID_SYNTHETIC_FIXTURE_MANIFEST")
@@ -591,7 +593,7 @@ class ResearchWorkspace:
                 raise ResearchPolicyError("SYNTHETIC_FIXTURE_NOT_ALLOWLISTED")
             for field in (
                 "owner_id", "source_uri", "source_version", "sha256",
-                "relative_path", "retention_days",
+                "relative_path", "retention_days", "purpose",
             ):
                 if record[field] != fixture[field]:
                     raise ResearchPolicyError("SYNTHETIC_FIXTURE_METADATA_MISMATCH")
