@@ -1,0 +1,608 @@
+{
+  "schema_version": 1,
+  "document_type": "system_fmea",
+  "status": "PRELIMINARY_SOFTWARE_FMEA",
+  "authority": {
+    "system_hazards": "docs/safety/hazards.yaml",
+    "hardware_hazards": "docs/safety/hardware-configuration-hazards.yaml",
+    "canonical_requirements": "docs/requirements/requirements.yaml",
+    "supplementary_requirements": "docs/requirements/maintainer-supplied product proposal-requirements.yaml"
+  },
+  "risk_rating_policy": {
+    "status": "NOT_RATED",
+    "severity": {
+      "status": "UNSET",
+      "value": null
+    },
+    "occurrence": {
+      "status": "UNSET",
+      "value": null
+    },
+    "detection": {
+      "status": "UNSET",
+      "value": null
+    },
+    "rationale": "No approved project-specific scoring scales, validated field exposure data, or approved risk-acceptance thresholds are present. Numeric scores, rankings, and residual-risk acceptance are intentionally not invented. A qualified review must establish the scales and basis before rating."
+  },
+  "safety_boundary": "Software controls and synthetic tests do not establish physical safety, physiological accuracy, clinical validity, PPE compliance, regulatory conformity, or emergency-response performance.",
+  "rows": [
+    {
+      "hazard_id": "HAZ-01",
+      "failure_mode": "PPG sensor is disconnected, saturated, or returns stale samples.",
+      "effect": "An invalid physiological estimate may appear plausible and suppress or misdirect an alert.",
+      "detection": "Signal-quality gate, sample timeout, explicit sensor fault state.",
+      "controls": [
+        "Reject invalid estimates; emit SENSOR_FAULT; never substitute a healthy value for missing data."
+      ],
+      "requirement_refs": [
+        "SYS-02",
+        "FR-02",
+        "FR-09"
+      ],
+      "verification_tests": [
+        "tests/test_sensor_acquisition.py",
+        "tests/test_ppg_quality.py",
+        "tests/test_simulator.py"
+      ],
+      "residual_risk": "Physical sensor behavior and reference accuracy require profile-specific HIL and independently approved reference evaluation.",
+      "risk_rating": {
+        "status": "NOT_RATED",
+        "severity": null,
+        "occurrence": null,
+        "detection": null
+      },
+      "acceptance": "OPEN"
+    },
+    {
+      "hazard_id": "HAZ-02",
+      "failure_mode": "Motion artifact corrupts a PPG-derived estimate.",
+      "effect": "False warning or missed warning may result from an invalid estimate.",
+      "detection": "IMU correlation, signal-quality index, stability window, and independent reference comparison.",
+      "controls": [
+        "Quality gating; stability window; hysteresis; preserve invalid/uncertain state."
+      ],
+      "requirement_refs": [
+        "FR-01",
+        "FR-02",
+        "FR-09"
+      ],
+      "verification_tests": [
+        "tests/test_ppg_quality.py",
+        "tests/test_heart_rate_estimator.py",
+        "tests/test_signal_pipeline_simulation.py"
+      ],
+      "residual_risk": "Algorithm accuracy and clinical/physiological validity are not established by synthetic tests.",
+      "risk_rating": {
+        "status": "NOT_RATED",
+        "severity": null,
+        "occurrence": null,
+        "detection": null
+      },
+      "acceptance": "OPEN"
+    },
+    {
+      "hazard_id": "HAZ-03",
+      "failure_mode": "Fall or impact is not detected or remains unconfirmed.",
+      "effect": "A man-down alert may not be raised when expected.",
+      "detection": "Independent stillness timer, event-path invariants, and dataset/HIL evaluation.",
+      "controls": [
+        "Keep candidate and confirmed states distinct; use reviewed thresholds; expose unresolved confidence and residual risk."
+      ],
+      "requirement_refs": [
+        "FR-03",
+        "NFR-01"
+      ],
+      "verification_tests": [
+        "tests/test_fall_confirmation.py",
+        "tests/test_fall_confirmation_gateway.py",
+        "tests/test_fall_confirmation_protocol.py"
+      ],
+      "residual_risk": "False-negative performance requires appropriately licensed datasets, independent evaluation, and physical validation; no clinical or emergency guarantee.",
+      "risk_rating": {
+        "status": "NOT_RATED",
+        "severity": null,
+        "occurrence": null,
+        "detection": null
+      },
+      "acceptance": "OPEN"
+    },
+    {
+      "hazard_id": "HAZ-04",
+      "failure_mode": "IMU is mounted in an incorrect orientation or profile mounting matrix is wrong.",
+      "effect": "Angle and impact interpretation may be incorrect.",
+      "detection": "Power-up self-test, installation/profile check, and reference-vector tests.",
+      "controls": [
+        "Bind a versioned mounting matrix to the exact profile; reject unknown required orientation."
+      ],
+      "requirement_refs": [
+        "FR-04"
+      ],
+      "verification_tests": [
+        "tests/test_imu_motion_candidate.py",
+        "tests/test_imu_motion_simulation.py",
+        "tests/test_hardware_profile_schema.py"
+      ],
+      "residual_risk": "Physical installation and orientation require inspection of the exact assembly.",
+      "risk_rating": {
+        "status": "NOT_RATED",
+        "severity": null,
+        "occurrence": null,
+        "detection": null
+      },
+      "acceptance": "OPEN"
+    },
+    {
+      "hazard_id": "HAZ-05",
+      "failure_mode": "Alert state transition is incorrect, silently clears, or enters an unsafe state.",
+      "effect": "The user may receive a missing, misleading, or confusing alert.",
+      "detection": "Exhaustive transition table, invariants, and model-based tests.",
+      "controls": [
+        "Explicit FAULT state; debounce; hysteresis; latched danger policy; local alert independent of remote acknowledgement."
+      ],
+      "requirement_refs": [
+        "FR-05",
+        "NFR-02"
+      ],
+      "verification_tests": [
+        "tests/test_alert_thresholds.py",
+        "tests/test_local_alert_outputs.py",
+        "tests/test_fall_confirmation.py"
+      ],
+      "residual_risk": "Threshold suitability and safety acceptance require reviewed requirements and independent evidence.",
+      "risk_rating": {
+        "status": "NOT_RATED",
+        "severity": null,
+        "occurrence": null,
+        "detection": null
+      },
+      "acceptance": "OPEN"
+    },
+    {
+      "hazard_id": "HAZ-06",
+      "failure_mode": "Communication link is lost or upstream delivery is delayed.",
+      "effect": "Gateway or remote operator misses current device status.",
+      "detection": "Heartbeat timeout, stale-state indicator, delivery queue and channel-cut tests.",
+      "controls": [
+        "Keep local alert independent of the link; mark remote state stale/unconfirmed; retry with bounded backoff."
+      ],
+      "requirement_refs": [
+        "FR-06",
+        "FR-08",
+        "NFR-01",
+        "NFR-AVAIL-01"
+      ],
+      "verification_tests": [
+        "tests/test_transport_failover.py",
+        "tests/test_gateway_delivery.py",
+        "tests/test_transport_selector.py"
+      ],
+      "residual_risk": "Physical link reliability and remote service availability require deployment-specific validation.",
+      "risk_rating": {
+        "status": "NOT_RATED",
+        "severity": null,
+        "occurrence": null,
+        "detection": null
+      },
+      "acceptance": "OPEN"
+    },
+    {
+      "hazard_id": "HAZ-07",
+      "failure_mode": "MCU locks up, browns out, loses battery, or watchdog fails.",
+      "effect": "Device becomes unavailable during a shift.",
+      "detection": "Watchdog, voltage monitor, reset cause, and heartbeat.",
+      "controls": [
+        "Bound task execution; feed watchdog only from healthy progress; preserve brownout warning and recoverable journal state."
+      ],
+      "requirement_refs": [
+        "FR-06",
+        "NFR-02",
+        "NFR-03",
+        "NFR-04",
+        "NFR-05"
+      ],
+      "verification_tests": [
+        "tests/test_power_lifecycle.py",
+        "tests/test_power_journal.py",
+        "tests/test_firmware_integration_docs.py"
+      ],
+      "residual_risk": "Battery runtime, brownout behavior, watchdog timing, and power integrity require exact-profile physical tests.",
+      "risk_rating": {
+        "status": "NOT_RATED",
+        "severity": null,
+        "occurrence": null,
+        "detection": null
+      },
+      "acceptance": "OPEN"
+    },
+    {
+      "hazard_id": "HAZ-08",
+      "failure_mode": "Telemetry packet is corrupt, replayed, duplicated, reordered, or lost.",
+      "effect": "Wrong or stale data may be displayed or processed.",
+      "detection": "CRC/MAC, sequence counter, timestamp, heartbeat, and replay checks.",
+      "controls": [
+        "Reject/count invalid frames; enforce sequence and freshness semantics; authenticate and audit accepted operations."
+      ],
+      "requirement_refs": [
+        "SYS-01",
+        "FR-07",
+        "NFR-07"
+      ],
+      "verification_tests": [
+        "tests/test_protocol_codec.py",
+        "tests/test_transport_selector.py",
+        "tests/test_gateway_sensor_telemetry.py"
+      ],
+      "residual_risk": "Radio/link performance and physical interference remain profile-specific.",
+      "risk_rating": {
+        "status": "NOT_RATED",
+        "severity": null,
+        "occurrence": null,
+        "detection": null
+      },
+      "acceptance": "OPEN"
+    },
+    {
+      "hazard_id": "HAZ-09",
+      "failure_mode": "Threshold or profile configuration is malformed, unsafe, stale, or tampered.",
+      "effect": "Alert policy may become ineffective or activate unsupported behavior.",
+      "detection": "Closed schema validation, configuration digest, compatibility checks, and revision preconditions.",
+      "controls": [
+        "Safe defaults; fail-closed unknown critical fields; immutable revisions; reject before persistence or activation."
+      ],
+      "requirement_refs": [
+        "FR-05",
+        "NFR-02",
+        "NFR-SEC-01"
+      ],
+      "verification_tests": [
+        "tests/test_profile_compatibility.py",
+        "tests/test_device_configuration_rollout.py",
+        "tests/test_hardware_profile_security.py"
+      ],
+      "residual_risk": "Electrical and physical correctness cannot be inferred from schema-valid configuration.",
+      "risk_rating": {
+        "status": "NOT_RATED",
+        "severity": null,
+        "occurrence": null,
+        "detection": null
+      },
+      "acceptance": "OPEN"
+    },
+    {
+      "hazard_id": "HAZ-10",
+      "failure_mode": "Gateway process or power is lost during persistence or replay.",
+      "effect": "Session history may be lost, duplicated, or inconsistent.",
+      "detection": "SQLite integrity checks, transaction state, replay watermarks, and restart recovery.",
+      "controls": [
+        "WAL and durable transactions; idempotent replay; recovery reconciliation; fail closed on integrity uncertainty."
+      ],
+      "requirement_refs": [
+        "FR-08",
+        "NFR-06",
+        "NFR-AVAIL-01"
+      ],
+      "verification_tests": [
+        "tests/test_disaster_recovery.py",
+        "tests/test_data_lifecycle.py",
+        "tests/test_gateway.py"
+      ],
+      "residual_risk": "Production backup durability and host-level power-loss guarantees require deployment-specific drills.",
+      "risk_rating": {
+        "status": "NOT_RATED",
+        "severity": null,
+        "occurrence": null,
+        "detection": null
+      },
+      "acceptance": "OPEN"
+    },
+    {
+      "hazard_id": "HAZ-11",
+      "failure_mode": "Scientific result is irreproducible, selectively reported, or represented beyond its evidence.",
+      "effect": "Invalid paper claim or false confidence may result.",
+      "detection": "Run manifest, claims validator, immutable evidence and independent rerun.",
+      "controls": [
+        "Preregistration; immutable run evidence; reproducible rerun; explicit evidence level; prohibit unsupported claims."
+      ],
+      "requirement_refs": [
+        "NFR-08",
+        "NFR-AUDIT-01"
+      ],
+      "verification_tests": [
+        "tests/test_evidence_claims.py",
+        "tests/test_experiment.py",
+        "tests/test_m5_protocol_preparation.py"
+      ],
+      "residual_risk": "Scientific validity and external review are separate from repository software verification.",
+      "risk_rating": {
+        "status": "NOT_RATED",
+        "severity": null,
+        "occurrence": null,
+        "detection": null
+      },
+      "acceptance": "OPEN"
+    },
+    {
+      "hazard_id": "HAZ-12",
+      "failure_mode": "Off-host backup is stale, corrupt, incomplete, or restored without newer deletion/replay watermarks.",
+      "effect": "Recovery state may be lost, deleted records may reappear, or stale telemetry may replay.",
+      "detection": "Artifact checksum/manifest/schema verification, SQLite integrity/foreign-key checks, freshness monitoring, and scratch restore drill.",
+      "controls": [
+        "Age-encrypted snapshots; independent recovery ledgers; monotonic tombstone/watermark reconciliation before exposure; bounded retention; fail-closed restore."
+      ],
+      "requirement_refs": [
+        "FR-08",
+        "NFR-06",
+        "NFR-AVAIL-01"
+      ],
+      "verification_tests": [
+        "tests/test_disaster_recovery.py",
+        "tests/test_data_lifecycle.py",
+        "tests/test_evidence_manifest.py"
+      ],
+      "residual_risk": "Off-host key custody, provider durability, and actual restore operations require deployment-specific evidence.",
+      "risk_rating": {
+        "status": "NOT_RATED",
+        "severity": null,
+        "occurrence": null,
+        "detection": null
+      },
+      "acceptance": "OPEN"
+    },
+    {
+      "hazard_id": "HAZ-HW-01",
+      "failure_mode": "Malicious, ambiguous, or incomplete hardware profile is admitted.",
+      "effect": "Unsafe activation, resource conflict, privacy leakage, or device unavailability.",
+      "detection": "Strict schema validation, duplicate-key rejection, profile digest, and compatibility report.",
+      "controls": [
+        "Reject unknown critical fields; bounded parsing; privacy scan; reject before persistence/activation; retain prior immutable revision."
+      ],
+      "requirement_refs": [
+        "NFR-SEC-01",
+        "NFR-MNT-01"
+      ],
+      "verification_tests": [
+        "tests/test_hardware_profile_schema.py",
+        "tests/test_profile_catalog.py",
+        "tests/test_hardware_profile_security.py"
+      ],
+      "residual_risk": "Physical wiring/electrical correctness requires inspection and HIL of the exact profile.",
+      "risk_rating": {
+        "status": "NOT_RATED",
+        "severity": null,
+        "occurrence": null,
+        "detection": null
+      },
+      "acceptance": "OPEN"
+    },
+    {
+      "hazard_id": "HAZ-HW-02",
+      "failure_mode": "Driver package, manifest, source pin, or firmware blob is substituted or tampered with.",
+      "effect": "Malicious or incompatible driver may be admitted and firmware integrity may be lost.",
+      "detection": "Signature verification, package/blob digest comparison, immutable source pin, and trust-policy check.",
+      "controls": [
+        "Ed25519 signature; canonical manifest; per-blob/package SHA-256; strict fields; reject tampering; preserve active package."
+      ],
+      "requirement_refs": [
+        "NFR-SEC-01",
+        "NFR-MNT-01"
+      ],
+      "verification_tests": [
+        "tests/test_driver_conformance.py",
+        "tests/test_hardware_profile_security.py",
+        "tests/test_supply_chain_security.py"
+      ],
+      "residual_risk": "Vendor build pipeline and physical silicon behavior require independent assessment.",
+      "risk_rating": {
+        "status": "NOT_RATED",
+        "severity": null,
+        "occurrence": null,
+        "detection": null
+      },
+      "acceptance": "OPEN"
+    },
+    {
+      "hazard_id": "HAZ-HW-03",
+      "failure_mode": "Trust root is added, rotated, broadened, or revoked without authorized control.",
+      "effect": "Malicious driver admission or persistent supply-chain compromise.",
+      "detection": "Security audit and trust-root revision check.",
+      "controls": [
+        "Local identity-admin authorization; purpose-scoped change; immutable policy revision; revocation; no public registration."
+      ],
+      "requirement_refs": [
+        "NFR-SEC-01",
+        "NFR-AUDIT-01"
+      ],
+      "verification_tests": [
+        "tests/test_hardware_profile_security.py",
+        "tests/test_gateway_multiuser_security.py"
+      ],
+      "residual_risk": "Private-key compromise requires out-of-band rotation and incident response.",
+      "risk_rating": {
+        "status": "NOT_RATED",
+        "severity": null,
+        "occurrence": null,
+        "detection": null
+      },
+      "acceptance": "OPEN"
+    },
+    {
+      "hazard_id": "HAZ-HW-04",
+      "failure_mode": "Device identity is cloned, enrollment challenge replayed, or cross-device scope bypassed.",
+      "effect": "Device impersonation, cross-tenant disclosure, or unauthorized control.",
+      "detection": "Replay check, identity binding check, lifecycle state, and audit.",
+      "controls": [
+        "Opaque device identity; fresh one-time challenge; per-device authorization; reject stale or retired identity; preserve scope boundary."
+      ],
+      "requirement_refs": [
+        "NFR-SEC-01",
+        "NFR-PRIV-01"
+      ],
+      "verification_tests": [
+        "tests/test_device_provisioning.py",
+        "tests/test_device_lifecycle.py",
+        "tests/test_gateway_multiuser_security.py"
+      ],
+      "residual_risk": "Physical identity provisioning requires device-specific trust establishment.",
+      "risk_rating": {
+        "status": "NOT_RATED",
+        "severity": null,
+        "occurrence": null,
+        "detection": null
+      },
+      "acceptance": "OPEN"
+    },
+    {
+      "hazard_id": "HAZ-HW-05",
+      "failure_mode": "Configuration rollout is stale, targeted at the wrong device, replayed, or downgraded.",
+      "effect": "Incompatible configuration or unsafe/unrecoverable device behavior.",
+      "detection": "Expected revision, profile digest, target identity, rollout state, and version-floor checks.",
+      "controls": [
+        "Immutable revision; compare-and-swap activation; staged rollout; abort on mismatch; retain last known-good; policy-approved rollback only."
+      ],
+      "requirement_refs": [
+        "NFR-SEC-01",
+        "NFR-AVAIL-01"
+      ],
+      "verification_tests": [
+        "tests/test_device_configuration_rollout.py",
+        "tests/test_firmware_update.py"
+      ],
+      "residual_risk": "Monotonic anti-rollback depends on target hardware support.",
+      "risk_rating": {
+        "status": "NOT_RATED",
+        "severity": null,
+        "occurrence": null,
+        "detection": null
+      },
+      "acceptance": "OPEN"
+    },
+    {
+      "hazard_id": "HAZ-HW-06",
+      "failure_mode": "Firmware or boot-chain image is forged, wrong-target, truncated, interrupted, or downgraded.",
+      "effect": "Device may be bricked or execute unauthorized/older code.",
+      "detection": "Signature/hash verification, target compatibility, and boot-slot state.",
+      "controls": [
+        "Signed manifest/image; target binding; bounded image; atomic slot commit; anti-rollback when supported; recover last known-good."
+      ],
+      "requirement_refs": [
+        "NFR-SEC-01",
+        "NFR-AVAIL-01"
+      ],
+      "verification_tests": [
+        "tests/test_firmware_update.py",
+        "tests/test_secure_boot_policy.py"
+      ],
+      "residual_risk": "Secure boot and flash atomicity require physical target validation.",
+      "risk_rating": {
+        "status": "NOT_RATED",
+        "severity": null,
+        "occurrence": null,
+        "detection": null
+      },
+      "acceptance": "OPEN"
+    },
+    {
+      "hazard_id": "HAZ-HW-07",
+      "failure_mode": "Calibration or physical-evidence artifact is modified, replayed, stale, or bound to another instance.",
+      "effect": "False support claim or invalid sensor interpretation.",
+      "detection": "Artifact digest, exact instance/profile/firmware binding, freshness check, and separate review state.",
+      "controls": [
+        "Immutable evidence; bind to exact profile, instance, procedure, instrument, firmware and timestamp; reject mismatch; preserve pending/rejected state."
+      ],
+      "requirement_refs": [
+        "NFR-AUDIT-01",
+        "NFR-MNT-01"
+      ],
+      "verification_tests": [
+        "tests/test_hil_evidence.py",
+        "tests/test_calibration_lifecycle.py"
+      ],
+      "residual_risk": "Instrument calibration and physical procedure validity require independent review.",
+      "risk_rating": {
+        "status": "NOT_RATED",
+        "severity": null,
+        "occurrence": null,
+        "detection": null
+      },
+      "acceptance": "OPEN"
+    },
+    {
+      "hazard_id": "HAZ-HW-08",
+      "failure_mode": "Oversized inputs, deep nesting, excessive package files, unbounded queues, or retry storms exhaust resources.",
+      "effect": "Gateway unavailability, dropped fault events, or storage exhaustion.",
+      "detection": "Input/queue limit counters, queue depth, quarantine metrics, and bounded-time tests.",
+      "controls": [
+        "Input/package limits; bounded batches/queues; reserved fault capacity; retry backoff; reject or quarantine input; shed noncritical work."
+      ],
+      "requirement_refs": [
+        "NFR-CAP-01",
+        "NFR-AVAIL-01"
+      ],
+      "verification_tests": [
+        "tests/test_ci_slots.py",
+        "tests/test_gateway_delivery.py",
+        "tests/test_container_contract.py"
+      ],
+      "residual_risk": "Platform-specific capacity requires deployment load testing.",
+      "risk_rating": {
+        "status": "NOT_RATED",
+        "severity": null,
+        "occurrence": null,
+        "detection": null
+      },
+      "acceptance": "OPEN"
+    },
+    {
+      "hazard_id": "HAZ-HW-09",
+      "failure_mode": "Telemetry, logs, exports, backups, or retention overrides expose sensitive data or retain it beyond policy.",
+      "effect": "Sensitive data disclosure or persistent privacy exposure.",
+      "detection": "Privacy scan, access audit, deletion reconciliation, and retention checks.",
+      "controls": [
+        "Synthetic/non-human default; data minimization; scoped export; redaction before persistence/export; retention and backup expiry."
+      ],
+      "requirement_refs": [
+        "NFR-PRIV-01",
+        "NFR-AUDIT-01"
+      ],
+      "verification_tests": [
+        "tests/test_data_lifecycle.py",
+        "tests/test_privacy_retention.py",
+        "tests/test_structured_logging.py"
+      ],
+      "residual_risk": "Human-data use requires separate legal, ethics, consent, and data-rights approvals.",
+      "risk_rating": {
+        "status": "NOT_RATED",
+        "severity": null,
+        "occurrence": null,
+        "detection": null
+      },
+      "acceptance": "OPEN"
+    },
+    {
+      "hazard_id": "HAZ-HW-10",
+      "failure_mode": "Remote command is forged, replayed, redirected, proxied unsafely, or transported without required protection.",
+      "effect": "Unauthorized configuration, unsafe remote action, or privacy leakage.",
+      "detection": "Freshness/sequence checks, audit, and transport-policy validation.",
+      "controls": [
+        "Explicit remote opt-in; TLS/mTLS; origin/proxy allowlists; CSRF; per-device scope; idempotency; local interlocks remain authoritative."
+      ],
+      "requirement_refs": [
+        "NFR-SEC-01",
+        "NFR-AVAIL-01"
+      ],
+      "verification_tests": [
+        "tests/test_remote_gateway_security.py",
+        "tests/test_transport_selector.py",
+        "tests/test_gateway_multiuser_security.py"
+      ],
+      "residual_risk": "Remote deployment requires target-specific operational security review.",
+      "risk_rating": {
+        "status": "NOT_RATED",
+        "severity": null,
+        "occurrence": null,
+        "detection": null
+      },
+      "acceptance": "OPEN"
+    }
+  ]
+}
