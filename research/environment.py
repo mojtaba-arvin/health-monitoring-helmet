@@ -364,6 +364,15 @@ class ResearchCatalog:
                 (uuid.uuid4().hex, principal.user_id, principal.role, dataset_id, action, purpose, float(self.clock())),
             )
 
+    def list_access_events(self, dataset_id: str) -> list[dict[str, Any]]:
+        with closing(self._connect()) as db:
+            rows = db.execute(
+                "SELECT event_id, user_id, role, dataset_id, action, purpose, occurred_at "
+                "FROM research_access_events WHERE dataset_id=? ORDER BY occurred_at, rowid",
+                (dataset_id,),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
     def record_lineage(
         self,
         *,
@@ -491,8 +500,8 @@ class ResearchWorkspace:
         if not isinstance(source_uri, str) or not source_uri.strip():
             raise ResearchPolicyError("SOURCE_URI_REQUIRED")
         parsed = urlparse(source_uri)
-        if not parsed.scheme:
-            raise ResearchPolicyError("SOURCE_URI_REQUIRED")
+        if parsed.scheme not in {"https", "synthetic"}:
+            raise ResearchPolicyError("SOURCE_URI_SCHEME_NOT_ALLOWED")
 
     def _authorize_human_dataset(self, record: Mapping[str, Any]) -> None:
         decision = self.consent_enforcer.authorize(
@@ -646,7 +655,11 @@ class ResearchWorkspace:
             or "research-environment" not in normalized.recipients
         ):
             raise ResearchPolicyError("CONSENT_SCOPE_MISMATCH")
-        return self.consent_registry.record_consent(normalized)
+        saved = self.consent_registry.record_consent(normalized)
+        self.catalog.record_access(
+            principal, dataset_id=dataset_id, action="record_consent", purpose="research_human_data"
+        )
+        return saved
 
     def revoke_consent(
         self,
@@ -668,9 +681,13 @@ class ResearchWorkspace:
             or record.subject_ref != subject_ref
         ):
             raise ResearchPolicyError("CONSENT_SCOPE_MISMATCH")
-        return self.consent_registry.revoke(
+        revoked = self.consent_registry.revoke(
             consent_id, subject_ref=subject_ref, revoked_at=float(self.clock())
         )
+        self.catalog.record_access(
+            principal, dataset_id=dataset_id, action="revoke_consent", purpose="research_human_data"
+        )
+        return revoked
 
     def record_lineage(
         self,
@@ -724,6 +741,17 @@ class ResearchWorkspace:
             principal, dataset_id=dataset_id, action="read_lineage", purpose=record["purpose"]
         )
         return self.catalog.list_lineage(dataset_id, source_version)
+
+    def list_access_events(
+        self, dataset_id: str, source_version: str, *, principal: ResearchPrincipal
+    ) -> list[dict[str, Any]]:
+        record = self.catalog.get_dataset(dataset_id, source_version)
+        if record is None:
+            raise ResearchPolicyError("DATASET_NOT_FOUND")
+        self.access_policy.authorize(
+            principal, action="read_access_audit", dataset_id=dataset_id, purpose=record["purpose"]
+        )
+        return self.catalog.list_access_events(dataset_id)
 
     def expire_datasets(self, *, now: float | None = None) -> list[str]:
         timestamp = float(self.clock() if now is None else now)
