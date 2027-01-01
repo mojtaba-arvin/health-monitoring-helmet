@@ -65,7 +65,11 @@ void main() {
     await tester.pumpWidget(WorkerApp(repository: DemoWorkerRepository()));
     await tester.pumpAndSettle();
 
+    expect(find.text('Urgent worker alert'), findsNothing);
     await tester.tap(find.text('Alerts'));
+    await tester.pumpAndSettle();
+    expect(find.text('Urgent worker alert'), findsOneWidget);
+    await tester.tap(find.text("I'm OK · acknowledge alert"));
     await tester.pumpAndSettle();
     expect(find.text('Acknowledge locally'), findsOneWidget);
     await tester.tap(find.text('Acknowledge locally'));
