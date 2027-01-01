@@ -118,6 +118,42 @@ class ResearchEnvironmentTests(unittest.TestCase):
                 workspace.catalog.dataset_status("synthetic-demo", "v1"), "EXPIRED"
             )
 
+    def test_dataset_schema_requires_owner_source_hash_and_finite_retention(self) -> None:
+        schema = json.loads(
+            (Path(__file__).resolve().parents[1] / "schemas/research-dataset.schema.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        required = set(schema["required"])
+        self.assertTrue(
+            {"dataset_id", "owner_id", "source_uri", "source_version", "sha256",
+             "classification", "purpose", "retention_days", "created_at", "expires_at"}
+            .issubset(required)
+        )
+        self.assertEqual(
+            schema["properties"]["classification"]["enum"],
+            ["synthetic", "deidentified", "human"],
+        )
+        self.assertEqual(schema["properties"]["retention_days"]["minimum"], 1)
+
+    def test_dataset_version_rejects_metadata_mutation(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = self.make_workspace(Path(temp) / "research")
+            record, steward, _ = self.register_synthetic(workspace)
+            replay = {
+                key: record[key]
+                for key in (
+                    "dataset_id", "owner_id", "source_uri", "source_version", "sha256",
+                    "classification", "purpose", "relative_path", "retention_days",
+                )
+            }
+            replay["owner_id"] = "different-owner"
+            with self.assertRaises(ResearchPolicyError) as caught:
+                workspace.register_dataset(replay, principal=steward)
+            self.assertEqual(caught.exception.code, "DATASET_VERSION_METADATA_CONFLICT")
+            saved = workspace.catalog.get_dataset(record["dataset_id"], record["source_version"])
+            self.assertEqual(saved["owner_id"], "research-team")
+
     def test_consent_records_are_versioned_scoped_and_revocable(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             clock = MutableClock(1_000.0)
