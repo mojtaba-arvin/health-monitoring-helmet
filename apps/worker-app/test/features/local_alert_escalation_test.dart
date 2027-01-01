@@ -106,4 +106,20 @@ void main() {
     expect(updated.acknowledged, isTrue);
     expect(updated.acknowledgedAtUtc, isNotNull);
   });
+
+  test('test_failed_escalation_remains_due_until_successful_recording', () {
+    var elapsed = Duration.zero;
+    final tracker = LocalAlertEscalationTracker(elapsed: () => elapsed);
+    final alert = _p0();
+    tracker.observe([alert]);
+    elapsed = const Duration(seconds: 30);
+
+    // A failed persistence attempt must not mark the alert as complete.
+    expect(tracker.dueAlertIds([alert]), ['synthetic-p0-1']);
+    expect(tracker.dueAlertIds([alert]), ['synthetic-p0-1']);
+
+    // The successful retry is the only transition that suppresses retries.
+    tracker.markRecorded('synthetic-p0-1');
+    expect(tracker.dueAlertIds([alert]), isEmpty);
+  });
 }
