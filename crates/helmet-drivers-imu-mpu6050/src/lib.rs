@@ -304,7 +304,7 @@ pub fn decode_output_frame(bytes: &[u8]) -> Result<SixAxisCounts, DriverFault> {
 }
 
 /// Decode one FIFO packet containing accel XYZ followed by gyro XYZ.
-pub fn decode_fifo_packet(bytes: &[u8]) -> Result<([i16; 3], [i16; 3]), DriverFault> {
+pub fn decode_fifo_packet(bytes: &[u8]) -> Result<SixAxisCounts, DriverFault> {
     if bytes.len() != FIFO_PACKET_BYTES {
         return Err(DriverFault::TransferTooLarge);
     }
@@ -432,7 +432,7 @@ impl<T: RegisterIo, C: MonotonicClock> Driver<T, C> {
         Ok(Some(decode_fifo_packet(&packet)?))
     }
     /// Read FIFO count and return one complete six-axis packet when available.
-    pub fn read_fifo_packet(&mut self) -> Result<Option<([i16; 3], [i16; 3])>, DriverFault> {
+    pub fn read_fifo_packet(&mut self) -> Result<Option<SixAxisCounts>, DriverFault> {
         self.next_fifo_packet()
     }
     fn read_sample(&mut self) -> SampleRead<ImuSample> {
