@@ -194,7 +194,12 @@
       "tier": "T1",
       "paths": [
         "dashboard/location_view/",
-        "tests/test_dashboard_location_view.py"
+        "tests/test_dashboard_location_view.py",
+        "dashboard/server.py",
+        "dashboard/index.html",
+        "dashboard/README.md",
+        "dashboard/i18n/en.json",
+        "dashboard/i18n/fa.json"
       ],
       "depends_on": [
         "M4-ENTRY",
