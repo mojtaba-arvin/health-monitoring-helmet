@@ -952,14 +952,16 @@
         "docs/adr/0039-worker-sos-location-boundary.md",
         "docs/adr/governance/review-register.json",
         "docs/plan/tasks/m4-post-1090-ux-worker.json",
-        "tests/test_task_graph.py"
+        "tests/test_task_graph.py",
+        "apps/worker-app/test/app/worker_app_test.dart"
       ],
       "depends_on": [
         "M4-ENTRY",
         "M4-S10-WORKER-APP",
         "M4-S10-BLE-PAIRING",
         "M4-S5-LOCATION-CONTRACT",
-        "M4-S7-SIM-GATEWAY-CLIENT"
+        "M4-S7-SIM-GATEWAY-CLIENT",
+        "M4-S10-LOCAL-ALERTS"
       ],
       "acceptance": [
         "test_sos_requires_hold_confirmation_before_request",
@@ -969,7 +971,8 @@
         "test_sos_is_idempotent_under_retries_and_double_submit",
         "test_offline_sos_is_reported_not_sent_and_remains_retryable",
         "test_sos_reports_accepted_not_delivered_without_notification_provider",
-        "test_sos_uses_worker_scoped_support_request_route_not_incident_dispatch"
+        "test_sos_uses_worker_scoped_support_request_route_not_incident_dispatch",
+        "test_sos_demo_clearly_states_that_no_responder_was_notified"
       ],
       "evidence_required": false,
       "human_gate": false,
