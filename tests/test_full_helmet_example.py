@@ -103,5 +103,26 @@ class FullHelmetExampleTests(unittest.TestCase):
             )
 
 
+    def test_example_has_no_hardware_or_network_clients(self) -> None:
+        source = (EXAMPLE / "src" / "main.rs").read_text(encoding="utf-8")
+        self.assertIn("SimulatorBackend", source)
+        self.assertIn("SimulatedTransport", source)
+        self.assertIn("EvidenceScope::SoftwareSimulationOnly", source)
+        for forbidden in (
+            "std::net",
+            "TcpStream",
+            "UdpSocket",
+            "reqwest::",
+            "hyper::",
+            "tokio::net",
+            "serialport::",
+            "embedded_hal::",
+            "esp_hal::",
+            "nrf_hal::",
+        ):
+            with self.subTest(forbidden=forbidden):
+                self.assertNotIn(forbidden, source)
+
+
 if __name__ == "__main__":
     unittest.main()
