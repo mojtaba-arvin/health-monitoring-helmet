@@ -62,7 +62,7 @@ def validate_identity_semantics(catalog: dict) -> None:
                 raise ValueError(f"{component['id']} exposes a non-resolver driver id")
             if component["driver"]["resolver_metadata_included"]:
                 raise ValueError(f"{component['id']} incorrectly claims resolver metadata")
-        if component["driver"]["state"] == "RESOLVER_METADATA_HOST_TESTED":
+        if component["driver"]["state"] in {"RESOLVER_METADATA_HOST_TESTED", "RESOLVER_METADATA_INTERFACE_CONTRACT"}:
             if (
                 not component["driver"]["driver_id"]
                 or not component["driver"]["resolver_metadata_included"]
