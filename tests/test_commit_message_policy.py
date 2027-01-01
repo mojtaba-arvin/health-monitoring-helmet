@@ -343,10 +343,6 @@ class GatewayMergeCommitPolicyTests(unittest.TestCase):
         self.assertIn("--unshallow", validator)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class ConventionalCommitTypeAllowlistTests(unittest.TestCase):
     def test_accepts_i18n_and_revert_with_the_full_issue_trailer(self):
         for kind in ("i18n", "revert"):
@@ -360,3 +356,7 @@ class ConventionalCommitTypeAllowlistTests(unittest.TestCase):
         self.assertTrue(validate_subject("unknown(dashboard): update worker status copy"))
         self.assertTrue(validate("i18n(dashboard): update worker status copy"))
         self.assertTrue(validate("revert(dashboard): update worker status copy\\n\\nIssue: #0"))
+
+
+if __name__ == "__main__":
+    unittest.main()
