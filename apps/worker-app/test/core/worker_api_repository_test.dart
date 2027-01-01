@@ -168,8 +168,6 @@ void main() {
     );
   });
 
-
-
   test('posts an auditable P0 escalation to the configured recipient', () async {
     final transport = _FakeTransport([
       const WorkerApiResponse(
