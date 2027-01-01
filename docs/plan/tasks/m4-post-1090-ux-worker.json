@@ -892,7 +892,6 @@
         "apps/worker-app/lib/core/repository/",
         "apps/worker-app/test/app/worker_app_test.dart",
         "apps/worker-app/test/features/local_alert_escalation_test.dart",
-        "apps/worker-app/test/core/worker_api_repository_test.dart",
         "docs/alerts/local-p0-acknowledgement.md"
       ],
       "depends_on": [
