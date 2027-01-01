@@ -14,6 +14,8 @@ class WorkerDeviceSnapshot {
   final String sourceLabel;
 }
 
+enum WorkerAlertPriority { normal, p0 }
+
 class WorkerAlert {
   const WorkerAlert({
     required this.id,
@@ -21,6 +23,8 @@ class WorkerAlert {
     required this.detail,
     required this.sourceLabel,
     this.acknowledged = false,
+    this.priority = WorkerAlertPriority.normal,
+    this.acknowledgedAtUtc,
   });
 
   final String id;
@@ -28,16 +32,39 @@ class WorkerAlert {
   final String detail;
   final String sourceLabel;
   final bool acknowledged;
+  final WorkerAlertPriority priority;
+  final DateTime? acknowledgedAtUtc;
 
-  WorkerAlert copyWith({bool? acknowledged}) {
-    return WorkerAlert(
-      id: id,
-      title: title,
-      detail: detail,
-      sourceLabel: sourceLabel,
-      acknowledged: acknowledged ?? this.acknowledged,
-    );
-  }
+  WorkerAlert copyWith({bool? acknowledged, DateTime? acknowledgedAtUtc}) =>
+      WorkerAlert(
+        id: id,
+        title: title,
+        detail: detail,
+        sourceLabel: sourceLabel,
+        acknowledged: acknowledged ?? this.acknowledged,
+        priority: priority,
+        acknowledgedAtUtc: acknowledgedAtUtc ?? this.acknowledgedAtUtc,
+      );
+}
+
+class WorkerAlertEscalation {
+  const WorkerAlertEscalation({
+    required this.id,
+    required this.alertId,
+    required this.recipient,
+    required this.occurredAtUtc,
+    required this.idempotencyKey,
+    required this.status,
+    this.simulated = true,
+  });
+
+  final String id;
+  final String alertId;
+  final String recipient;
+  final DateTime occurredAtUtc;
+  final String idempotencyKey;
+  final String status;
+  final bool simulated;
 }
 
 class SupportRequestResult {
@@ -76,13 +103,11 @@ class WorkerPrivacyPreferences {
   WorkerPrivacyPreferences copyWith({
     bool? shareOptionalDiagnostics,
     bool? persisted,
-  }) {
-    return WorkerPrivacyPreferences(
-      shareOptionalDiagnostics:
-          shareOptionalDiagnostics ?? this.shareOptionalDiagnostics,
-      persisted: persisted ?? this.persisted,
-    );
-  }
+  }) => WorkerPrivacyPreferences(
+    shareOptionalDiagnostics:
+        shareOptionalDiagnostics ?? this.shareOptionalDiagnostics,
+    persisted: persisted ?? this.persisted,
+  );
 }
 
 class WorkerDataRecipient {
@@ -161,22 +186,20 @@ class WorkerPrivacyConsent {
     String? status,
     DateTime? revokedAt,
     bool? idempotentReplay,
-  }) {
-    return WorkerPrivacyConsent(
-      consentId: consentId,
-      purpose: purpose,
-      policyVersion: policyVersion,
-      consentTextVersion: consentTextVersion,
-      scope: scope,
-      recipients: recipients,
-      status: status ?? this.status,
-      effectiveAt: effectiveAt,
-      expiresAt: expiresAt,
-      revokedAt: revokedAt ?? this.revokedAt,
-      idempotentReplay: idempotentReplay ?? this.idempotentReplay,
-      simulated: simulated,
-    );
-  }
+  }) => WorkerPrivacyConsent(
+    consentId: consentId,
+    purpose: purpose,
+    policyVersion: policyVersion,
+    consentTextVersion: consentTextVersion,
+    scope: scope,
+    recipients: recipients,
+    status: status ?? this.status,
+    effectiveAt: effectiveAt,
+    expiresAt: expiresAt,
+    revokedAt: revokedAt ?? this.revokedAt,
+    idempotentReplay: idempotentReplay ?? this.idempotentReplay,
+    simulated: simulated,
+  );
 }
 
 class WorkerDataErasureRequest {
