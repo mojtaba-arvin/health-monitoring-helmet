@@ -806,8 +806,8 @@
       "next_action": "No remaining driver implementation work. Exact-head Rust/Python conformance, the pinned STM32 target crate cross-check, and resolver/catalog/security checks passed; target firmware inclusion, board pairing, calibration, physical support and HIL remain UNVERIFIED.",
       "external_prerequisites": [],
       "parent_issue": 907,
-      "completed_by_pr": 1610,
-      "completed_by_sha": "c71e6c633f38ec523459626c6263c41efe45600a"
+      "completed_by_pr": 1611,
+      "completed_by_sha": "3f1797e0fce5ab4490ea61c171a6beacf720e0a8"
     },
     {
       "id": "M4-S12-BME680",
