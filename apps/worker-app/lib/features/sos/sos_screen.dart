@@ -189,7 +189,9 @@ class _SosScreenState extends State<SosScreen> {
         ),
         if (!canRequest) ...[
           const SizedBox(height: 12),
-          const Text('Support-request permission is not available for this role.'),
+          const Text(
+            'Support-request permission is not available for this role.',
+          ),
         ],
         const SizedBox(height: 20),
         _buildPositionCard(context),
