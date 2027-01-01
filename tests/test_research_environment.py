@@ -12,6 +12,7 @@ from gateway.consent.models import (
     new_subject_reference,
 )
 from research import (
+    DatasetRecord,
     Pseudonymizer,
     ResearchAccessPolicy,
     ResearchIsolationError,
@@ -38,9 +39,11 @@ class ResearchEnvironmentTests(unittest.TestCase):
         )
 
     def register_synthetic(self, workspace: ResearchWorkspace, *, dataset_id="synthetic-demo"):
-        path = workspace.dataset_root / f"{dataset_id}.csv"
-        path.write_text("subject_id,reading\nfixture-001,42\n", encoding="utf-8")
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        fixture = workspace.synthetic_fixtures[dataset_id]
+        source_fixture = Path(__file__).resolve().parents[1] / "research/fixtures/synthetic-demo.csv"
+        path = workspace.root / fixture["relative_path"]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(source_fixture.read_bytes())
         principal = ResearchPrincipal(
             user_id="steward-1",
             role="data_steward",
@@ -49,15 +52,9 @@ class ResearchEnvironmentTests(unittest.TestCase):
         )
         record = workspace.register_dataset(
             {
-                "dataset_id": dataset_id,
-                "owner_id": "research-team",
-                "source_uri": f"synthetic://fixtures/{dataset_id}",
-                "source_version": "v1",
-                "sha256": digest,
+                **fixture,
                 "classification": "synthetic",
                 "purpose": "synthetic-research",
-                "relative_path": path.relative_to(workspace.root).as_posix(),
-                "retention_days": 30,
             },
             principal=principal,
         )
@@ -100,8 +97,8 @@ class ResearchEnvironmentTests(unittest.TestCase):
             clock = MutableClock(1_000.0)
             workspace = self.make_workspace(Path(temp) / "research", clock=clock)
             record, _, path = self.register_synthetic(workspace)
-            self.assertEqual(record["owner_id"], "research-team")
-            self.assertEqual(record["source_uri"], "synthetic://fixtures/synthetic-demo")
+            self.assertEqual(record["owner_id"], "repository-fixtures")
+            self.assertEqual(record["source_uri"], "synthetic://repo-fixtures/synthetic-demo")
             self.assertEqual(record["source_version"], "v1")
             self.assertEqual(record["sha256"], hashlib.sha256(path.read_bytes()).hexdigest())
             self.assertEqual(record["retention_days"], 30)
@@ -148,11 +145,28 @@ class ResearchEnvironmentTests(unittest.TestCase):
                 )
             }
             replay["owner_id"] = "different-owner"
-            with self.assertRaises(ResearchPolicyError) as caught:
+            with self.assertRaises(ResearchPolicyError) as fixture_denied:
                 workspace.register_dataset(replay, principal=steward)
-            self.assertEqual(caught.exception.code, "DATASET_VERSION_METADATA_CONFLICT")
+            self.assertEqual(fixture_denied.exception.code, "SYNTHETIC_FIXTURE_METADATA_MISMATCH")
+
+            candidate = DatasetRecord(
+                dataset_id=record["dataset_id"],
+                owner_id="different-owner",
+                source_uri=record["source_uri"],
+                source_version=record["source_version"],
+                sha256=record["sha256"],
+                classification=record["classification"],
+                purpose=record["purpose"],
+                relative_path=record["relative_path"],
+                retention_days=record["retention_days"],
+                created_at=record["created_at"],
+                expires_at=record["expires_at"],
+            )
+            with self.assertRaises(ResearchPolicyError) as catalog_conflict:
+                workspace.catalog.register_dataset(candidate)
+            self.assertEqual(catalog_conflict.exception.code, "DATASET_VERSION_METADATA_CONFLICT")
             saved = workspace.catalog.get_dataset(record["dataset_id"], record["source_version"])
-            self.assertEqual(saved["owner_id"], "research-team")
+            self.assertEqual(saved["owner_id"], "repository-fixtures")
 
     def test_consent_records_are_versioned_scoped_and_revocable(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
