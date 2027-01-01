@@ -133,10 +133,7 @@ void main() {
       matching: find.byType(Card),
     );
     expect(
-      find.descendant(
-        of: p0Card,
-        matching: find.text('Acknowledge locally'),
-      ),
+      find.descendant(of: p0Card, matching: find.text('Acknowledge locally')),
       findsOneWidget,
     );
     final alerts = await repository.loadAlerts();
