@@ -452,6 +452,7 @@ class ResearchWorkspace:
         operational_roots: Iterable[str | Path],
         consent_policy: ConsentPolicy | None = None,
         clock: Callable[[], float] = time.time,
+        synthetic_fixture_manifest: str | Path | None = None,
     ) -> None:
         operational = tuple(Path(path).expanduser().resolve() for path in operational_roots)
         if not operational:
@@ -465,6 +466,36 @@ class ResearchWorkspace:
             ):
                 raise ResearchIsolationError("research root overlaps an operational storage root")
         self.operational_roots = operational
+        manifest_path = (
+            Path(synthetic_fixture_manifest).expanduser().resolve()
+            if synthetic_fixture_manifest is not None
+            else Path(__file__).with_name("synthetic-fixtures.json")
+        )
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ResearchPolicyError("SYNTHETIC_FIXTURE_MANIFEST_REQUIRED") from exc
+        if manifest.get("schema_version") != 1 or not isinstance(manifest.get("fixtures"), list):
+            raise ResearchPolicyError("INVALID_SYNTHETIC_FIXTURE_MANIFEST")
+        self.synthetic_fixtures: dict[str, dict[str, Any]] = {}
+        for fixture in manifest["fixtures"]:
+            required_fixture_fields = {
+                "dataset_id", "owner_id", "source_uri", "source_version",
+                "sha256", "relative_path", "retention_days",
+            }
+            if (
+                not isinstance(fixture, dict)
+                or set(fixture) != required_fixture_fields
+                or not isinstance(fixture["dataset_id"], str)
+                or not _SAFE_ID.fullmatch(fixture["dataset_id"])
+                or not isinstance(fixture["sha256"], str)
+                or not _SHA256.fullmatch(fixture["sha256"])
+                or type(fixture["retention_days"]) is not int
+                or not 1 <= fixture["retention_days"] <= 3650
+                or fixture["dataset_id"] in self.synthetic_fixtures
+            ):
+                raise ResearchPolicyError("INVALID_SYNTHETIC_FIXTURE_MANIFEST")
+            self.synthetic_fixtures[fixture["dataset_id"]] = dict(fixture)
         self.root.mkdir(parents=True, exist_ok=True)
         self.dataset_root = self.root / "datasets"
         self.export_root = self.root / "exports"
@@ -543,7 +574,17 @@ class ResearchWorkspace:
         self.access_policy.authorize(
             principal, action="register_dataset", dataset_id=dataset_id, purpose=purpose
         )
-        if classification != "synthetic":
+        if classification == "synthetic":
+            fixture = self.synthetic_fixtures.get(dataset_id)
+            if fixture is None:
+                raise ResearchPolicyError("SYNTHETIC_FIXTURE_NOT_ALLOWLISTED")
+            for field in (
+                "owner_id", "source_uri", "source_version", "sha256",
+                "relative_path", "retention_days",
+            ):
+                if record[field] != fixture[field]:
+                    raise ResearchPolicyError("SYNTHETIC_FIXTURE_METADATA_MISMATCH")
+        else:
             self._authorize_human_dataset(record)
         path = self._dataset_path(record["relative_path"])
         actual_sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
