@@ -926,7 +926,7 @@
     },
     {
       "id": "M4-S10-SOS",
-      "title": "Add a large accessible manual SOS action with hold/drag confirmation, location provenance, clear send/queued/delivered/failure status, and idempotent Gateway submission.",
+      "title": "Add a large accessible manual SOS action with hold confirmation, optional local-only position provenance, honest support-request status, and idempotent retry.",
       "issue_title": "feat(worker-app): add protected manual sos workflow",
       "milestone": "M4",
       "area": "product",
@@ -945,11 +945,14 @@
         "M4-S7-SIM-GATEWAY-CLIENT"
       ],
       "acceptance": [
-        "test_sos_requires_configured_hold_or_drag_confirmation",
-        "test_sos_contains_current_position_source_accuracy_and_freshness",
+        "test_sos_requires_hold_confirmation_before_request",
+        "test_sos_displays_position_source_accuracy_and_capture_time_when_available",
+        "test_sos_explicitly_reports_position_unavailable_when_no_provider_exists",
+        "test_sos_never_transmits_position_coordinates_to_worker_api",
         "test_sos_is_idempotent_under_retries_and_double_submit",
-        "test_offline_sos_is_queued_and_status_is_honest",
-        "test_sos_reaches_scoped_gateway_incident_api_in_simulated_e2e"
+        "test_offline_sos_is_reported_not_sent_and_remains_retryable",
+        "test_sos_reports_accepted_not_delivered_without_notification_provider",
+        "test_sos_uses_worker_scoped_support_request_route_not_incident_dispatch"
       ],
       "evidence_required": false,
       "human_gate": false,
@@ -957,7 +960,7 @@
       "parallel_group": "E",
       "issue": 969,
       "status": "in_progress",
-      "description": "Add a large accessible manual SOS action with hold/drag confirmation, location provenance, clear send/queued/delivered/failure status, and idempotent Gateway submission.",
+      "description": "Add a large accessible manual SOS action with hold confirmation, optional local-only position provenance, honest support-request status, and idempotent retry.",
       "work_class": "CORE_IMPLEMENTATION",
       "responsible_actor": "Repository agent or contributor",
       "agent_executable": true,
