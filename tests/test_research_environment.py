@@ -32,9 +32,13 @@ class MutableClock:
 
 class ResearchEnvironmentTests(unittest.TestCase):
     def make_workspace(self, root: Path, *, clock=None) -> ResearchWorkspace:
+        gateway_root = root.parent / "gateway-operational"
+        central_root = root.parent / "central-operational"
+        gateway_root.mkdir(parents=True, exist_ok=True)
+        central_root.mkdir(parents=True, exist_ok=True)
         return ResearchWorkspace(
             root,
-            operational_roots=(root.parent / "gateway-operational", root.parent / "central-operational"),
+            operational_roots=(gateway_root, central_root),
             clock=clock or MutableClock(1_000.0),
         )
 
@@ -66,6 +70,8 @@ class ResearchEnvironmentTests(unittest.TestCase):
             gateway_root = root / "gateway-operational"
             central_root = root / "central-operational"
             research_root = root / "research"
+            gateway_root.mkdir(parents=True, exist_ok=True)
+            central_root.mkdir(parents=True, exist_ok=True)
             workspace = ResearchWorkspace(
                 research_root,
                 operational_roots=(gateway_root, central_root),
