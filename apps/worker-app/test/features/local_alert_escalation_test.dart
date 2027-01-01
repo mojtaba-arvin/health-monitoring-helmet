@@ -16,18 +16,18 @@ void main() {
   test(
     'test_unacknowledged_p0_escalates_at_exact_30_second_monotonic_boundary',
     () {
-    var elapsed = Duration.zero;
-    final tracker = LocalAlertEscalationTracker(elapsed: () => elapsed);
-    final alert = _p0();
-    tracker.observe([alert]);
+      var elapsed = Duration.zero;
+      final tracker = LocalAlertEscalationTracker(elapsed: () => elapsed);
+      final alert = _p0();
+      tracker.observe([alert]);
 
-    expect(tracker.dueAlertIds([alert]), isEmpty);
-    elapsed = const Duration(seconds: 29);
-    expect(tracker.dueAlertIds([alert]), isEmpty);
-    elapsed = const Duration(seconds: 30);
-    expect(tracker.dueAlertIds([alert]), ['synthetic-p0-1']);
-    tracker.markRecorded('synthetic-p0-1');
-    elapsed = const Duration(minutes: 2);
+      expect(tracker.dueAlertIds([alert]), isEmpty);
+      elapsed = const Duration(seconds: 29);
+      expect(tracker.dueAlertIds([alert]), isEmpty);
+      elapsed = const Duration(seconds: 30);
+      expect(tracker.dueAlertIds([alert]), ['synthetic-p0-1']);
+      tracker.markRecorded('synthetic-p0-1');
+      elapsed = const Duration(minutes: 2);
       expect(tracker.dueAlertIds([alert]), isEmpty);
     },
   );
