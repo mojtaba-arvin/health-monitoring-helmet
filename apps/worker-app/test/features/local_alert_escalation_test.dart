@@ -126,7 +126,9 @@ void main() {
     expect(tracker.dueAlertIds([alert]), isEmpty);
   });
 
-  test('test_escalation_delay_and_destination_are_policy_configured_and_auditable', () {
+  test(
+    'test_escalation_delay_and_destination_are_policy_configured_and_auditable',
+    () {
     var elapsed = Duration.zero;
     const policy = LocalAlertEscalationPolicy(
       acknowledgementWindow: Duration(seconds: 45),
@@ -143,11 +145,13 @@ void main() {
     expect(tracker.dueAlertIds([alert]), isEmpty);
     elapsed = const Duration(seconds: 45);
     expect(tracker.dueAlertIds([alert]), ['synthetic-p0-1']);
-    expect(policy.recipient, 'site_safety_manager');
-  });
+      expect(policy.recipient, 'site_safety_manager');
+    },
+  );
 
-
-  test('test_invalid_policy_cannot_disable_p0_escalation', () {
+  test(
+    'test_invalid_policy_cannot_disable_p0_escalation',
+    () {
     expect(
       () => LocalAlertEscalationTracker(
         elapsed: () => Duration.zero,
@@ -163,8 +167,9 @@ void main() {
         policy: const LocalAlertEscalationPolicy(recipient: '   '),
       ),
       throwsArgumentError,
-    );
-  });
+      );
+    },
+  );
 
   test('test_worker_response_is_timestamped_and_idempotent', () async {
     final repository = DemoWorkerRepository();
