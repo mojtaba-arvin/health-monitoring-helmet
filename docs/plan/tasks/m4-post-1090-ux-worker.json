@@ -889,7 +889,8 @@
       "tier": "T1",
       "paths": [
         "apps/worker-app/lib/features/alerts/",
-        "apps/worker-app/lib/core/repository/",
+        "apps/worker-app/lib/core/repository/demo_worker_repository.dart",
+        "apps/worker-app/lib/core/repository/worker_api_repository.dart",
         "apps/worker-app/test/app/worker_app_test.dart",
         "apps/worker-app/test/features/local_alert_escalation_test.dart",
         "docs/alerts/local-p0-acknowledgement.md"
