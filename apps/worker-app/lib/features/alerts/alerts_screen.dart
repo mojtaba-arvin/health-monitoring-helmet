@@ -172,7 +172,8 @@ class _AlertsScreenState extends State<AlertsScreen> {
             });
           }
         } on Object {
-          _tracker.markRecorded(alertId);
+          // Keep the alert eligible for retry; only a successfully recorded
+          // escalation may be marked complete.
           if (mounted) {
             setState(() {
               _escalationFailure =
