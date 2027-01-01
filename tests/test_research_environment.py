@@ -347,6 +347,19 @@ class ResearchEnvironmentTests(unittest.TestCase):
                 parent_event_id=imported["event_id"],
                 principal=researcher,
             )
+            with self.assertRaises(ResearchPolicyError) as hash_mismatch:
+                workspace.record_lineage(
+                    dataset_id=dataset["dataset_id"],
+                    source_version=dataset["source_version"],
+                    stage="experiment",
+                    input_sha256="f" * 64,
+                    output_sha256="e" * 64,
+                    tool_version="experiment-v1",
+                    config_sha256="5" * 64,
+                    parent_event_id=transformed["event_id"],
+                    principal=researcher,
+                )
+            self.assertEqual(hash_mismatch.exception.code, "LINEAGE_INPUT_HASH_MISMATCH")
             experiment = workspace.record_lineage(
                 dataset_id=dataset["dataset_id"],
                 source_version=dataset["source_version"],
@@ -380,19 +393,7 @@ class ResearchEnvironmentTests(unittest.TestCase):
             self.assertEqual(chain[2]["parent_event_id"], transformed["event_id"])
             self.assertEqual(chain[3]["parent_event_id"], experiment["event_id"])
             self.assertEqual(result["output_sha256"], "d" * 64)
-            with self.assertRaises(ResearchPolicyError) as caught:
-                workspace.record_lineage(
-                    dataset_id=dataset["dataset_id"],
-                    source_version=dataset["source_version"],
-                    stage="transform",
-                    input_sha256="f" * 64,
-                    output_sha256="e" * 64,
-                    tool_version="transform-v1",
-                    config_sha256="5" * 64,
-                    parent_event_id=imported["event_id"],
-                    principal=researcher,
-                )
-            self.assertEqual(caught.exception.code, "LINEAGE_INPUT_HASH_MISMATCH")
+
 
     def test_human_data_operations_remain_disabled_without_existing_m5_prerequisites(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
