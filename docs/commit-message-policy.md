@@ -50,6 +50,19 @@ lockfile and target-build checks still validate the resulting dependency state.
 Any other GitHub Actions commit, SHA, author, message, or changed path remains
 subject to the ordinary strict commit-message and identity gates.
 
+## One-time immutable GitHub Contents API commit exception
+
+T1 accepts one immutable maintainer Contents API commit retained on PR #1602:
+SHA `3fff2cfa409a09ef01fbf24406bacbd1c8ed89b6`, author email
+`m.arvin@live.com`, exact message
+`test(plan): reconcile completed task evidence with merged PRs`, and exactly
+one changed path: `tests/test_task_graph.py`. It is valid only on the exact
+`fix/issue-968` PR head. The commit was created before the commit-message
+pre-creation check was applied to the Contents API transport. It is not rewritten
+because repository policy prohibits history rewriting; instead, the validator
+pins its SHA, author, message, branch and changed-path set. No other Contents API
+commit is exempt, and all subsequent commits require the ordinary Issue trailer.
+
 ## Narrow Gateway update-branch merge exception
 
 The Gateway commit-message exception is a two-parent merge commit authored by
