@@ -32,7 +32,9 @@ void main() {
     },
   );
 
-  test('test_acknowledgement_before_deadline_cancels_escalation_idempotently', () {
+  test(
+    'test_acknowledgement_before_deadline_cancels_escalation_idempotently',
+    () {
     var elapsed = Duration.zero;
     final tracker = LocalAlertEscalationTracker(elapsed: () => elapsed);
     final alert = _p0();
@@ -87,7 +89,9 @@ void main() {
     },
   );
 
-  test('test_reordered_acknowledgement_before_escalation_does_not_emit_event', () async {
+  test(
+    'test_reordered_acknowledgement_before_escalation_does_not_emit_event',
+    () async {
     final repository = DemoWorkerRepository();
     final alerts = await repository.loadAlerts();
     final p0 = alerts.singleWhere(
@@ -149,27 +153,24 @@ void main() {
     },
   );
 
-  test(
-    'test_invalid_policy_cannot_disable_p0_escalation',
-    () {
-      expect(
-        () => LocalAlertEscalationTracker(
-          elapsed: () => Duration.zero,
-          policy: const LocalAlertEscalationPolicy(
-            acknowledgementWindow: Duration.zero,
-          ),
+  test('test_invalid_policy_cannot_disable_p0_escalation', () {
+    expect(
+      () => LocalAlertEscalationTracker(
+        elapsed: () => Duration.zero,
+        policy: const LocalAlertEscalationPolicy(
+          acknowledgementWindow: Duration.zero,
         ),
-        throwsArgumentError,
-      );
-      expect(
-        () => LocalAlertEscalationTracker(
-          elapsed: () => Duration.zero,
-          policy: const LocalAlertEscalationPolicy(recipient: '   '),
-        ),
-        throwsArgumentError,
-      );
-    },
-  );
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => LocalAlertEscalationTracker(
+        elapsed: () => Duration.zero,
+        policy: const LocalAlertEscalationPolicy(recipient: '   '),
+      ),
+      throwsArgumentError,
+    );
+  });
 
   test('test_worker_response_is_timestamped_and_idempotent', () async {
     final repository = DemoWorkerRepository();
