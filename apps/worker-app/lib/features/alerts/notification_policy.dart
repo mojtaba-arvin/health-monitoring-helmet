@@ -144,8 +144,12 @@ class WorkerUrgentNotificationPolicy {
       highPriority: canPost,
       fullScreenIntent: fullScreen,
       playSound:
-          permissionGranted && context.preferences.soundEnabled && !focusActive,
+          canPost &&
+          permissionGranted &&
+          context.preferences.soundEnabled &&
+          !focusActive,
       vibrate:
+          canPost &&
           permissionGranted &&
           context.preferences.vibrationEnabled &&
           !focusActive,
