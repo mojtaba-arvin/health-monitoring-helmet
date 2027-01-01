@@ -63,8 +63,9 @@ class DemoWorkerRepository implements WorkerRepository {
   @override
   Future<void> acknowledgeLocalAlert(String alertId) async {
     final index = _alerts.indexWhere((alert) => alert.id == alertId);
-    if (index < 0)
+    if (index < 0) {
       throw ArgumentError.value(alertId, 'alertId', 'Unknown local alert');
+    }
     final alert = _alerts[index];
     if (!alert.acknowledged) {
       _alerts[index] = alert.copyWith(
@@ -85,8 +86,9 @@ class DemoWorkerRepository implements WorkerRepository {
     if (index < 0 || _alerts[index].priority != WorkerAlertPriority.p0) {
       throw ArgumentError.value(alertId, 'alertId', 'Unknown P0 alert');
     }
-    if (_alerts[index].acknowledged)
+    if (_alerts[index].acknowledged) {
       throw StateError('Acknowledged alerts cannot be escalated.');
+    }
     final event = WorkerAlertEscalation(
       id: 'demo-escalation-$alertId',
       alertId: alertId,
@@ -169,8 +171,9 @@ class DemoWorkerRepository implements WorkerRepository {
   Future<WorkerPrivacyConsent> grantOptionalDiagnosticsConsent() async {
     for (final consent in _privacyConsents.reversed) {
       if (consent.purpose == 'optional_diagnostics' &&
-          consent.status == 'active')
+          consent.status == 'active') {
         return consent.copyWith(idempotentReplay: true);
+      }
     }
     _demoConsentCounter += 1;
     final id = _demoConsentCounter.toRadixString(16).padLeft(32, '0');
@@ -193,8 +196,9 @@ class DemoWorkerRepository implements WorkerRepository {
     final index = _privacyConsents.indexWhere(
       (consent) => consent.consentId == consentId,
     );
-    if (index < 0)
+    if (index < 0) {
       throw ArgumentError.value(consentId, 'consentId', 'Unknown demo consent');
+    }
     final revoked = _privacyConsents[index].copyWith(
       status: 'revoked',
       revokedAt: DateTime.now().toUtc(),
@@ -223,8 +227,9 @@ class DemoWorkerRepository implements WorkerRepository {
     String requestId,
   ) async {
     final request = _lastErasureRequest;
-    if (request == null || request.requestId != requestId)
+    if (request == null || request.requestId != requestId) {
       throw ArgumentError.value(requestId, 'requestId', 'Unknown demo request');
+    }
     return request;
   }
 }
