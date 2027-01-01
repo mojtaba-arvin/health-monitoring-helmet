@@ -165,30 +165,35 @@ void main() {
     expect(replay.acknowledgedAtUtc, first.acknowledgedAtUtc);
   });
 
-  test('test_late_acknowledgement_does_not_retract_recorded_escalation', () async {
-    final repository = DemoWorkerRepository();
-    final p0 = (await repository.loadAlerts()).singleWhere(
-      (alert) => alert.priority == WorkerAlertPriority.p0,
-    );
-    final event = await repository.recordP0Escalation(
-      p0.id,
-      occurredAtUtc: DateTime.utc(2027, 1, 1, 12),
-      recipient: LocalAlertEscalationPolicy.defaultRecipient,
-    );
+  test(
+    'test_late_acknowledgement_does_not_retract_recorded_escalation',
+    () async {
+      final repository = DemoWorkerRepository();
+      final p0 = (await repository.loadAlerts()).singleWhere(
+        (alert) => alert.priority == WorkerAlertPriority.p0,
+      );
+      final event = await repository.recordP0Escalation(
+        p0.id,
+        occurredAtUtc: DateTime.utc(2027, 1, 1, 12),
+        recipient: LocalAlertEscalationPolicy.defaultRecipient,
+      );
 
-    await repository.acknowledgeLocalAlert(p0.id);
-    final replay = await repository.recordP0Escalation(
-      p0.id,
-      occurredAtUtc: DateTime.utc(2027, 1, 1, 12, 1),
-      recipient: LocalAlertEscalationPolicy.defaultRecipient,
-    );
+      await repository.acknowledgeLocalAlert(p0.id);
+      final replay = await repository.recordP0Escalation(
+        p0.id,
+        occurredAtUtc: DateTime.utc(2027, 1, 1, 12, 1),
+        recipient: LocalAlertEscalationPolicy.defaultRecipient,
+      );
 
-    expect(replay.id, event.id);
-    expect(replay.occurredAtUtc, event.occurredAtUtc);
-    expect(replay.recipient, 'site_safety_manager');
-    expect(
-      (await repository.loadAlerts()).singleWhere((alert) => alert.id == p0.id).acknowledged,
-      isTrue,
-    );
-  });
+      expect(replay.id, event.id);
+      expect(replay.occurredAtUtc, event.occurredAtUtc);
+      expect(replay.recipient, 'site_safety_manager');
+      expect(
+        (await repository.loadAlerts())
+            .singleWhere((alert) => alert.id == p0.id)
+            .acknowledged,
+        isTrue,
+      );
+    },
+  );
 }
