@@ -96,6 +96,7 @@ void main() {
       expect(
         tester
             .getSemantics(acknowledgementButton)
+            .getSemanticsData()
             .hasAction(SemanticsAction.tap),
         isTrue,
       );
