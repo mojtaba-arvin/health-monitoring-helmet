@@ -40,8 +40,7 @@ class _FakeLocationProvider implements SosLocationProvider {
 const _accepted = SupportRequestResult(
   delivered: false,
   status: 'accepted',
-  message:
-      'Request accepted locally; no responder notification is configured.',
+  message: 'Request accepted locally; no responder notification is configured.',
 );
 
 const _acceptedJson =
@@ -131,21 +130,20 @@ Widget _screen({
 }
 
 void main() {
-  testWidgets(
-    'test_sos_requires_hold_confirmation_before_request',
-    (tester) async {
-      final repository = _ScriptedRepository([_accepted]);
-      await tester.pumpWidget(_screen(repository: repository));
+  testWidgets('test_sos_requires_hold_confirmation_before_request', (
+    tester,
+  ) async {
+    final repository = _ScriptedRepository([_accepted]);
+    await tester.pumpWidget(_screen(repository: repository));
 
-      await tester.tap(find.byKey(const Key('sos-hold-button')));
-      await tester.pumpAndSettle();
-      expect(repository.requestCount, 0);
+    await tester.tap(find.byKey(const Key('sos-hold-button')));
+    await tester.pumpAndSettle();
+    expect(repository.requestCount, 0);
 
-      await tester.longPress(find.byKey(const Key('sos-hold-button')));
-      await tester.pumpAndSettle();
-      expect(repository.requestCount, 1);
-    },
-  );
+    await tester.longPress(find.byKey(const Key('sos-hold-button')));
+    await tester.pumpAndSettle();
+    expect(repository.requestCount, 1);
+  });
 
   testWidgets(
     'test_sos_displays_position_source_accuracy_and_capture_time_when_available',
@@ -170,10 +168,7 @@ void main() {
       expect(location.calls, 1);
       expect(find.text('Source: GNSS synthetic fixture'), findsOneWidget);
       expect(find.text('Accuracy: ±12.5 m'), findsOneWidget);
-      expect(
-        find.text('Captured: 2027-01-01T12:00:00.000Z'),
-        findsOneWidget,
-      );
+      expect(find.text('Captured: 2027-01-01T12:00:00.000Z'), findsOneWidget);
       expect(find.textContaining('52.52'), findsNothing);
       expect(find.textContaining('13.405'), findsNothing);
     },
@@ -188,70 +183,65 @@ void main() {
       await tester.longPress(find.byKey(const Key('sos-hold-button')));
       await tester.pumpAndSettle();
 
-      expect(
-        find.textContaining('Position unavailable'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Position unavailable'), findsOneWidget);
       expect(repository.requestCount, 1);
     },
   );
 
-  testWidgets(
-    'test_sos_is_idempotent_under_retries_and_double_submit',
-    (tester) async {
-      final transport = _FakeTransport([
-        const WorkerApiResponse(statusCode: 503, body: '{"error":"temporary"}'),
-        const WorkerApiResponse(statusCode: 201, body: _acceptedJson),
-      ]);
-      final repository = _apiRepository(transport);
-      final location = _FakeLocationProvider(null);
-      await tester.pumpWidget(
-        _screen(repository: repository, locationProvider: location),
-      );
+  testWidgets('test_sos_is_idempotent_under_retries_and_double_submit', (
+    tester,
+  ) async {
+    final transport = _FakeTransport([
+      const WorkerApiResponse(statusCode: 503, body: '{"error":"temporary"}'),
+      const WorkerApiResponse(statusCode: 201, body: _acceptedJson),
+    ]);
+    final repository = _apiRepository(transport);
+    final location = _FakeLocationProvider(null);
+    await tester.pumpWidget(
+      _screen(repository: repository, locationProvider: location),
+    );
 
-      await tester.longPress(find.byKey(const Key('sos-hold-button')));
-      await tester.pumpAndSettle();
+    await tester.longPress(find.byKey(const Key('sos-hold-button')));
+    await tester.pumpAndSettle();
 
-      expect(transport.methods, ['POST']);
-      expect(find.textContaining('Not sent'), findsOneWidget);
-      expect(find.textContaining('not queued or delivered'), findsOneWidget);
-      expect(find.byKey(const Key('sos-retry-button')), findsOneWidget);
+    expect(transport.methods, ['POST']);
+    expect(find.textContaining('Not sent'), findsOneWidget);
+    expect(find.textContaining('not queued or delivered'), findsOneWidget);
+    expect(find.byKey(const Key('sos-retry-button')), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('sos-retry-button')));
-      await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('sos-retry-button')));
+    await tester.pumpAndSettle();
 
-      expect(transport.methods, ['POST', 'POST']);
-      expect(
-        transport.requestHeaders[0]['Idempotency-Key'],
-        transport.requestHeaders[1]['Idempotency-Key'],
-      );
-      expect(location.calls, 1);
-      expect(find.textContaining('Accepted by the server'), findsOneWidget);
-      expect(find.textContaining('Delivery is not confirmed'), findsOneWidget);
-      expect(find.byKey(const Key('sos-retry-button')), findsNothing);
+    expect(transport.methods, ['POST', 'POST']);
+    expect(
+      transport.requestHeaders[0]['Idempotency-Key'],
+      transport.requestHeaders[1]['Idempotency-Key'],
+    );
+    expect(location.calls, 1);
+    expect(find.textContaining('Accepted by the server'), findsOneWidget);
+    expect(find.textContaining('Delivery is not confirmed'), findsOneWidget);
+    expect(find.byKey(const Key('sos-retry-button')), findsNothing);
 
-      await tester.longPress(find.byKey(const Key('sos-hold-button')));
-      await tester.pumpAndSettle();
-      expect(transport.methods, ['POST', 'POST']);
-    },
-  );
+    await tester.longPress(find.byKey(const Key('sos-hold-button')));
+    await tester.pumpAndSettle();
+    expect(transport.methods, ['POST', 'POST']);
+  });
 
-  testWidgets(
-    'test_offline_sos_is_reported_not_sent_and_remains_retryable',
-    (tester) async {
-      final transport = _FakeTransport([
-        const WorkerApiResponse(statusCode: 503, body: '{"error":"offline"}'),
-      ]);
-      await tester.pumpWidget(_screen(repository: _apiRepository(transport)));
+  testWidgets('test_offline_sos_is_reported_not_sent_and_remains_retryable', (
+    tester,
+  ) async {
+    final transport = _FakeTransport([
+      const WorkerApiResponse(statusCode: 503, body: '{"error":"offline"}'),
+    ]);
+    await tester.pumpWidget(_screen(repository: _apiRepository(transport)));
 
-      await tester.longPress(find.byKey(const Key('sos-hold-button')));
-      await tester.pumpAndSettle();
+    await tester.longPress(find.byKey(const Key('sos-hold-button')));
+    await tester.pumpAndSettle();
 
-      expect(find.textContaining('Not sent'), findsOneWidget);
-      expect(find.textContaining('not queued or delivered'), findsOneWidget);
-      expect(find.byKey(const Key('sos-retry-button')), findsOneWidget);
-    },
-  );
+    expect(find.textContaining('Not sent'), findsOneWidget);
+    expect(find.textContaining('not queued or delivered'), findsOneWidget);
+    expect(find.byKey(const Key('sos-retry-button')), findsOneWidget);
+  });
 
   testWidgets(
     'test_sos_uses_worker_scoped_support_request_route_not_incident_dispatch',
@@ -273,36 +263,35 @@ void main() {
     },
   );
 
-  testWidgets(
-    'test_sos_never_transmits_position_coordinates_to_worker_api',
-    (tester) async {
-      final transport = _FakeTransport([
-        const WorkerApiResponse(statusCode: 201, body: _acceptedJson),
-      ]);
-      final repository = _apiRepository(transport);
-      final location = _FakeLocationProvider(
-        SosLocationSnapshot(
-          latitude: 52.52,
-          longitude: 13.405,
-          accuracyMeters: 8,
-          capturedAtUtc: DateTime.utc(2027, 1, 1, 12),
-          source: 'GNSS synthetic fixture',
-        ),
-      );
-      await tester.pumpWidget(
-        _screen(repository: repository, locationProvider: location),
-      );
+  testWidgets('test_sos_never_transmits_position_coordinates_to_worker_api', (
+    tester,
+  ) async {
+    final transport = _FakeTransport([
+      const WorkerApiResponse(statusCode: 201, body: _acceptedJson),
+    ]);
+    final repository = _apiRepository(transport);
+    final location = _FakeLocationProvider(
+      SosLocationSnapshot(
+        latitude: 52.52,
+        longitude: 13.405,
+        accuracyMeters: 8,
+        capturedAtUtc: DateTime.utc(2027, 1, 1, 12),
+        source: 'GNSS synthetic fixture',
+      ),
+    );
+    await tester.pumpWidget(
+      _screen(repository: repository, locationProvider: location),
+    );
 
-      await tester.longPress(find.byKey(const Key('sos-hold-button')));
-      await tester.pumpAndSettle();
+    await tester.longPress(find.byKey(const Key('sos-hold-button')));
+    await tester.pumpAndSettle();
 
-      expect(location.calls, 1);
-      expect(transport.bodies.single, '{"source":"worker-app"}');
-      expect(transport.bodies.single, isNot(contains('52.52')));
-      expect(transport.bodies.single, isNot(contains('13.405')));
-      expect(find.textContaining('Coordinates are not sent'), findsOneWidget);
-    },
-  );
+    expect(location.calls, 1);
+    expect(transport.bodies.single, '{"source":"worker-app"}');
+    expect(transport.bodies.single, isNot(contains('52.52')));
+    expect(transport.bodies.single, isNot(contains('13.405')));
+    expect(find.textContaining('Coordinates are not sent'), findsOneWidget);
+  });
 
   testWidgets(
     'test_sos_reports_accepted_not_delivered_without_notification_provider',
