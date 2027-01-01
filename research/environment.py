@@ -476,7 +476,11 @@ class ResearchWorkspace:
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
             raise ResearchPolicyError("SYNTHETIC_FIXTURE_MANIFEST_REQUIRED") from exc
-        if manifest.get("schema_version") != 1 or not isinstance(manifest.get("fixtures"), list):
+        if (
+            not isinstance(manifest, dict)
+            or manifest.get("schema_version") != 1
+            or not isinstance(manifest.get("fixtures"), list)
+        ):
             raise ResearchPolicyError("INVALID_SYNTHETIC_FIXTURE_MANIFEST")
         self.synthetic_fixtures: dict[str, dict[str, Any]] = {}
         for fixture in manifest["fixtures"]:
@@ -670,6 +674,11 @@ class ResearchWorkspace:
             raise ResearchPolicyError("DATASET_CHANGED_AFTER_REGISTRATION")
         pseudonymizer = Pseudonymizer(secret)
         safe_fields = tuple(allowed_fields)
+        if not safe_fields or any(
+            not isinstance(field, str) or field.lower() in _DIRECT_IDENTIFIER_FIELDS
+            for field in safe_fields
+        ):
+            raise ResearchPolicyError("SAFE_EXPORT_ALLOW_LIST_REQUIRED")
         with path.open("r", encoding="utf-8", newline="") as stream:
             reader = csv.DictReader(stream)
             if not reader.fieldnames or identifier_field not in reader.fieldnames:
