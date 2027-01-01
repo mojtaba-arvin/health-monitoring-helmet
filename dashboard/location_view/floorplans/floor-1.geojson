@@ -1,0 +1,25 @@
+{
+  "type": "FeatureCollection",
+  "properties": {
+    "floor_id": "floor-1",
+    "coordinate_frame_id": "sim-floor-1"
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {"label": "work-zone", "kind": "room"},
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[0,0],[20,0],[20,12],[0,12],[0,0]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {"label": "restricted-boundary", "kind": "boundary"},
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [[10,0],[10,12]]
+      }
+    }
+  ]
+}
