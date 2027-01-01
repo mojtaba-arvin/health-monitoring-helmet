@@ -5,8 +5,7 @@ class LocalAlertEscalationPolicy {
   const LocalAlertEscalationPolicy({
     this.acknowledgementWindow = const Duration(seconds: 30),
     this.recipient = 'site_safety_manager',
-  }) : assert(acknowledgementWindow > Duration.zero),
-       assert(recipient != '');
+  });
 
   static const defaultAcknowledgementWindow = Duration(seconds: 30);
   static const defaultRecipient = 'site_safety_manager';
@@ -20,7 +19,12 @@ class LocalAlertEscalationTracker {
   LocalAlertEscalationTracker({
     required Duration Function() elapsed,
     this.policy = const LocalAlertEscalationPolicy(),
-  }) : _elapsed = elapsed;
+  }) : _elapsed = elapsed {
+    if (policy.acknowledgementWindow <= Duration.zero ||
+        policy.recipient.trim().isEmpty) {
+      throw ArgumentError('P0 escalation policy must have a positive delay and recipient.');
+    }
+  }
 
   final Duration Function() _elapsed;
   final LocalAlertEscalationPolicy policy;
