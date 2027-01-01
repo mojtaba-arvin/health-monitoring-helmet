@@ -367,6 +367,92 @@ extern crate std;
 #[cfg(test)]
 mod tests {
     use super::*;
+    use core::cell::Cell;
+
+    struct MockIo {
+        registers: [u8; 256],
+        fifo_packet: [u8; FIFO_PACKET_BYTES],
+        fifo_count: u16,
+        interrupt_status: u8,
+    }
+    impl MockIo {
+        fn new() -> Self {
+            let mut registers = [0u8; 256];
+            registers[REG_WHO_AM_I as usize] = WHO_AM_I;
+            Self {
+                registers,
+                fifo_packet: [0; FIFO_PACKET_BYTES],
+                fifo_count: 0,
+                interrupt_status: 0,
+            }
+        }
+        fn push_fifo_packet(&mut self, packet: [u8; FIFO_PACKET_BYTES]) {
+            self.fifo_packet = packet;
+            self.fifo_count = FIFO_PACKET_BYTES as u16;
+        }
+    }
+    impl RegisterIo for MockIo {
+        fn read_registers(&mut self, register: u8, output: &mut [u8]) -> Result<(), DriverFault> {
+            match register {
+                REG_INT_STATUS if output.len() == 1 => {
+                    output[0] = self.interrupt_status;
+                    self.interrupt_status = 0;
+                    Ok(())
+                }
+                REG_FIFO_COUNTH if output.len() == 2 => {
+                    output.copy_from_slice(&self.fifo_count.to_be_bytes());
+                    Ok(())
+                }
+                REG_FIFO_R_W if output.len() == FIFO_PACKET_BYTES => {
+                    output.copy_from_slice(&self.fifo_packet);
+                    self.fifo_count = self.fifo_count.saturating_sub(FIFO_PACKET_BYTES as u16);
+                    Ok(())
+                }
+                _ => {
+                    let start = register as usize;
+                    let end = start.checked_add(output.len()).ok_or(DriverFault::TransferTooLarge)?;
+                    if end > self.registers.len() {
+                        return Err(DriverFault::TransferTooLarge);
+                    }
+                    output.copy_from_slice(&self.registers[start..end]);
+                    Ok(())
+                }
+            }
+        }
+        fn write_register(&mut self, register: u8, value: u8) -> Result<(), DriverFault> {
+            self.registers[register as usize] = value;
+            if register == REG_USER_CTRL && value & USER_CTRL_FIFO_RESET != 0 {
+                self.fifo_count = 0;
+            }
+            Ok(())
+        }
+    }
+
+    struct MockClock {
+        ticks: Cell<u64>,
+    }
+    impl MockClock {
+        fn new() -> Self { Self { ticks: Cell::new(0) } }
+    }
+    impl MonotonicClock for MockClock {
+        fn now_ticks(&self) -> u64 { self.ticks.get() }
+        fn frequency_hz(&self) -> u32 { 1_000_000 }
+    }
+
+    fn configuration() -> Configuration {
+        Configuration {
+            accel_range: AccelRange::G4,
+            gyro_range: GyroRange::Dps500,
+            dlpf: Dlpf::Hz44,
+            sample_rate_divider: 4,
+            configuration_id: 99,
+        }
+    }
+
+    fn packet() -> [u8; FIFO_PACKET_BYTES] {
+        [0x80, 0x00, 0x7f, 0xff, 0xff, 0xff, 0x00, 0x01, 0xff, 0xfe, 0x12, 0x34]
+    }
+
     #[test]
     fn exact_mpu6050_ranges_and_register_bits_are_distinct() {
         assert_eq!(AccelRange::G2.sensitivity_lsb_per_g(), 16_384);
@@ -378,16 +464,88 @@ mod tests {
         assert_eq!(GyroRange::Dps1000.register_bits(), 2);
         assert_eq!(GyroRange::Dps2000.register_bits(), 3);
     }
+
     #[test]
     fn output_and_fifo_frames_use_big_endian_signed_words() {
         let output = [0x80,0x00,0x7f,0xff,0xff,0xff,0,0,0x00,0x01,0xff,0xfe,0x12,0x34];
         assert_eq!(decode_output_frame(&output), Ok(([-32768,32767,-1],[1,-2,0x1234])));
-        let fifo = [0x80,0x00,0x7f,0xff,0xff,0xff,0x00,0x01,0xff,0xfe,0x12,0x34];
-        assert_eq!(decode_fifo_packet(&fifo), Ok(([-32768,32767,-1],[1,-2,0x1234])));
+        assert_eq!(decode_fifo_packet(&packet()), Ok(([-32768,32767,-1],[1,-2,0x1234])));
     }
+
     #[test]
     fn frame_length_is_fail_closed() {
         assert_eq!(decode_output_frame(&[0; 13]), Err(DriverFault::TransferTooLarge));
         assert_eq!(decode_fifo_packet(&[0; 11]), Err(DriverFault::TransferTooLarge));
+    }
+
+    #[test]
+    fn initialization_checks_identity_and_defers_configuration_until_startup_guard() {
+        let mut io = MockIo::new();
+        io.registers[REG_WHO_AM_I as usize] = 0x70;
+        let mut wrong = Driver::new(io, MockClock::new(), configuration());
+        assert_eq!(wrong.initialize(), Err(DriverFault::WrongDevice));
+
+        let mut driver = Driver::new(MockIo::new(), MockClock::new(), configuration());
+        assert_eq!(driver.initialize(), Ok(()));
+        assert!(!driver.configured);
+        assert_eq!(driver.read(), SampleRead::Unavailable(InputStatus::Missing));
+        driver.clock.ticks.set(STARTUP_GUARD_US);
+        assert_eq!(driver.ensure_configured(), Ok(true));
+        assert_eq!(driver.transport.registers[REG_ACCEL_CONFIG as usize], 1 << 3);
+        assert_eq!(driver.transport.registers[REG_GYRO_CONFIG as usize], 1 << 3);
+        assert_eq!(driver.transport.registers[REG_FIFO_EN as usize], FIFO_ENABLE_ACCEL_AND_GYRO);
+    }
+
+    #[test]
+    fn fifo_sample_preserves_raw_counts_timestamp_sequence_and_configuration() {
+        let mut driver = Driver::new(MockIo::new(), MockClock::new(), configuration());
+        driver.initialize().unwrap();
+        driver.clock.ticks.set(STARTUP_GUARD_US);
+        assert_eq!(driver.ensure_configured(), Ok(true));
+        driver.transport.push_fifo_packet(packet());
+
+        let SampleRead::Sample(sample) = driver.read() else { panic!("expected FIFO sample"); };
+        assert_eq!(sample.acceleration_counts, [-32768, 32767, -1]);
+        assert_eq!(sample.angular_rate_counts, [1, -2, 0x1234]);
+        assert_eq!(sample.metadata.timestamp, TimestampMicros(STARTUP_GUARD_US));
+        assert_eq!(sample.metadata.sequence, SequenceNumber(1));
+        assert_eq!(sample.configuration_id, 99);
+
+        driver.transport.push_fifo_packet(packet());
+        assert_eq!(driver.read(), SampleRead::Unavailable(InputStatus::Stale));
+        assert_eq!(driver.status(), InputStatus::Stale);
+    }
+
+    #[test]
+    fn fifo_overflow_and_impossible_count_fail_closed() {
+        let mut driver = Driver::new(MockIo::new(), MockClock::new(), configuration());
+        driver.initialize().unwrap();
+        driver.clock.ticks.set(STARTUP_GUARD_US);
+        driver.ensure_configured().unwrap();
+        driver.transport.interrupt_status = INT_FIFO_OVERFLOW;
+        assert_eq!(driver.read(), SampleRead::Unavailable(InputStatus::FifoOverrun));
+
+        driver.transport.interrupt_status = 0;
+        driver.transport.fifo_count = (FIFO_CAPACITY_BYTES + 1) as u16;
+        assert_eq!(driver.read_fifo_packet(), Err(DriverFault::InvalidFifoCount));
+    }
+
+    #[test]
+    fn i2c_transport_rejects_non_mpu_addresses_and_unbounded_rates() {
+        let bounds = OperationBounds::new(OUTPUT_FRAME_BYTES, 1_000).unwrap();
+        assert!(I2cTransport::new(
+            (),
+            I2cAddress::seven_bit(0x68).unwrap(),
+            400_000,
+            bounds,
+        ).is_ok());
+        assert_eq!(
+            I2cTransport::new((), I2cAddress::seven_bit(0x70).unwrap(), 100_000, bounds).err(),
+            Some(DriverFault::InvalidConfiguration),
+        );
+        assert_eq!(
+            I2cTransport::new((), I2cAddress::seven_bit(0x68).unwrap(), 400_001, bounds).err(),
+            Some(DriverFault::InvalidConfiguration),
+        );
     }
 }
