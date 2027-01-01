@@ -28,13 +28,17 @@ class _SosScreenState extends State<SosScreen> {
   SosLocationSnapshot? _position;
   String? _message;
 
-  bool get _canRequest =>
-      widget.policy.allows(WorkerPermission.requestSupport) &&
-      !_busy &&
-      !_hasResponse;
+  bool get _hasPermission =>
+      widget.policy.allows(WorkerPermission.requestSupport);
+
+  bool get _canStartRequest =>
+      _hasPermission && !_busy && !_hasResponse && !_positionChecked;
+
+  bool get _canRetryRequest =>
+      _hasPermission && !_busy && !_hasResponse && _positionChecked;
 
   Future<void> _confirmAndSubmit() async {
-    if (!_canRequest || _positionChecked) return;
+    if (!_canStartRequest) return;
 
     setState(() {
       _busy = true;
@@ -70,7 +74,7 @@ class _SosScreenState extends State<SosScreen> {
   }
 
   Future<void> _retrySupport() async {
-    if (!_canRequest || !_positionChecked) return;
+    if (!_canRetryRequest) return;
 
     setState(() {
       _busy = true;
@@ -124,7 +128,7 @@ class _SosScreenState extends State<SosScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final canRequest = widget.policy.allows(WorkerPermission.requestSupport);
+    final canStartRequest = _canStartRequest;
 
     return ListView(
       padding: const EdgeInsets.all(20),
@@ -141,16 +145,16 @@ class _SosScreenState extends State<SosScreen> {
           button: true,
           label: 'Hold to send SOS request',
           hint: 'Press and hold to submit a worker-scoped support request.',
-          onLongPress: _canRequest ? _confirmAndSubmit : null,
+          onLongPress: canStartRequest ? _confirmAndSubmit : null,
           child: Material(
-            color: canRequest
+            color: canStartRequest
                 ? Theme.of(context).colorScheme.error
                 : Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(20),
             child: InkWell(
               key: const Key('sos-hold-button'),
               borderRadius: BorderRadius.circular(20),
-              onLongPress: _canRequest ? _confirmAndSubmit : null,
+              onLongPress: canStartRequest ? _confirmAndSubmit : null,
               child: SizedBox(
                 height: 104,
                 child: Center(
@@ -171,10 +175,12 @@ class _SosScreenState extends State<SosScreen> {
                             ? 'Sending support request…'
                             : _hasResponse
                             ? 'SOS request submitted'
+                            : _positionChecked
+                            ? 'SOS request needs retry'
                             : 'HOLD TO SEND SOS',
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(
-                              color: canRequest
+                              color: canStartRequest
                                   ? Colors.white
                                   : Theme.of(context).colorScheme.onSurface,
                               fontWeight: FontWeight.bold,
@@ -187,7 +193,7 @@ class _SosScreenState extends State<SosScreen> {
             ),
           ),
         ),
-        if (!canRequest) ...[
+        if (!_hasPermission) ...[
           const SizedBox(height: 12),
           const Text(
             'Support-request permission is not available for this role.',
@@ -207,11 +213,11 @@ class _SosScreenState extends State<SosScreen> {
             ),
           ),
         ],
-        if (_positionChecked && !_hasResponse && !_busy) ...[
+        if (_canRetryRequest) ...[
           const SizedBox(height: 12),
           OutlinedButton.icon(
             key: const Key('sos-retry-button'),
-            onPressed: _retrySupport,
+            onPressed: _canRetryRequest ? _retrySupport : null,
             icon: const Icon(Icons.refresh),
             label: const Text('Retry support request'),
           ),
