@@ -208,6 +208,11 @@ void main() {
     expect(find.textContaining('Not sent'), findsOneWidget);
     expect(find.textContaining('not queued or delivered'), findsOneWidget);
     expect(find.byKey(const Key('sos-retry-button')), findsOneWidget);
+    expect(find.text('SOS request needs retry'), findsOneWidget);
+
+    await tester.longPress(find.byKey(const Key('sos-hold-button')));
+    await tester.pumpAndSettle();
+    expect(transport.methods, ['POST']);
 
     await tester.tap(find.byKey(const Key('sos-retry-button')));
     await tester.pumpAndSettle();
