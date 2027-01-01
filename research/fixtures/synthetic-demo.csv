@@ -1,0 +1,3 @@
+subject_id,age_band,reading,metadata_quality
+synthetic-subject-001,adult,42.0,fixture
+synthetic-subject-002,adult,39.5,fixture
