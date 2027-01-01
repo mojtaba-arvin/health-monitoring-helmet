@@ -14,7 +14,7 @@ WorkerAlert _p0({bool acknowledged = false}) => WorkerAlert(
 
 void main() {
   test(
-    'test_unacknowledged_p0_escalates_at_exact_30_second_monotonic_boundary',
+    'test_unacknowledged_p0_escalates_to_safety_manager_after_default_30_seconds',
     () {
       var elapsed = Duration.zero;
       final tracker = LocalAlertEscalationTracker(elapsed: () => elapsed);
