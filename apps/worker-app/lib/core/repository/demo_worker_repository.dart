@@ -79,6 +79,7 @@ class DemoWorkerRepository implements WorkerRepository {
   Future<WorkerAlertEscalation> recordP0Escalation(
     String alertId, {
     required DateTime occurredAtUtc,
+    required String recipient,
   }) async {
     final existing = _escalations[alertId];
     if (existing != null) return existing;
@@ -92,7 +93,7 @@ class DemoWorkerRepository implements WorkerRepository {
     final event = WorkerAlertEscalation(
       id: 'demo-escalation-$alertId',
       alertId: alertId,
-      recipient: 'site_safety_manager',
+      recipient: recipient,
       occurredAtUtc: occurredAtUtc.toUtc(),
       idempotencyKey: 'p0-escalation:$alertId',
       status: 'demo_not_sent',
