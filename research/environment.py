@@ -488,6 +488,17 @@ class ResearchWorkspace:
                 or set(fixture) != required_fixture_fields
                 or not isinstance(fixture["dataset_id"], str)
                 or not _SAFE_ID.fullmatch(fixture["dataset_id"])
+                or not isinstance(fixture["owner_id"], str)
+                or not _SAFE_ID.fullmatch(fixture["owner_id"])
+                or "@" in fixture["owner_id"]
+                or not isinstance(fixture["source_uri"], str)
+                or urlparse(fixture["source_uri"]).scheme != "synthetic"
+                or not isinstance(fixture["source_version"], str)
+                or not _SAFE_ID.fullmatch(fixture["source_version"])
+                or not isinstance(fixture["relative_path"], str)
+                or not fixture["relative_path"].startswith("datasets/")
+                or "\\" in fixture["relative_path"]
+                or ".." in Path(fixture["relative_path"]).parts
                 or not isinstance(fixture["sha256"], str)
                 or not _SHA256.fullmatch(fixture["sha256"])
                 or type(fixture["retention_days"]) is not int
