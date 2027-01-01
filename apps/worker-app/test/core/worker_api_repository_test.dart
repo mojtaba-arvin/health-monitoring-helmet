@@ -206,7 +206,7 @@ void main() {
   });
 
   test(
-    'failed offline acknowledgement does not report local success',
+    'test_offline_acknowledgement_does_not_report_success',
     () async {
       final transport = _FakeTransport([
         const WorkerApiResponse(statusCode: 503, body: '{"error":"offline"}'),
