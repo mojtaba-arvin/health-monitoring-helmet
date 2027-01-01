@@ -496,40 +496,49 @@
         "reason": "The source documents do not pin the exact order code, silicon stepping or lot revision."
       },
       "datasheet_revision": {
-        "state": "UNKNOWN",
-        "value": null,
-        "reason": "An exact manufacturer datasheet revision is not pinned in the current repository source documents."
+        "state": "KNOWN",
+        "value": "RM-MPU-6000A-00 Rev 4.2 (2013-08-19); PS-MPU-6000A-00 Rev 3.4 (2013-08-19)",
+        "reason": null
       },
       "role": "imu",
       "function": "Six-axis inertial measurement unit candidate.",
       "host_interfaces": [
         {
-          "kind": "UNKNOWN",
-          "state": "UNKNOWN",
-          "project_driver_support": "UNKNOWN",
+          "kind": "I2C",
+          "state": "DOCUMENTED",
+          "project_driver_support": "HOST_CRATE_ONLY",
           "source_ids": [
-            "stage-6-2"
+            "stage-6-2",
+            "sensor-roadmap",
+            "driver-catalog-readme"
           ],
-          "reason": "The source list does not pin a module, package or datasheet revision; interface must be confirmed against the exact selected part and board."
+          "reason": "MPU-6050 exposes I2C; the repository driver implements I2C, while exact-head host conformance remains pending."
         }
       ],
       "wireless_link": null,
       "driver": {
-        "state": "NOT_IMPLEMENTED",
-        "driver_id": null,
-        "version": null,
-        "source_revision": null,
-        "crate_path": null,
-        "license_spdx": null,
+        "state": "RESOLVER_METADATA_INTERFACE_CONTRACT",
+        "driver_id": "invensense.mpu6050.imu",
+        "version": "0.1.0",
+        "source_revision": "e0c9b957364f87ab5abe8aa50450966fbeb2e93e",
+        "crate_path": "crates/helmet-drivers-imu-mpu6050",
+        "license_spdx": "MPL-2.0",
         "runtime_loading": "DISABLED",
         "source_ids": [
-          "stage-6-2"
+          "stage-6-2",
+          "hardware-sim-plan",
+          "driver-catalog-readme",
+          "supported-matrix",
+          "native-driver-catalog"
         ],
         "limitations": [
-          "No physical board/profile binding or HIL evidence is established."
+          "I2C-only raw six-axis driver; MPU-6000 SPI capability is not attributed to MPU-6050.",
+          "Interface-contract metadata only until exact-head host conformance passes.",
+          "No exact silicon stepping, selected board, pin map, supply rail, mounting transform or calibration is established.",
+          "Manufacturer marks MPU-6050 obsolete; ICM-42670-P is listed as an alternate without guaranteed interchangeability."
         ],
-        "resolver_metadata_included": false,
-        "image_state": "NOT_INCLUDED",
+        "resolver_metadata_included": true,
+        "image_state": "METADATA_ONLY",
         "target_firmware_included": false,
         "physical_status": "UNVERIFIED"
       },
@@ -550,7 +559,7 @@
         "reason": "No exact board, assembly, pin map, power rail, calibration and profile-specific physical evidence are accepted for this component."
       },
       "evidence": {
-        "driver_unit_tests": "NOT_IMPLEMENTED",
+        "driver_unit_tests": "HOST_CRATE_ONLY",
         "target_build": "UNVERIFIED",
         "simulation": "ROLE_LEVEL_SIMULATION",
         "physical_hil": "UNVERIFIED",
@@ -575,13 +584,26 @@
         "stage-6-2",
         "hardware-sim-plan",
         "mock-adapters",
-        "sim-imu"
+        "sim-imu",
+        "driver-catalog-readme",
+        "supported-matrix",
+        "native-driver-catalog",
+        "sensor-roadmap"
       ],
-      "electrical_notes": "Exact electrical limits, rails, pin mapping and sequencing are not pinned; keep UNKNOWN until the selected manufacturer's order code and board are reviewed.",
-      "official_review_state": "NOT_REVIEWED",
-      "official_references": [],
+      "electrical_notes": "TDK lists VDD and VDDIO as 2.375–3.46 V. Exact board rails, pin mapping, sequencing and assembly remain unverified.",
+      "official_review_state": "PRODUCT_DATASHEET_REVIEWED",
+      "official_references": [
+        {
+          "kind": "official_datasheet",
+          "uri": "https://product.tdk.com/system/files/dam/doc/product/sensor/mortion-inertial/imu/data_sheet/mpu-6000-datasheet1.pdf"
+        },
+        {
+          "kind": "official_datasheet",
+          "uri": "https://www.invensense.com/wp-content/uploads/2015/02/MPU-6000-Register-Map1.pdf"
+        }
+      ],
       "errata_review_state": "NOT_REVIEWED",
-      "license_review_state": "NOT_REVIEWED"
+      "license_review_state": "DRIVER_LICENSE_PINNED"
     },
     {
       "id": "bme280",
